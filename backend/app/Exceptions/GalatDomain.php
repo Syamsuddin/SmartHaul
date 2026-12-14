@@ -56,6 +56,21 @@ class GalatDomain extends RuntimeException
         );
     }
 
+    /**
+     * Prediksi diminta padahal belum ada satu pun haul terdahulu yang terekam.
+     * Dijawab 409, bukan 200 dengan daftar kosong: "tidak ada prediksi" dan
+     * "prediksinya nol" adalah dua kalimat yang sangat berbeda bagi komando.
+     */
+    public static function dataHistorisKurang(int $haulTerekam): self
+    {
+        return new self(
+            'data_historis_kurang',
+            'Prediksi memerlukan data minimal satu haul terdahulu; belum ada data historis yang terekam.',
+            ['haul_terekam' => $haulTerekam, 'minimal' => 1],
+            409,
+        );
+    }
+
     public static function diLuarLingkup(string $butuh): self
     {
         return new self('di_luar_lingkup', 'Data ini berada di luar lingkup Anda.', ['butuh' => $butuh], 403);

@@ -2,6 +2,8 @@
 
 use App\Exceptions\GalatDomain;
 use App\Http\Middleware\Lingkup;
+use App\Http\Middleware\VerifikasiTandaTanganWa;
+use App\Services\Claude\AiTidakTersedia;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -23,7 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        $middleware->alias(['modul' => Lingkup::class]);
+        $middleware->alias(['modul' => Lingkup::class, 'wa.tandatangan' => VerifikasiTandaTanganWa::class]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         // Envelope error tunggal sesuai ../kontrak/KONTRAK.md § Format error (docs/14).
@@ -40,6 +42,9 @@ return Application::configure(basePath: dirname(__DIR__))
 
             [$kode, $pesan, $status, $detail] = match (true) {
                 $e instanceof GalatDomain => [$e->kode, $e->getMessage(), $e->status, $e->detail],
+                // AI mati atau kuota harian habis adalah degradasi yang DIRENCANAKAN,
+                // bukan gangguan sistem: modul lain tetap jalan (docs/08, kontrak 503).
+                $e instanceof AiTidakTersedia => ['ai_tidak_tersedia', 'Bantuan AI sedang tidak tersedia. Silakan isi secara manual atau coba lagi nanti.', 503, []],
                 $e instanceof ValidationException => ['validasi', 'Periksa kembali isian Anda.', $e->status, $e->errors()],
                 $e instanceof AuthenticationException => ['tidak_sah', 'Sesi Anda tidak sah atau sudah berakhir.', 401, []],
                 // Laravel mengubah AuthorizationException menjadi AccessDeniedHttpException

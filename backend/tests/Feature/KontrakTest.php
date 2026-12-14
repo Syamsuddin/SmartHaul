@@ -4,9 +4,14 @@ namespace Tests\Feature;
 
 use App\Models\Barang;
 use App\Models\Dapur;
+use App\Models\DataHistoris;
 use App\Models\Haul;
 use App\Models\KantongParkir;
+use App\Models\PemakaianAi;
+use App\Models\PesanWa;
 use App\Models\ZonaStiker;
+use App\Services\Claude\ClaudePalsu;
+use App\Services\Claude\TanyaClaude;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Spectator\Spectator;
@@ -16,6 +21,7 @@ use Tests\TestCase;
  * Gerbang kontrak (docs/27): tiap respons slice B1 divalidasi terhadap
  * ../kontrak/openapi.yaml. Kontrak menang; respons menyimpang = bug backend.
  * Slice B3 menambah relawan, penugasan, checkin, dan laporan.
+ * Slice B7 menambah webhook WA, kotak masuk, ringkasan AI, prediksi, dan chat publik.
  */
 class KontrakTest extends TestCase
 {
@@ -379,5 +385,141 @@ class KontrakTest extends TestCase
 
         $this->postJson("/api/v1/pengumuman/{$id}/terbitkan", ['konfirmasi' => true], $this->masuk('admin'))
             ->assertValidRequest()->assertValidResponse(200);
+    }
+
+    private function claudePalsu(): ClaudePalsu
+    {
+        /** @var ClaudePalsu $claude */
+        $claude = $this->app->make(TanyaClaude::class);
+
+        return $claude;
+    }
+
+    public function test_webhook_wa_sesuai_kontrak(): void
+    {
+        $this->claudePalsu()->balasJson(['jenis_pesan' => 'lainnya']);
+
+        $nilai = ['messages' => [[
+            'id' => 'wamid.kontrak',
+            'from' => '628115559999',
+            'timestamp' => (string) now()->getTimestamp(),
+            'type' => 'text',
+            'text' => ['body' => 'Assalamualaikum'],
+        ]]];
+        $muatan = ['entry' => [['changes' => [['value' => $nilai]]]]];
+        $badan = (string) json_encode($muatan);
+
+        $this->call('POST', '/api/v1/webhook/wa', [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_ACCEPT' => 'application/json',
+            'HTTP_X_HUB_SIGNATURE_256' => 'sha256='.hash_hmac('sha256', $badan, (string) config('wa.app_secret')),
+        ], $badan)->assertValidRequest()->assertValidResponse(200);
+    }
+
+    public function test_kotak_masuk_wa_sesuai_kontrak(): void
+    {
+        PesanWa::create([
+            'wa_msg_id' => 'wamid.kontrak2',
+            'dari_hp' => '628115558888',
+            'isi' => 'Dompet hilang di parkiran',
+            'diterima_at' => now(),
+            'jenis' => 'laporan',
+            'status' => 'draf_siap',
+            'draf_ai' => [
+                'jenis' => 'barang_hilang',
+                'deskripsi' => 'Dompet hilang di area parkir.',
+                'sumber' => 'wa',
+                'client_uuid' => (string) Str::uuid(),
+                'waktu' => now()->toIso8601String(),
+            ],
+            'keyakinan_ai' => 0.75,
+        ]);
+
+        $this->getJson('/api/v1/pesan-wa?status=draf_siap', $this->masuk('admin'))
+            ->assertValidResponse(200);
+    }
+
+    public function test_jadikan_laporan_sesuai_kontrak(): void
+    {
+        $pesan = PesanWa::create([
+            'wa_msg_id' => 'wamid.kontrak3',
+            'dari_hp' => '628115557777',
+            'isi' => 'Ada keributan di gerbang',
+            'diterima_at' => now(),
+            'jenis' => 'laporan',
+            'status' => 'draf_siap',
+        ]);
+
+        $this->postJson("/api/v1/pesan-wa/{$pesan->id}/jadikan-laporan", [
+            'jenis' => 'insiden',
+            'deskripsi' => 'Keributan kecil di gerbang utama.',
+            'client_uuid' => (string) Str::uuid(),
+            'waktu' => now()->toIso8601String(),
+        ], $this->masuk('admin'))->assertValidRequest()->assertValidResponse(201);
+    }
+
+    public function test_ringkasan_ai_sesuai_kontrak(): void
+    {
+        $this->claudePalsu()->balasJson([
+            'isi' => 'Keadaan terkendali.',
+            'rekomendasi' => [['teks' => 'Pertahankan rotasi relawan.', 'modul' => 'relawan']],
+        ]);
+
+        $this->postJson('/api/v1/ai/ringkasan', ['lingkup' => 'semua'], $this->masuk('admin'))
+            ->assertValidRequest()->assertValidResponse(202);
+
+        $this->getJson('/api/v1/ai/ringkasan', $this->masuk('admin'))->assertValidResponse(200);
+    }
+
+    public function test_ringkasan_ai_batas_biaya_sesuai_kontrak(): void
+    {
+        PemakaianAi::create([
+            'fitur' => 'ringkasan',
+            'biaya_usd' => (float) config('ai.batas_biaya_harian_usd'),
+        ]);
+
+        $this->postJson('/api/v1/ai/ringkasan', ['lingkup' => 'semua'], $this->masuk('admin'))
+            ->assertValidResponse(503);
+    }
+
+    public function test_prediksi_sesuai_kontrak(): void
+    {
+        $haulLalu = Haul::create([
+            'ke' => 22, 'nama' => 'Haul ke-22',
+            'tanggal_puncak' => now()->subYear()->toDateString(), 'status' => 'selesai',
+        ]);
+        DataHistoris::create([
+            'haul_id' => $haulLalu->id, 'metrik' => 'porsi_dapur_puncak',
+            'objek_id' => null, 'nilai' => 9000,
+        ]);
+        $this->claudePalsu()->balasJson([]);
+
+        $this->postJson('/api/v1/prediksi', [], $this->masuk('admin'))->assertValidResponse(202);
+        $this->getJson('/api/v1/prediksi', $this->masuk('admin'))->assertValidResponse(200);
+    }
+
+    public function test_prediksi_tanpa_data_historis_sesuai_kontrak(): void
+    {
+        $this->postJson('/api/v1/prediksi', [], $this->masuk('admin'))->assertValidResponse(409);
+    }
+
+    public function test_chat_publik_sesuai_kontrak(): void
+    {
+        $this->claudePalsu()->balasJson([
+            'jawaban' => 'Silakan lihat peta resmi untuk status kantong parkir.',
+            'sumber' => ['snapshot'],
+            'arahkan_ke_posko' => false,
+        ]);
+
+        $this->postJson('/api/v1/publik/chat', ['pesan' => 'Parkir di mana?'])
+            ->assertValidRequest()->assertValidResponse(200);
+    }
+
+    public function test_chat_publik_ai_mati_sesuai_kontrak(): void
+    {
+        $this->claudePalsu()->matikan();
+
+        $this->postJson('/api/v1/publik/chat', ['pesan' => 'Parkir di mana?'])
+            ->assertValidResponse(503);
     }
 }

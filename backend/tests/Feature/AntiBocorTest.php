@@ -3,8 +3,13 @@
 namespace Tests\Feature;
 
 use App\Actions\Relawan\TerbitkanKartu;
+use App\Models\Haul;
+use App\Models\Laporan;
 use App\Models\Pengguna;
+use App\Models\PesanWa;
 use App\Models\Relawan;
+use App\Services\Claude\ClaudePalsu;
+use App\Services\Claude\TanyaClaude;
 use App\Support\Nik;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -171,5 +176,70 @@ class AntiBocorTest extends TestCase
 
         $this->assertStringNotContainsString('6303010101900052', $html);
         $this->assertStringContainsString('****0052', $html);
+    }
+
+    private function claudePalsu(): ClaudePalsu
+    {
+        /** @var ClaudePalsu $claude */
+        $claude = $this->app->make(TanyaClaude::class);
+
+        return $claude;
+    }
+
+    public function test_jawaban_chat_publik_bersih_dari_kolom_pribadi(): void
+    {
+        $this->claudePalsu()->balasJson([
+            'jawaban' => 'Silakan lihat peta resmi.',
+            'sumber' => ['snapshot'],
+            'arahkan_ke_posko' => false,
+        ]);
+
+        $isi = $this->postJson('/api/v1/publik/chat', ['pesan' => 'Parkir di mana?'])->assertOk()->json();
+
+        $this->assertSame([], $this->pindai($isi));
+    }
+
+    public function test_konteks_chat_tidak_memuat_data_laporan_atau_pelapor(): void
+    {
+        $pengguna = Pengguna::where('username', 'admin')->firstOrFail();
+        Laporan::create([
+            'id' => (string) Str::uuid(),
+            'haul_id' => Haul::aktif()->id,
+            'jenis' => 'anak_hilang',
+            'deskripsi' => 'Anak hilang di dekat gerbang.',
+            'pelapor_nama' => 'Hamdan Rahasia',
+            'pelapor_hp' => '628119998877',
+            'data_anak' => ['nama' => 'Aisyah Rahasia', 'usia' => 6],
+            'dibuat_oleh' => $pengguna->id,
+            'client_uuid' => (string) Str::uuid(),
+            'dibuat_at' => now(),
+        ]);
+
+        $this->claudePalsu()->balasJson(['jawaban' => 'ok']);
+        $this->postJson('/api/v1/publik/chat', ['pesan' => 'Ada kabar anak hilang?'])->assertOk();
+
+        // Chatbot hanya boleh melihat snapshot publik dan FAQ. Bila suatu saat ada
+        // yang "memperkaya" konteksnya dengan kueri laporan, tes inilah yang jatuh.
+        $konteks = $this->claudePalsu()->panggilan[0]['pesan'];
+        $this->assertStringNotContainsString('Hamdan Rahasia', $konteks);
+        $this->assertStringNotContainsString('628119998877', $konteks);
+        $this->assertStringNotContainsString('Aisyah Rahasia', $konteks);
+    }
+
+    public function test_kotak_masuk_wa_tidak_membocorkan_nomor_pengirim(): void
+    {
+        PesanWa::create([
+            'wa_msg_id' => 'wamid.bocor',
+            'dari_hp' => '628117776655',
+            'isi' => 'Halo panitia',
+            'diterima_at' => now(),
+            'jenis' => 'lainnya',
+            'status' => 'baru',
+        ]);
+
+        $isi = $this->getJson('/api/v1/pesan-wa', $this->masuk('admin'))->assertOk()->json();
+
+        $this->assertSame([], $this->pindai($isi));
+        $this->assertStringNotContainsString('628117776655', (string) json_encode($isi));
     }
 }
