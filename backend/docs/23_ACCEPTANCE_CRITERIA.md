@@ -8,13 +8,9 @@ Per fitur aktif (fitur yang diterima diarsipkan ke `docs/_archive/23-{fitur}.md`
 - Given 10 login gagal/akun, When login ke-11, Then 429 dan `log_audit` berisi `login_terkunci`.
 - **Verifikasi:** `php artisan test --filter="Seeder|Auth|Lingkup"`.
 
-## F-17 Sinkronisasi (`SyncTest`)
-- Given batch 500 item campuran, When `POST /sync/push` 2× dengan isi sama, Then total baris kejadian = jumlah item unik, respons kedua semua `duplikat` dengan `server_id` sama, waktu < 3 detik.
-- Given item `mutasi_parkir` saat `fase_aktif=kepulangan` dengan `fase=kedatangan`, Then item `ditolak` 409 `fase_tidak_aktif`, item lain tetap `diterima`, baris masuk `sync_penolakan`.
-- Given relawan, When `GET /sync/pull?sejak=`, Then hanya penugasan & laporan miliknya + data acuan; tanpa relawan lain.
-- **Verifikasi:** `php artisan test --filter=Sync`.
-
 ## F-03 Kantong parkir (`ParkirTest`, unit `HitungTerisiKp`)
+
+> Diterima pada B2: data KP, mutasi, proyeksi terisi, rekap. Sisa: tidak ada.
 - Given KP kap r4=100, When 60 masuk r4 lalu 10 keluar r4, Then `terisi.r4=50`, `persen_terisi=50`, snapshot `status=tersedia`; When masuk hingga 80, Then `hampir_penuh`; 100 → `penuh`.
 - Given keluar r4 melebihi terisi, Then 422 `kapasitas_terlampaui`, terisi tidak berubah, tercatat `log_audit`.
 - Given mutasi berstiker kuning di KP zona merah, When `GET /rekap-kendaraan?kelompok=kantong_parkir`, Then baris KP memuat r4 kuning > 0.
@@ -55,6 +51,8 @@ Per fitur aktif (fitur yang diterima diarsipkan ke `docs/_archive/23-{fitur}.md`
 - **Verifikasi:** `php artisan test --filter="Dasbor|Pengumuman"`.
 
 ## F-10 F-15 Publik (`SnapshotTest`, `AntiBocorTest`, `ChatTest`, k6)
+
+> Diterima pada B2: `/publik/snapshot` ber-cache + anti-kebocoran. Sisa: landing Blade (B6), chatbot (B7), uji beban k6 (B6).
 - `GET /publik/snapshot` tanpa token → 200, `Cache-Control` sesuai kontrak, `titik.features` = 638 dari seeder, `kantong_parkir[].status` benar, tidak ada kunci terlarang (AntiBocor).
 - `GET /` dan `GET /peta` (Blade) → 200, ukuran HTML+aset lokal ≤ 200 KB (tanpa tile), tidak memuat skrip pihak ketiga selain tile OSM.
 - `POST /publik/chat` 11× dalam 1 menit dari IP sama → ke-11 429; `ClaudeFake` mati → 503 `ai_tidak_tersedia`.

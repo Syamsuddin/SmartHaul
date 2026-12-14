@@ -27,9 +27,13 @@ class GalatDomain extends RuntimeException
         return new self('status_tidak_sesuai', $pesan, $detail, 409);
     }
 
-    public static function faseTidakAktif(string $faseAktif): self
+    public static function faseTidakAktif(?string $faseAktif): self
     {
-        return new self('fase_tidak_aktif', 'Fase haul yang aktif saat ini adalah '.$faseAktif.'.', ['fase_aktif' => $faseAktif], 409);
+        $pesan = $faseAktif === null
+            ? 'Belum ada fase haul yang aktif, sehingga kejadian lapangan belum dapat dicatat.'
+            : 'Fase haul yang aktif saat ini adalah '.$faseAktif.'.';
+
+        return new self('fase_tidak_aktif', $pesan, ['fase_aktif' => $faseAktif], 409);
     }
 
     /** @param array<string, mixed> $detail */

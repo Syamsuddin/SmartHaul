@@ -33,6 +33,12 @@ trait PunyaGeometri
         return $q->select($pilih);
     }
 
+    /** Muat ulang model ini beserta kolom geometry sebagai GeoJSON. */
+    public function muatGeometri(): static
+    {
+        return static::query()->denganGeometri()->whereKey($this->getKey())->firstOrFail();
+    }
+
     /**
      * GeoJSON geometry dari kolom yang sudah dipilih scopeDenganGeometri.
      *
