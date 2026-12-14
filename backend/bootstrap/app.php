@@ -11,6 +11,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
@@ -41,7 +42,10 @@ return Application::configure(basePath: dirname(__DIR__))
                 $e instanceof GalatDomain => [$e->kode, $e->getMessage(), $e->status, $e->detail],
                 $e instanceof ValidationException => ['validasi', 'Periksa kembali isian Anda.', $e->status, $e->errors()],
                 $e instanceof AuthenticationException => ['tidak_sah', 'Sesi Anda tidak sah atau sudah berakhir.', 401, []],
-                $e instanceof AuthorizationException => ['di_luar_lingkup', 'Data ini berada di luar lingkup Anda.', 403, []],
+                // Laravel mengubah AuthorizationException menjadi AccessDeniedHttpException
+                // sebelum callback ini dipanggil; keduanya dicocokkan agar 403 tak jatuh ke 500.
+                $e instanceof AuthorizationException,
+                $e instanceof AccessDeniedHttpException => ['di_luar_lingkup', 'Data ini berada di luar lingkup Anda.', 403, []],
                 $e instanceof ModelNotFoundException,
                 $e instanceof NotFoundHttpException => ['tidak_ditemukan', 'Data tidak ditemukan.', 404, []],
                 $e instanceof TooManyRequestsHttpException => ['terlalu_sering', 'Terlalu banyak percobaan. Coba lagi sebentar.', 429,

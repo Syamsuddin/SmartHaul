@@ -2,8 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Models\Haul;
 use App\Models\KantongParkir;
+use App\Models\MutasiParkir;
+use App\Models\SyncPenolakan;
+use App\Models\SyncPerangkat;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /** Kriteria docs/23 § F-17 — pull delta untuk lingkup pengguna. */
@@ -17,6 +22,116 @@ class SyncTest extends TestCase
     {
         return $this->getJson('/api/v1/sync/pull?sejak='.urlencode($sejak), $this->masuk($username))
             ->assertOk()->json();
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $item
+     * @return array<string, mixed>
+     */
+    private function push(array $item, string $akun = 'parkir1', string $perangkat = 'hp-uji'): array
+    {
+        return $this->postJson('/api/v1/sync/push', ['perangkat_id' => $perangkat, 'item' => $item], $this->masuk($akun))
+            ->assertOk()->json();
+    }
+
+    /** @return array<string, mixed> */
+    private function itemMutasi(KantongParkir $kp, int $jumlah = 5, string $jenis = 'r2', string $arah = 'masuk'): array
+    {
+        return [
+            'client_uuid' => (string) Str::uuid(),
+            'jenis' => 'mutasi_parkir',
+            'target_id' => $kp->id,
+            'payload' => ['arah' => $arah, 'jenis' => $jenis, 'jumlah' => $jumlah],
+            'waktu' => now()->toIso8601String(),
+        ];
+    }
+
+    public function test_batch_besar_idempoten_dan_cepat(): void
+    {
+        $kp = KantongParkir::where('kode', 'KP-01')->firstOrFail();
+        $item = collect(range(1, 200))->map(fn () => $this->itemMutasi($kp, 1))->all();
+
+        $mulai = microtime(true);
+        $pertama = $this->push($item);
+        $durasi = microtime(true) - $mulai;
+
+        $this->assertCount(200, $pertama['hasil']);
+        $this->assertSame(200, collect($pertama['hasil'])->where('status', 'diterima')->count());
+        $this->assertSame(200, MutasiParkir::count());
+        $this->assertSame(200, $kp->fresh()->terisi_r2);
+        $this->assertLessThan(3.0, $durasi, 'batch harus selesai di bawah 3 detik');
+
+        $kedua = $this->push($item);
+        $this->assertSame(200, collect($kedua['hasil'])->where('status', 'duplikat')->count());
+        $this->assertSame(200, MutasiParkir::count(), 'kiriman ulang tidak menambah baris');
+        $this->assertSame(200, $kp->fresh()->terisi_r2, 'angka tidak berubah');
+
+        $serverId = collect($pertama['hasil'])->pluck('server_id')->sort()->values();
+        $this->assertSame($serverId->all(), collect($kedua['hasil'])->pluck('server_id')->sort()->values()->all());
+    }
+
+    public function test_item_ditolak_tidak_menggagalkan_item_lain(): void
+    {
+        $kp = KantongParkir::where('kode', 'KP-01')->firstOrFail();
+        $item = [
+            $this->itemMutasi($kp, 5),
+            $this->itemMutasi($kp, 99),                                   // di luar batas 1..50
+            ['client_uuid' => (string) Str::uuid(), 'jenis' => 'laporan', 'target_id' => null,
+                'payload' => ['jenis' => 'medis'], 'waktu' => now()->toIso8601String()],
+            $this->itemMutasi($kp, 3),
+        ];
+
+        $hasil = collect($this->push($item)['hasil']);
+
+        $this->assertSame(2, $hasil->where('status', 'diterima')->count());
+        $this->assertSame(2, $hasil->where('status', 'ditolak')->count());
+        $this->assertSame(8, $kp->fresh()->terisi_r2, 'hanya item sah yang terhitung');
+        $this->assertSame(2, SyncPenolakan::count(), 'penolakan tercatat untuk audit');
+        $this->assertSame('validasi', $hasil->firstWhere('status', 'ditolak')['error']['code']);
+    }
+
+    public function test_mutasi_ditolak_saat_fase_belum_ditetapkan(): void
+    {
+        $kp = KantongParkir::where('kode', 'KP-01')->firstOrFail();
+        $sah = $this->itemMutasi($kp, 4);
+        $this->push([$sah]);                       // diterima selagi fase masih aktif
+
+        Haul::aktif()->update(['fase_aktif' => null]);
+        $hasil = collect($this->push([$this->itemMutasi($kp)])['hasil']);
+
+        $this->assertSame('ditolak', $hasil->first()['status']);
+        $this->assertSame('fase_tidak_aktif', $hasil->first()['error']['code']);
+        $this->assertSame(1, SyncPenolakan::where('kode_error', 'fase_tidak_aktif')->count());
+        $this->assertSame(1, MutasiParkir::count(), 'item yang ditolak tidak menambah baris kejadian');
+    }
+
+    public function test_petugas_tanpa_modul_parkir_ditolak(): void
+    {
+        $kp = KantongParkir::where('kode', 'KP-01')->firstOrFail();
+
+        $hasil = collect($this->push([$this->itemMutasi($kp)], 'dapur1')['hasil']);
+
+        $this->assertSame('ditolak', $hasil->first()['status']);
+        $this->assertSame('di_luar_lingkup', $hasil->first()['error']['code']);
+    }
+
+    public function test_batch_di_atas_500_ditolak_di_gerbang(): void
+    {
+        $kp = KantongParkir::where('kode', 'KP-01')->firstOrFail();
+        $item = collect(range(1, 501))->map(fn () => $this->itemMutasi($kp, 1))->all();
+
+        $this->postJson('/api/v1/sync/push', ['perangkat_id' => 'hp-uji', 'item' => $item], $this->masuk('parkir1'))
+            ->assertStatus(422)->assertJsonPath('error.code', 'validasi');
+    }
+
+    public function test_perangkat_tercatat_untuk_dasbor_sinkron(): void
+    {
+        $kp = KantongParkir::where('kode', 'KP-01')->firstOrFail();
+        $this->push([$this->itemMutasi($kp), $this->itemMutasi($kp, 99)], 'parkir1', 'hp-gerbang-3');
+
+        $perangkat = SyncPerangkat::where('perangkat_id', 'hp-gerbang-3')->firstOrFail();
+        $this->assertSame(1, $perangkat->item_ditolak);
+        $this->assertNotNull($perangkat->terakhir_push_at);
     }
 
     public function test_pull_awal_membawa_data_acuan(): void

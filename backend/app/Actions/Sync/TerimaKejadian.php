@@ -1,0 +1,155 @@
+<?php
+
+namespace App\Actions\Sync;
+
+use App\Actions\Parkir\CatatMutasiParkir;
+use App\Exceptions\GalatDomain;
+use App\Models\KantongParkir;
+use App\Models\Pengguna;
+use App\Models\SyncPenolakan;
+use App\Models\SyncPerangkat;
+use App\Support\Kejadian;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Throwable;
+
+/**
+ * Terima antrean kejadian dari perangkat (kontrak POST /sync/push).
+ *
+ * Satu item gagal tidak pernah menggagalkan batch (docs/14): tiap item membawa
+ * status dan error sendiri. Item yang ditolak dicatat ke sync_penolakan untuk
+ * audit lapangan, dan tidak dikirim ulang otomatis oleh klien.
+ */
+class TerimaKejadian
+{
+    public function __construct(private readonly CatatMutasiParkir $catatMutasiParkir) {}
+
+    /**
+     * @param  list<array{client_uuid: string, jenis: string, target_id?: string|null, payload: array<string, mixed>, waktu: string}>  $item
+     * @return list<array{client_uuid: string, status: string, server_id: string|null, error?: array<string, mixed>}>
+     */
+    public function __invoke(Pengguna $pengguna, string $perangkatId, array $item): array
+    {
+        $hasil = [];
+        $ditolak = 0;
+
+        foreach ($item as $satu) {
+            try {
+                $kejadian = $this->satuItem($pengguna, $satu);
+                $hasil[] = [
+                    'client_uuid' => $satu['client_uuid'],
+                    'status' => $kejadian['status'],
+                    'server_id' => (string) ($kejadian['model']->id ?? $satu['client_uuid']),
+                ];
+            } catch (Throwable $e) {
+                $ditolak++;
+                $galat = $this->galat($e);
+                SyncPenolakan::create([
+                    'perangkat_id' => $perangkatId,
+                    'client_uuid' => $satu['client_uuid'],
+                    'jenis' => $satu['jenis'],
+                    'kode_error' => $galat['code'],
+                    'payload' => $satu['payload'],
+                    'waktu' => now(),
+                ]);
+                $hasil[] = [
+                    'client_uuid' => $satu['client_uuid'],
+                    'status' => 'ditolak',
+                    'server_id' => null,
+                    'error' => $galat,
+                ];
+            }
+        }
+
+        $this->catatPerangkat($pengguna, $perangkatId, $ditolak);
+
+        return $hasil;
+    }
+
+    /**
+     * @param  array{client_uuid: string, jenis: string, target_id?: string|null, payload: array<string, mixed>, waktu: string}  $satu
+     * @return array{status: string, model: Model|\stdClass}
+     */
+    private function satuItem(Pengguna $pengguna, array $satu): array
+    {
+        return match ($satu['jenis']) {
+            'mutasi_parkir' => $this->mutasiParkir($pengguna, $satu),
+            // Jenis lain menyusul pada slice berikutnya (docs/03 B3-B5); sampai itu
+            // ditolak dengan jelas, bukan diterima diam-diam lalu hilang.
+            default => throw GalatDomain::statusTidakSesuai(
+                'Jenis kejadian "'.$satu['jenis'].'" belum dilayani server ini.',
+                ['jenis' => $satu['jenis']],
+            ),
+        };
+    }
+
+    /**
+     * @param  array{client_uuid: string, target_id?: string|null, payload: array<string, mixed>, waktu: string}  $satu
+     * @return array{status: string, model: Model|\stdClass}
+     */
+    private function mutasiParkir(Pengguna $pengguna, array $satu): array
+    {
+        if (! $pengguna->punyaModul('parkir')) {
+            throw GalatDomain::diLuarLingkup('modul parkir');
+        }
+
+        $kp = KantongParkir::where('aktif', true)->find($satu['target_id'] ?? null);
+        if ($kp === null) {
+            throw new NotFoundHttpException('Kantong parkir tidak ditemukan.');
+        }
+
+        $data = $satu['payload'] + ['client_uuid' => $satu['client_uuid'], 'waktu' => $satu['waktu']];
+        $this->validasiMutasi($data);
+
+        return ($this->catatMutasiParkir)($kp, $data, $pengguna);
+    }
+
+    /** @param array<string, mixed> $data */
+    private function validasiMutasi(array $data): void
+    {
+        validator($data, [
+            'arah' => ['required', 'in:masuk,keluar'],
+            'jenis' => ['required', 'in:bus,r4,r2'],
+            'jumlah' => ['required', 'integer', 'between:1,50'],
+            'zona_stiker_id' => ['nullable', 'uuid', 'exists:zona_stiker,id'],
+            'client_uuid' => ['required', 'uuid'],
+            'waktu' => ['required', 'date'],
+        ])->validate();
+    }
+
+    /** @return array<string, mixed> */
+    private function galat(Throwable $e): array
+    {
+        return match (true) {
+            $e instanceof GalatDomain => array_filter([
+                'code' => $e->kode,
+                'message' => $e->getMessage(),
+                'details' => $e->detail ?: null,
+            ]),
+            $e instanceof ValidationException => [
+                'code' => 'validasi',
+                'message' => 'Periksa kembali isian kejadian ini.',
+                'details' => $e->errors(),
+            ],
+            $e instanceof NotFoundHttpException => [
+                'code' => 'tidak_ditemukan',
+                'message' => $e->getMessage() ?: 'Data tidak ditemukan.',
+            ],
+            default => [
+                'code' => 'internal',
+                'message' => 'Kejadian ini tidak dapat diproses.',
+            ],
+        };
+    }
+
+    private function catatPerangkat(Pengguna $pengguna, string $perangkatId, int $ditolak): void
+    {
+        $perangkat = SyncPerangkat::firstOrNew(['perangkat_id' => $perangkatId]);
+        $perangkat->fill([
+            'pengguna_id' => $pengguna->id,
+            'terakhir_push_at' => now(),
+            'item_ditolak' => (int) $perangkat->item_ditolak + $ditolak,
+        ])->save();
+    }
+}

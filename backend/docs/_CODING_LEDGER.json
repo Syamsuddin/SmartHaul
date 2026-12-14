@@ -13,9 +13,9 @@
     {
       "mulai": "2026-12-14T06:38:44+00:00",
       "selesai": null,
-      "step": 6,
-      "detik": 3282,
-      "tok_est": 44978
+      "step": 12,
+      "detik": 3953,
+      "tok_est": 60552
     }
   ],
   "step_berjalan": null,
@@ -194,13 +194,181 @@
         "CRUD struktur (posko, subposko, zona, organisasi, pengguna, wilayah) -> B5; /sync/push -> B2"
       ],
       "selesai": "2026-12-14T07:42:55+00:00"
+    },
+    {
+      "fitur": "B2 Kejadian offline",
+      "rute": "Fitur baru (vertical slice)",
+      "mulai": "2026-12-14T09:51:47+00:00",
+      "rencana": [
+        "app/Actions/Parkir/CatatMutasiParkir.php",
+        "app/Actions/Parkir/HitungTerisiKp.php",
+        "app/Actions/Parkir/RekapKendaraan.php",
+        "app/Actions/Sync/TerimaKejadian.php",
+        "app/Actions/Publik/BangunSnapshot.php",
+        "app/Models/MutasiParkir.php",
+        "app/Policies/KantongParkirPolicy.php",
+        "app/Http/Controllers/Api/V1/KantongParkirController.php",
+        "app/Http/Controllers/Api/V1/SyncController.php",
+        "app/Http/Controllers/Api/V1/PublikController.php",
+        "app/Http/Requests/Parkir/SimpanKantongParkirRequest.php",
+        "app/Http/Requests/Parkir/MutasiParkirRequest.php",
+        "app/Http/Requests/Sync/PushRequest.php",
+        "app/Http/Resources/KantongParkirResource.php",
+        "app/Http/Resources/Publik/SnapshotResource.php",
+        "app/Jobs/BangunSnapshotPublik.php",
+        "app/Console/Commands/PublikSnapshot.php",
+        "app/Console/Commands/ProyeksiHitungUlang.php",
+        "app/Support/Kejadian.php",
+        "routes/api.php",
+        "bootstrap/app.php",
+        "config/smarthaul.php",
+        "tests/Feature/ParkirTest.php",
+        "tests/Feature/SnapshotTest.php",
+        "tests/Feature/SyncTest.php",
+        "tests/Feature/KontrakTest.php",
+        "tests/Feature/AntiBocorTest.php",
+        "tests/Unit/Proyeksi/HitungTerisiKpTest.php",
+        "docs/03_ROADMAP.md",
+        "docs/_MANIFEST.json"
+      ],
+      "total_step": 0,
+      "step": [
+        {
+          "no": 1,
+          "nama": "Skema/migrasi (dilewati: tabel B2 sudah ada)",
+          "mulai": "2026-12-14T09:51:47+00:00",
+          "selesai": "2026-12-14T09:51:47+00:00",
+          "detik": 0,
+          "tok_est": 0,
+          "muat": [
+            "docs/07 (tanpa perubahan)"
+          ]
+        },
+        {
+          "no": 2,
+          "nama": "Model/akses data",
+          "mulai": "2026-12-14T09:51:47+00:00",
+          "selesai": "2026-12-14T09:52:01+00:00",
+          "detik": 14,
+          "tok_est": 0,
+          "muat": [
+            "app/Models/{MutasiParkir",
+            "SyncPenolakan",
+            "SyncPerangkat}.php"
+          ]
+        },
+        {
+          "no": 3,
+          "nama": "Service/logika domain",
+          "mulai": "2026-12-14T09:52:01+00:00",
+          "selesai": "2026-12-14T09:53:46+00:00",
+          "detik": 106,
+          "tok_est": 3338,
+          "muat": [
+            "app/Actions/Parkir/{HitungTerisiKp",
+            "CatatMutasiParkir",
+            "RekapKendaraan}.php",
+            "app/Actions/Sync/TerimaKejadian.php",
+            "app/Actions/Publik/BangunSnapshot.php"
+          ]
+        },
+        {
+          "no": 4,
+          "nama": "Endpoint/controller/rute",
+          "mulai": "2026-12-14T09:53:46+00:00",
+          "selesai": "2026-12-14T09:56:27+00:00",
+          "detik": 161,
+          "tok_est": 1083,
+          "muat": [
+            "app/Policies/KantongParkirPolicy.php",
+            "app/Http/Controllers/Api/V1/{KantongParkir",
+            "Publik",
+            "Sync}Controller.php",
+            "app/Http/Requests/{Parkir",
+            "Sync}/*.php",
+            "app/Jobs/BangunSnapshotPublik.php",
+            "app/Console/Commands/*.php",
+            "routes/{api",
+            "console}.php",
+            "app/Http/Controllers/Controller.php",
+            "app/Models/Concerns/PunyaGeometri.php"
+          ]
+        },
+        {
+          "no": 5,
+          "nama": "Tes",
+          "mulai": "2026-12-14T09:56:27+00:00",
+          "selesai": "2026-12-14T10:00:34+00:00",
+          "detik": 247,
+          "tok_est": 1725,
+          "muat": [
+            "tests/Unit/Proyeksi/HitungTerisiKpTest.php",
+            "tests/Feature/{Parkir",
+            "Snapshot",
+            "Sync",
+            "Kontrak",
+            "AntiBocor}Test.php",
+            "bootstrap/app.php"
+          ]
+        },
+        {
+          "no": 6,
+          "nama": "Gerbang fitur",
+          "mulai": "2026-12-14T10:00:34+00:00",
+          "selesai": "2026-12-14T10:02:56+00:00",
+          "detik": 143,
+          "tok_est": 9428,
+          "muat": [
+            "docs/23_ACCEPTANCE_CRITERIA.md",
+            "docs/_archive/23-F-17-sinkronisasi.md",
+            "docs/03_ROADMAP.md",
+            "docs/_MANIFEST.json",
+            "app/Exceptions/GalatDomain.php"
+          ]
+        }
+      ],
+      "detik": 671,
+      "tok_est": 15574,
+      "deviasi": [
+        "app/Http/Controllers/Controller.php: tambah trait AuthorizesRequests (diperlukan $this->authorize di controller tipis)",
+        "app/Models/Concerns/PunyaGeometri.php: tambah muatGeometri() agar aksi tidak menulis SQL ST_* sendiri",
+        "routes/console.php: jadwal snapshot publik everyThirtySeconds()->withoutOverlapping()",
+        "app/Models/SyncPenolakan.php & SyncPerangkat.php: model baru untuk tabel yang sudah ada di docs/07",
+        "app/Http/Resources/Publik/SnapshotResource.php: direncanakan tapi TIDAK dibuat — array snapshot dibangun di aksi BangunSnapshot"
+      ],
+      "warn_dilewati": [
+        "S1 & S6 dibuktikan manual (bukti dicetak di sesi, 33 tes bernama dipetakan ke kriteria)",
+        "S7 berkas di luar rencana: 5 berkas, semuanya dicatat sebagai deviasi",
+        "S2 & S8 SKIP: paket backend tanpa UI dan tanpa migrasi baru"
+      ],
+      "asumsi": [
+        "Fase diisi server dari Haul::aktif()->fase_aktif, bukan dari klien — kontrak MutasiParkirInput memang tidak punya field fase",
+        "Snapshot publik dibangun sinkron bila cache kosong agar permintaan pertama tidak mengembalikan kosong"
+      ],
+      "dokumen_diperbarui": [
+        "docs/23_ACCEPTANCE_CRITERIA.md",
+        "docs/_archive/23-F-17-sinkronisasi.md",
+        "docs/03_ROADMAP.md",
+        "docs/_MANIFEST.json"
+      ],
+      "landmine_tersentuh": [
+        "Laravel mengubah AuthorizationException jadi AccessDeniedHttpException sebelum callback render bootstrap/app.php; keduanya wajib dicocokkan atau tiap 403 muncul sebagai 500",
+        "Snapshot publik menghilangkan field yang belum diketahui (tanggal_puncak, fase_aktif) alih-alih mengirim null",
+        "Guard Sanctum ter-cache antar permintaan dalam satu metode tes: panggil forgetGuards() di TestCase::masuk()"
+      ],
+      "ditunda": [
+        "Landing Blade publik (B6)",
+        "Chatbot/AI (B7)",
+        "Uji beban k6 (B6)"
+      ],
+      "selesai": "2026-12-14T10:05:26+00:00"
     }
   ],
   "akumulasi": {
-    "detik": 3282,
-    "tok_est": 44978,
+    "detik": 3953,
+    "tok_est": 60552,
     "tok_terukur": 0,
-    "step": 6,
-    "fitur": 1
+    "step": 12,
+    "fitur": 2
   }
 }

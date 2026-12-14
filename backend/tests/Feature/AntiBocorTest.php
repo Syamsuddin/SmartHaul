@@ -60,6 +60,26 @@ class AntiBocorTest extends TestCase
         $this->assertSame([], $this->pindai($data));
     }
 
+    public function test_snapshot_publik_bersih_dari_kolom_akun_dan_pribadi(): void
+    {
+        // Cacat sistem lama: endpoint peta publik mengirim kolom user & password
+        // subposko. Snapshot SmartHaul tidak boleh mengulanginya (docs/16).
+        $data = $this->getJson('/api/v1/publik/snapshot')->assertOk()->json();
+
+        $this->assertSame([], $this->pindai($data));
+        $this->assertCount(638, $data['titik']['features']);
+    }
+
+    public function test_snapshot_tidak_memuat_angka_internal_kantong_parkir(): void
+    {
+        $kp = collect($this->getJson('/api/v1/publik/snapshot')->json('kantong_parkir'))->first();
+
+        // Jemaah cukup tahu status; kapasitas dan terisi adalah angka operasional.
+        $this->assertSame(['kode', 'nama', 'zona_stiker_id', 'titik', 'jarak_km', 'shuttle', 'status'], array_keys($kp));
+        $this->assertArrayNotHasKey('terisi', $kp);
+        $this->assertArrayNotHasKey('kapasitas', $kp);
+    }
+
     public function test_profil_tidak_membocorkan_sandi_atau_token(): void
     {
         $data = $this->getJson('/api/v1/me', $this->masuk('admin'))->assertOk()->json();

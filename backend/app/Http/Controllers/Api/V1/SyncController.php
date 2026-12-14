@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Sync\AmbilPerubahan;
+use App\Actions\Sync\TerimaKejadian;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Sync\PushRequest;
 use App\Http\Resources\HaulResource;
 use App\Http\Resources\KantongParkirResource;
 use App\Http\Resources\PenugasanResource;
@@ -17,6 +19,13 @@ use Illuminate\Support\Carbon;
 
 class SyncController extends Controller
 {
+    public function push(PushRequest $request, TerimaKejadian $terima): JsonResponse
+    {
+        $hasil = $terima($request->user(), $request->string('perangkat_id'), $request->array('item'));
+
+        return response()->json(['hasil' => $hasil, 'server_time' => now()->toIso8601String()]);
+    }
+
     public function pull(Request $request, AmbilPerubahan $ambil): JsonResponse
     {
         $data = $request->validate([

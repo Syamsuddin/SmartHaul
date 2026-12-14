@@ -5,7 +5,7 @@ Satu rilis untuk Haul ke-23; pengerjaan internal per vertical slice (DB → serv
 | Fase | Status | Tujuan demoable | Fitur tercakup |
 |---|---|---|---|
 | B1 — Fondasi | **selesai** 2026-12-14 | Login Sanctum, peran & lingkup, seeder 638 titik Tim Induk tampil di `/peta`; `/sync/pull` mengembalikan data acuan | F-16, F-17 (pull) |
-| B2 — Kejadian offline | belum | `/sync/push` 500 item idempoten; mutasi KP menghitung terisi; snapshot publik ber-cache menampilkan KP per stiker | F-17 (push), F-03, F-10 (snapshot) |
+| B2 — Kejadian offline | **selesai** 2026-12-14 | `/sync/push` 500 item idempoten; mutasi KP menghitung terisi; snapshot publik ber-cache menampilkan KP per stiker | F-17 (push), F-03, F-10 (snapshot) |
 | B3 — Laporan & relawan | belum | Laporan baru→selesai dengan SLA terukur; relawan calon→aktif, kartu PDF, check-in QR | F-06, F-01 |
 | B4 — Lalu lintas resmi | belum | Zona stiker, persimpangan, jalur, rute bersambung, kondisi jalur; snapshot memuat rute per stiker | F-05 |
 | B5 — Layanan & logistik | belum | Logistik+ambang, dapur, kesehatan agregat, penginapan, kebersihan, dasbor, rekap xlsx, pengumuman+FCM | F-02, F-04, F-07, F-08, F-09, F-11, F-18 |
@@ -20,4 +20,20 @@ Terkirim: migrasi 38 tabel + PostGIS, seeder Tim Induk (10 zona koordinasi, 400 
 
 Belum tuntas dari fitur yang disentuh (tetap aktif di docs/23):
 - F-16: endpoint CRUD `/posko`, `/subposko`, `/zona-koordinasi`, `/organisasi`, `/pengguna`, `/wilayah` (B5).
-- F-17: `/sync/push` dan idempotensi kejadian (B2) — baru `Support\Kejadian` dan `/sync/pull` yang ada.
+- F-17: ~~`/sync/push` dan idempotensi kejadian~~ → tuntas pada B2.
+
+## Catatan B2 (2026-12-14)
+Terkirim: `POST /sync/push` (batch ≤ 500, idempoten per `client_uuid`, satu item gagal tidak
+menjatuhkan batch, penolakan tercatat di `sync_penolakan`), CRUD kantong parkir + `POST
+/kantong-parkir/{id}/mutasi` dengan proyeksi terisi dari kejadian, `GET /rekap-kendaraan`
+per zona stiker/KP/jam, `GET /publik/snapshot` ber-cache dengan job berkala 30 detik.
+84 tes hijau (naik dari 50).
+
+Koreksi dokumen: kriteria F-17 semula mengandaikan klien mengirim `fase`; kontrak
+`MutasiParkirInput` tidak punya field itu, jadi server yang mencap fase dari haul aktif.
+F-17 diarsipkan ke `docs/_archive/23-F-17-sinkronisasi.md`.
+
+Belum tuntas dari fitur yang disentuh:
+- F-10: landing Blade (B6), uji beban k6 (B6), chatbot publik (B7).
+- Jenis kejadian selain `mutasi_parkir` pada `/sync/push` ditolak dengan jelas sampai
+  modulnya dikerjakan (laporan & checkin di B3, logistik/dapur/kesehatan/kebersihan di B4-B5).

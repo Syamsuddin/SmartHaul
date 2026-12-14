@@ -24,6 +24,16 @@
       "chars": 32589,
       "cpt": 3.5,
       "est_tokens": 9311
+    },
+    {
+      "ts": "2026-12-14T10:05:26+00:00",
+      "type": "task",
+      "task": "B2 Kejadian offline",
+      "route": "Fitur baru (vertical slice)",
+      "files": 8,
+      "chars": 32276,
+      "cpt": 3.5,
+      "est_tokens": 9222
     }
   ],
   "measured_sessions": {}
