@@ -4,7 +4,7 @@ Peran & lingkup: docs/05. Skema auth & kode error: `../kontrak/KONTRAK.md`.
 
 ## Auth & otorisasi
 - Sanctum bearer, satu token per `perangkat`, TTL 30 hari (`SANCTUM_TOKEN_TTL_DAYS`), dicabut saat logout dan saat `pengguna.aktif=false`.
-- Throttle login: 5/menit per IP dan 10/jam per akun; lockout 15 menit setelah 10 gagal (dicatat `log_audit`). Captcha wajib bila `X-Client: web`.
+- Throttle login per IP: 5/menit bagi dasbor web yang captcha-nya lolos, 3/menit bagi klien tanpa captcha (aplikasi petugas) — kontrak/KONTRAK.md baris 60; ditambah 10/jam per akun; lockout 15 menit setelah 10 gagal (dicatat `log_audit`). Captcha wajib bila `X-Client: web`, dan **diverifikasi** ke penyedia (reCAPTCHA), bukan sekadar dicek terisi. Header `X-Client` dikendalikan klien, jadi menghilangkannya memang melewati captcha — dan justru itulah sebabnya jalur tanpa captcha dibatasi lebih ketat: keduanya tidak dapat dihindari sekaligus.
 - Setiap endpoint ber-token lewat Policy **dan** scope `dalamLingkup`; tidak ada endpoint yang mengandalkan filter dari klien.
 - Petugas hanya endpoint modulnya (middleware `modul:parkir` dsb.).
 

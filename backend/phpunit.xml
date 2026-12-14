@@ -30,6 +30,7 @@
         <env name="WA_APP_SECRET" value="rahasia-webhook-uji"/>
         <env name="WA_VERIFY_TOKEN" value="verify-uji"/>
         <env name="AI_NYATA" value="false"/>
+        <env name="CAPTCHA_NYATA" value="false"/>
         <env name="AI_BIAYA_HARIAN_USD" value="5.0"/>
         <env name="WA_NYATA" value="false"/>
         <env name="HAUL_AKTIF_FALLBACK_KE" value="23"/>

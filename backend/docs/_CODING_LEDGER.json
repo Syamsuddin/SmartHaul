@@ -13,9 +13,9 @@
     {
       "mulai": "2026-12-14T06:38:44+00:00",
       "selesai": null,
-      "step": 46,
-      "detik": 9304,
-      "tok_est": 421997
+      "step": 48,
+      "detik": 10520,
+      "tok_est": 432651
     }
   ],
   "step_berjalan": null,
@@ -1646,13 +1646,88 @@
         "T5 verifikasi captcha + throttle lebih ketat bagi klien tanpa captcha — menunggu keputusan penyedia captcha"
       ],
       "selesai": "2026-12-14T14:05:48+00:00"
+    },
+    {
+      "fitur": "T5 verifikasi captcha reCAPTCHA",
+      "rute": "Fitur baru (vertical slice)",
+      "mulai": "2026-12-14T14:09:32+00:00",
+      "rencana": [
+        "config/captcha.php",
+        "app/Services/Captcha/VerifikasiCaptcha.php",
+        "app/Services/Captcha/RecaptchaGoogle.php",
+        "app/Services/Captcha/CaptchaPalsu.php",
+        "app/Actions/Auth/MasukPengguna.php",
+        "app/Http/Controllers/Api/V1/AuthController.php",
+        "app/Providers/AppServiceProvider.php",
+        "app/Exceptions/GalatDomain.php",
+        ".env.example",
+        "phpunit.xml",
+        "docs/10_DEV_ENV.md",
+        "docs/03_ROADMAP.md",
+        "tests/Feature/AuthTest.php"
+      ],
+      "total_step": 0,
+      "step": [
+        {
+          "no": 1,
+          "nama": "Service captcha + Fake",
+          "mulai": "2026-12-14T14:09:32+00:00",
+          "selesai": "2026-12-14T14:10:36+00:00",
+          "detik": 65,
+          "tok_est": 6532,
+          "muat": [
+            "config/captcha.php",
+            "app/Services/Captcha/VerifikasiCaptcha.php",
+            "app/Services/Captcha/RecaptchaGoogle.php",
+            "app/Services/Captcha/CaptchaPalsu.php",
+            "app/Actions/Auth/MasukPengguna.php",
+            "app/Http/Controllers/Api/V1/AuthController.php",
+            "app/Providers/AppServiceProvider.php",
+            "app/Exceptions/GalatDomain.php",
+            ".env.example",
+            "docs/10_DEV_ENV.md",
+            "phpunit.xml"
+          ]
+        },
+        {
+          "no": 2,
+          "nama": "Tes captcha",
+          "mulai": "2026-12-14T14:10:36+00:00",
+          "selesai": "2026-12-14T14:29:46+00:00",
+          "detik": 1151,
+          "tok_est": 4122,
+          "muat": [
+            "tests/Feature/AuthTest.php",
+            "docs/21_SECURITY_RULES.md",
+            "kontrak/KONTRAK.md"
+          ]
+        }
+      ],
+      "detik": 1216,
+      "tok_est": 10654,
+      "deviasi": [
+        "Tidak ada berkas di luar rencana; S7 hanya selisih awalan path (backend/...)"
+      ],
+      "warn_dilewati": [
+        "S6: diperiksa manual — captcha kini diverifikasi, batas laju diperketat; tidak ada yang dilonggarkan"
+      ],
+      "asumsi": [
+        "Skor minimal reCAPTCHA v3 disetel 0.5; dokumen tidak menyebut ambang, dan v2 tanpa skor tetap lolos pada success saja"
+      ],
+      "dokumen_diperbarui": [
+        "docs/03_ROADMAP.md (T5 selesai)"
+      ],
+      "ditunda": [
+        "RECAPTCHA_SECRET dan RECAPTCHA_SITE_KEY belum diberikan pengguna; sampai disetel, login web di produksi ditolak (gagal-tertutup, bukan dilewatkan)"
+      ],
+      "selesai": "2026-12-14T14:30:56+00:00"
     }
   ],
   "akumulasi": {
-    "detik": 9304,
-    "tok_est": 421997,
+    "detik": 10520,
+    "tok_est": 432651,
     "tok_terukur": 0,
-    "step": 46,
-    "fitur": 12
+    "step": 48,
+    "fitur": 13
   }
 }
