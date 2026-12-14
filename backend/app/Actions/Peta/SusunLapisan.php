@@ -2,6 +2,7 @@
 
 namespace App\Actions\Peta;
 
+use App\Models\Concerns\BerGeometri;
 use App\Models\FasilitasKebersihan;
 use App\Models\Haul;
 use App\Models\Jalur;
@@ -12,6 +13,8 @@ use App\Models\Persimpangan;
 use App\Models\Posko;
 use App\Models\PoskoKesehatan;
 use App\Models\Subposko;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 
 /**
  * Lapisan GeoJSON internal untuk peta operasi (docs/08, kontrak GET /peta).
@@ -22,10 +25,14 @@ class SusunLapisan
     private const SEMUA = ['posko', 'subposko', 'kantong_parkir', 'jalur', 'persimpangan',
         'posko_kesehatan', 'penginapan', 'fasilitas_kebersihan'];
 
+    /**
+     * @param  list<string>  $lapisan  kosong berarti seluruh lapisan
+     * @return array{type: string, features: list<array<string, mixed>>}
+     */
     public function __invoke(Pengguna $pengguna, ?Haul $haul, array $lapisan = []): array
     {
         $haul ??= Haul::aktif();
-        $diminta = $lapisan === [] ? self::SEMUA : array_values(array_intersect($lapisan, self::SEMUA));
+        $diminta = count($lapisan) === 0 ? self::SEMUA : array_values(array_intersect($lapisan, self::SEMUA));
         $fitur = [];
 
         foreach ($diminta as $nama) {
@@ -53,12 +60,19 @@ class SusunLapisan
         return ['type' => 'FeatureCollection', 'features' => $fitur];
     }
 
+    /**
+     * @template TModel of Model&BerGeometri
+     *
+     * @param  Collection<int, TModel>  $koleksi
+     * @param  callable(TModel): array<string, mixed>  $properti
+     * @return list<array<string, mixed>>
+     */
     private function fitur($koleksi, string $lapisan, callable $properti, string $kolom = 'geom'): array
     {
         return $koleksi->map(fn ($m) => [
             'type' => 'Feature',
             'geometry' => $m->geometri($kolom),
-            'properties' => ['lapisan' => $lapisan, 'id' => $m->id] + $properti($m),
+            'properties' => ['lapisan' => $lapisan, 'id' => (string) $m->getKey()] + $properti($m),
         ])->filter(fn ($f) => $f['geometry'] !== null)->values()->all();
     }
 }

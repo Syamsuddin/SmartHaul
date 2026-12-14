@@ -13,7 +13,7 @@ Semua dokumen lain merujuk ke sini. Dijalankan dari `backend/`.
 | Uji kontrak | `php artisan test --filter=Kontrak` |
 | Uji anti-kebocoran | `php artisan test --filter=AntiBocor` |
 | Tes satu fitur | `php artisan test --filter=<Fitur>` (nama kelas: `tests/Feature/<Fitur>Test.php`) |
-| Lint & analisis | `vendor/bin/pint --test` · `vendor/bin/phpstan analyse` |
+| Lint & analisis | `vendor/bin/pint --test` · `vendor/bin/phpstan analyse` (larastan hanya terpasang di CI bila jaringan lokal memblokir GitHub) |
 | Bangun snapshot publik manual | `php artisan publik:snapshot` |
 | Hitung ulang proyeksi | `php artisan proyeksi:hitung-ulang {kp|stok|porsi|semua}` |
 | Hapus data anak jatuh tempo (dry-run) | `php artisan privasi:hapus-data-anak --dry-run` |

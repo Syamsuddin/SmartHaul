@@ -15,6 +15,7 @@ class RefDesaKelurahan extends Model
 
     protected $guarded = ['id'];
 
+    /** @return BelongsTo<RefKecamatan, $this> */
     public function kecamatan(): BelongsTo
     {
         return $this->belongsTo(RefKecamatan::class, 'ref_kecamatan_id');
