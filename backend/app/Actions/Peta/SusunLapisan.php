@@ -69,7 +69,7 @@ class SusunLapisan
         return $koleksi->map(fn ($m) => [
             'type' => 'Feature',
             'geometry' => $m->geometri($kolom),
-            'properties' => ['lapisan' => $lapisan, 'id' => $m->id] + $properti($m),
+            'properties' => ['lapisan' => $lapisan, 'id' => (string) $m->getKey()] + $properti($m),
         ])->filter(fn ($f) => $f['geometry'] !== null)->values()->all();
     }
 }

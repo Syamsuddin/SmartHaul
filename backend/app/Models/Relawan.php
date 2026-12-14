@@ -44,7 +44,10 @@ class Relawan extends Model
     }
 
     /** Relawan terlihat oleh koordinator lewat penugasan di zonanya (docs/05). */
-    /** @param Builder<static> $q @return Builder<static> */
+    /**
+     * @param  Builder<static>  $q
+     * @return Builder<static>
+     */
     public function scopeDalamLingkup(Builder $q, Pengguna $pengguna): Builder
     {
         if ($pengguna->peran === 'relawan') {

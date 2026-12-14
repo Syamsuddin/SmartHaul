@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BerGeometri;
 use App\Models\Concerns\BerkunciUuid;
 use App\Models\Concerns\PunyaGeometri;
 use Illuminate\Database\Eloquent\Model;
 
 /** Dapur umum; porsi dihitung dari produksi_dapur (docs/07). */
-class Dapur extends Model
+class Dapur extends Model implements BerGeometri
 {
     use BerkunciUuid, PunyaGeometri;
 

@@ -22,6 +22,7 @@ class LogAudit extends Model
         return ['perubahan' => 'array', 'created_at' => 'immutable_datetime'];
     }
 
+    /** @param array<string, mixed> $perubahan */
     public static function catat(string $aksi, string $entitas, ?string $entitasId = null, array $perubahan = [], ?string $penggunaId = null, ?string $ip = null): self
     {
         return static::create([

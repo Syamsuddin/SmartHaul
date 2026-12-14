@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BerGeometri;
 use App\Models\Concerns\BerkunciUuid;
 use App\Models\Concerns\PunyaGeometri;
 use Illuminate\Database\Eloquent\Builder;
@@ -10,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /** Pos koordinasi dalam satu zona koordinasi (docs/07). */
-class Posko extends Model
+class Posko extends Model implements BerGeometri
 {
     use BerkunciUuid, PunyaGeometri;
 
@@ -42,7 +43,10 @@ class Posko extends Model
     }
 
     /** Batasi ke lingkup pengguna: admin semua, koordinator zonanya (docs/05). */
-    /** @param Builder<static> $q @return Builder<static> */
+    /**
+     * @param  Builder<static>  $q
+     * @return Builder<static>
+     */
     public function scopeDalamLingkup(Builder $q, Pengguna $pengguna): Builder
     {
         $zona = $pengguna->lingkupZonaId();

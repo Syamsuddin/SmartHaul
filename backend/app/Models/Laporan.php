@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BerGeometri;
 use App\Models\Concerns\BerkunciUuid;
 use App\Models\Concerns\PunyaGeometri;
 use Illuminate\Database\Eloquent\Builder;
@@ -9,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** Laporan kejadian; data_anak dihapus 30 hari setelah selesai (docs/21). */
-class Laporan extends Model
+class Laporan extends Model implements BerGeometri
 {
     use BerkunciUuid, PunyaGeometri, SoftDeletes;
 
@@ -35,7 +36,10 @@ class Laporan extends Model
         return ['geom'];
     }
 
-    /** @param Builder<static> $q @return Builder<static> */
+    /**
+     * @param  Builder<static>  $q
+     * @return Builder<static>
+     */
     public function scopeDalamLingkup(Builder $q, Pengguna $pengguna): Builder
     {
         if ($pengguna->peran === 'relawan') {

@@ -161,7 +161,7 @@ class TimIndukSeeder extends Seeder
         $kepala[0] = preg_replace('/^\x{FEFF}/u', '', $kepala[0]); // BOM pada ekspor Tim Induk
 
         while (($baris = fgetcsv($h)) !== false) {
-            if ($baris === [null] || $baris === []) {
+            if ($baris === [null]) {
                 continue;
             }
             yield array_combine($kepala, array_pad($baris, count($kepala), ''));

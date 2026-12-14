@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BerGeometri;
 use App\Models\Concerns\BerkunciUuid;
 use App\Models\Concerns\PunyaGeometri;
 use Illuminate\Database\Eloquent\Model;
 
 /** Posko kesehatan; kunjungan dicatat agregat tanpa identitas pasien (docs/07, docs/21). */
-class PoskoKesehatan extends Model
+class PoskoKesehatan extends Model implements BerGeometri
 {
     use BerkunciUuid, PunyaGeometri;
 

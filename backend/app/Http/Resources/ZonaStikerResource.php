@@ -18,7 +18,7 @@ class ZonaStikerResource extends JsonResource
             'haul_id' => $this->haul_id,
             'warna' => $this->warna,
             'nama' => $this->nama,
-            'cakupan_asal' => array_values((array) $this->cakupan_asal),
+            'cakupan_asal' => (array) $this->cakupan_asal,
             'dasar_resmi' => $this->dasar_resmi,
         ];
     }

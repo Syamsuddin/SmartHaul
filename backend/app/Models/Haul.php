@@ -5,8 +5,13 @@ namespace App\Models;
 use App\Models\Concerns\BerkunciUuid;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
-/** Periode penyelenggaraan (docs/07). Satu haul berstatus aktif (partial unique index). */
+/**
+ * Periode penyelenggaraan (docs/07). Satu haul berstatus aktif (partial unique index).
+ *
+ * @property-read Carbon|null $tanggal_puncak
+ */
 class Haul extends Model
 {
     use BerkunciUuid;

@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BerGeometri;
 use App\Models\Concerns\BerkunciUuid;
 use App\Models\Concerns\PunyaGeometri;
 use Illuminate\Database\Eloquent\Model;
 
 /** Penginapan jemaah (docs/07). */
-class Penginapan extends Model
+class Penginapan extends Model implements BerGeometri
 {
     use BerkunciUuid, PunyaGeometri;
 

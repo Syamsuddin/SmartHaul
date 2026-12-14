@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BerGeometri;
 use App\Models\Concerns\BerkunciUuid;
 use App\Models\Concerns\PunyaGeometri;
 use Illuminate\Database\Eloquent\Builder;
@@ -9,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** Pos turunan di bawah posko induk (docs/07, struktur warisan mHaul). */
-class Subposko extends Model
+class Subposko extends Model implements BerGeometri
 {
     use BerkunciUuid, PunyaGeometri;
 
@@ -41,7 +42,10 @@ class Subposko extends Model
         return $this->belongsTo(Posko::class);
     }
 
-    /** @param Builder<static> $q @return Builder<static> */
+    /**
+     * @param  Builder<static>  $q
+     * @return Builder<static>
+     */
     public function scopeDalamLingkup(Builder $q, Pengguna $pengguna): Builder
     {
         $zona = $pengguna->lingkupZonaId();

@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BerGeometri;
 use App\Models\Concerns\BerkunciUuid;
 use App\Models\Concerns\PunyaGeometri;
 use Illuminate\Database\Eloquent\Model;
 
 /** Toilet, air wudhu, TPS (docs/07). */
-class FasilitasKebersihan extends Model
+class FasilitasKebersihan extends Model implements BerGeometri
 {
     use BerkunciUuid, PunyaGeometri;
 

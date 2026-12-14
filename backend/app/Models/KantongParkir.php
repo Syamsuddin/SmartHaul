@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BerGeometri;
 use App\Models\Concerns\BerkunciUuid;
 use App\Models\Concerns\PunyaGeometri;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** Kantong parkir; terisi_* adalah PROYEKSI dari mutasi_parkir (docs/04, docs/16). */
-class KantongParkir extends Model
+class KantongParkir extends Model implements BerGeometri
 {
     use BerkunciUuid, PunyaGeometri;
 

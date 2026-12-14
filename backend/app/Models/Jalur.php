@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BerGeometri;
 use App\Models\Concerns\BerkunciUuid;
 use App\Models\Concerns\PunyaGeometri;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** Ruas antara dua persimpangan; arah tidak melekat pada jalur (docs/04). */
-class Jalur extends Model
+class Jalur extends Model implements BerGeometri
 {
     use BerkunciUuid, PunyaGeometri;
 

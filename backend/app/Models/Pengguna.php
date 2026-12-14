@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BerkunciUuid;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -10,6 +11,8 @@ use Laravel\Sanctum\HasApiTokens;
 
 /**
  * Akun pengguna (docs/07 § Struktur & akun). Peran & lingkup: docs/05.
+ *
+ * @property-read CarbonImmutable|null $last_login_at
  */
 class Pengguna extends Authenticatable
 {
@@ -71,7 +74,10 @@ class Pengguna extends Authenticatable
         return $this->peran === 'koordinator' ? $this->organisasi_id : null;
     }
 
-    /** @param Builder<static> $q @return Builder<static> */
+    /**
+     * @param  Builder<static>  $q
+     * @return Builder<static>
+     */
     public function scopeAktif(Builder $q): Builder
     {
         return $q->where('aktif', true);

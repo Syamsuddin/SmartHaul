@@ -35,6 +35,7 @@ class DemoSeeder extends Seeder
     }
 
     /** Pembagian 2026 menurut edaran resmi; disalin per haul (docs/_MANIFEST assumptions). */
+    /** @return array<string, ZonaStiker> */
     private function zonaStiker(Haul $haul): array
     {
         $daftar = [
@@ -53,6 +54,7 @@ class DemoSeeder extends Seeder
         return $hasil;
     }
 
+    /** @param array<string, ZonaStiker> $stiker */
     private function kantongParkir(Haul $haul, array $stiker): void
     {
         $daftar = [
