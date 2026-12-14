@@ -2,6 +2,7 @@
 
 namespace App\Actions\Peta;
 
+use App\Models\Concerns\BerGeometri;
 use App\Models\FasilitasKebersihan;
 use App\Models\Haul;
 use App\Models\Jalur;
@@ -60,8 +61,10 @@ class SusunLapisan
     }
 
     /**
-     * @param  Collection<int, Model>  $koleksi
-     * @param  callable(Model): array<string, mixed>  $properti
+     * @template TModel of Model&BerGeometri
+     *
+     * @param  Collection<int, TModel>  $koleksi
+     * @param  callable(TModel): array<string, mixed>  $properti
      * @return list<array<string, mixed>>
      */
     private function fitur($koleksi, string $lapisan, callable $properti, string $kolom = 'geom'): array

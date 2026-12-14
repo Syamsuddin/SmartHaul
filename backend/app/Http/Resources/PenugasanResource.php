@@ -16,11 +16,11 @@ class PenugasanResource extends JsonResource
         return [
             'id' => $this->id,
             'relawan_id' => $this->relawan_id,
-            'relawan_nama' => $this->relawan?->nama_lengkap,
+            'relawan_nama' => $this->relawan->nama_lengkap ?? null,
             'haul_id' => $this->haul_id,
             'posko_id' => $this->posko_id,
             'subposko_id' => $this->subposko_id,
-            'lokasi_nama' => $this->posko?->nama ?? $this->subposko?->nama ?? '-',
+            'lokasi_nama' => $this->posko->nama ?? $this->subposko->nama ?? '-',
             'peran_lapangan' => $this->peran_lapangan,
             'tugas' => $this->tugas,
             'shift_mulai' => $this->shift_mulai?->setTimezone(config('app.timezone'))->toIso8601String(),
