@@ -21,9 +21,9 @@ class Kejadian
 
     /**
      * @param  Closure(): Model  $simpan  membuat baris kejadian baru
-     * @param  null|Closure(Model): void  $sesudah  proyeksi yang dihitung ulang dalam transaksi yang sama
-     *                                              Pada jalur duplikat, baris yang sudah ada dikembalikan sebagai baris mentah
-     *                                              (tak ada instance Eloquent untuknya); keduanya sama-sama mengekspos ->id.
+     * @param  null|Closure(Model): mixed  $sesudah  proyeksi yang dihitung ulang dalam transaksi yang sama; nilai baliknya diabaikan
+     *                                               Pada jalur duplikat, baris yang sudah ada dikembalikan sebagai baris mentah
+     *                                               (tak ada instance Eloquent untuknya); keduanya sama-sama mengekspos ->id.
      * @return array{status: string, model: Model|\stdClass}
      */
     public static function catat(string $tabel, string $clientUuid, Closure $simpan, ?Closure $sesudah = null): array
