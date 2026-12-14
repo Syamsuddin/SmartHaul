@@ -25,7 +25,7 @@ Logika hanya di `app/Actions/<Modul>/`; Controller ≤ 15 baris; semua kejadian 
 Menu/rute/tabel di luar Peta Rancangan v3 dilarang ditambah tanpa persetujuan pengguna (Mode Pembaruan) · jangan ubah openapi.yaml dari sesi coding · field sensitif dihilangkan (bukan null) per peran · stok/terisi/porsi = proyeksi dari kejadian · Claude/WA/FCM hanya dari Services + job antrean dengan batas biaya · tidak ada DELETE data induk, laporan soft-delete saja · migrasi destruktif, hapus data, pengumuman publik, deploy H-3…H+1 = gerbang manusia · NIK/HP/isi WA tidak pernah ke log.
 
 ## Kontrak API  (sumber: docs/27_API_CONTRACT.md + openapi.yaml)
-Peran paket: backend · Kontrak: ../kontrak/openapi.yaml v0.1.2.
+Peran paket: backend · Kontrak: ../kontrak/openapi.yaml v0.1.3.
 Presedensi: KONTRAK menang — endpoint/payload hanya dari openapi.yaml; ubah kontrak = gerbang manusia + bump versi.
 
 ## Alur per-task  (penuh: docs/17, 19)

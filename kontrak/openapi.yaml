@@ -2,6 +2,10 @@ openapi: "3.0.3"
 # RUMAH TUNGGAL endpoint + payload SmartHaul (Hukum 2 lintas-paket). Kedua paket merujuk, tidak menyalin.
 # Ubah file ini = gerbang manusia + bump info.version (SemVer: additive=minor, breaking=major).
 # Asal tiap path dicatat di x-asal (F-nn Peta Rancangan v3). Path di luar peta dilarang tanpa Mode Pembaruan.
+# 0.1.3 (2026-12-14): Relawan.jenis_kelamin dan Relawan.golongan_darah kini memuat null di dalam
+#   daftar enum. Di OpenAPI 3.0 `nullable: true` hanya melonggarkan `type`, bukan `enum`, sehingga
+#   kedua field itu tidak pernah bisa bernilai null meski dinyatakan nullable — klien yang mengirim
+#   atau menerima null selalu ditolak validator. Perubahan additive: nilai yang sudah sah tetap sah.
 # 0.1.2 (2026-12-14): 8 field nullable diubah dari allOf+nullable menjadi oneOf dengan cabang
 #   { type: "null" }. Validator OpenAPI 3.0 menolak pola lama di kedua arah. Field tetap nullable
 #   dan menunjuk schema yang sama; hanya ekspresinya yang berubah.
@@ -10,7 +14,7 @@ openapi: "3.0.3"
 #   requestBody, responses, dan schema TIDAK berubah (dibuktikan dengan perbandingan hasil parse).
 info:
   title: "SmartHaul API"
-  version: "0.1.2"
+  version: "0.1.3"
   description: >
     API penyelenggaraan Haul Abah Guru Sekumpul untuk Tim Induk Sekumpul. Pengembangan resmi
     dari mHaul (Sistem Informasi Manajemen Relawan Sekumpul). Konvensi payload: KONTRAK.md.
@@ -560,8 +564,8 @@ components:
         nik: { type: string, description: "hanya admin/koord lingkup; didekripsi saat dikirim" }
         tempat_lahir: { type: string, nullable: true }
         tanggal_lahir: { type: string, format: date, nullable: true }
-        jenis_kelamin: { type: string, enum: [L, P], nullable: true }
-        golongan_darah: { type: string, enum: [A, B, AB, O, "-"], nullable: true }
+        jenis_kelamin: { type: string, enum: [L, P, null], nullable: true }
+        golongan_darah: { type: string, enum: [A, B, AB, O, "-", null], nullable: true }
         alamat: { type: string, nullable: true }
         hp: { type: string, nullable: true }
         pekerjaan: { type: string, nullable: true }
