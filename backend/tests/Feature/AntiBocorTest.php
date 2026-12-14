@@ -6,7 +6,9 @@ use App\Actions\Relawan\TerbitkanKartu;
 use App\Models\Haul;
 use App\Models\Laporan;
 use App\Models\Pengguna;
+use App\Models\Penugasan;
 use App\Models\PesanWa;
+use App\Models\Posko;
 use App\Models\Relawan;
 use App\Services\Claude\ClaudePalsu;
 use App\Services\Claude\TanyaClaude;
@@ -241,5 +243,65 @@ class AntiBocorTest extends TestCase
 
         $this->assertSame([], $this->pindai($isi));
         $this->assertStringNotContainsString('628117776655', (string) json_encode($isi));
+    }
+
+    /**
+     * Temuan review B1 (T1). Pemindai kunci terlarang TIDAK menangkap kebocoran ini:
+     * `penugasan` beserta `relawan_nama` tidak memuat satu pun kunci terlarang,
+     * sehingga test_sync_pull_untuk_petugas_bersih lulus sementara seluruh
+     * penugasan tetap terkirim. Kebocoran lingkup harus diuji dengan menghitung
+     * BARISNYA, bukan dengan memindai nama kunci.
+     */
+    public function test_sync_pull_tidak_mengirim_penugasan_kepada_petugas(): void
+    {
+        $this->buatPenugasan();
+
+        $data = $this->getJson('/api/v1/sync/pull?sejak=2000-01-01T00:00:00%2B08:00', $this->masuk('parkir1'))
+            ->assertOk()->json();
+
+        $this->assertSame([], $data['penugasan'], 'docs/05 memberi petugas tanda ✗ pada baris penugasan.');
+    }
+
+    public function test_sync_pull_tidak_mengirim_penugasan_luar_organisasi_kepada_koordinator_mitra(): void
+    {
+        // Penugasan ini milik relawan TANPA organisasi, jadi bukan lingkup koordmitra.
+        $this->buatPenugasan();
+
+        $data = $this->getJson('/api/v1/sync/pull?sejak=2000-01-01T00:00:00%2B08:00', $this->masuk('koordmitra'))
+            ->assertOk()->json();
+
+        $this->assertSame([], $data['penugasan'], 'Koordinator mitra hanya melihat penugasan relawan organisasinya.');
+    }
+
+    public function test_sync_pull_tetap_mengirim_penugasan_kepada_relawan_yang_bersangkutan(): void
+    {
+        // Pagar tidak boleh menutup yang memang berhak: relawan melihat tugasnya sendiri.
+        $penugasan = $this->buatPenugasan();
+        $relawan = Pengguna::where('username', 'relawan1')->firstOrFail();
+        $relawan->forceFill(['relawan_id' => $penugasan->relawan_id])->save();
+
+        $data = $this->getJson('/api/v1/sync/pull?sejak=2000-01-01T00:00:00%2B08:00', $this->masuk('relawan1'))
+            ->assertOk()->json();
+
+        $this->assertCount(1, $data['penugasan']);
+    }
+
+    private function buatPenugasan(): Penugasan
+    {
+        $nik = '6303010101900077';
+        $relawan = Relawan::create([
+            'nama_lengkap' => 'Relawan Lingkup Uji',
+            'nik' => $nik,
+            'nik_hash' => Nik::hash($nik),
+            'qr_token' => Str::random(32),
+            'status_keanggotaan' => 'aktif',
+        ]);
+
+        return Penugasan::create([
+            'relawan_id' => $relawan->id,
+            'haul_id' => Haul::aktif()->id,
+            'posko_id' => Posko::query()->firstOrFail()->id,
+            'status' => 'aktif',
+        ]);
     }
 }

@@ -120,4 +120,39 @@ class AuthTest extends TestCase
             'login' => 'admin', 'password' => $this->sandiDemo(), 'perangkat' => 'web-1',
         ], ['X-Client' => 'web'])->assertStatus(422)->assertJsonPath('error.code', 'validasi');
     }
+
+    /**
+     * Temuan review B1 (T3). `aktif` semula hanya diperiksa saat login, sehingga
+     * token yang telanjur terbit tetap berlaku sampai TTL 30 hari habis. Pada haul,
+     * akun dinonaktifkan justru karena perangkatnya hilang — dan 30 hari adalah
+     * selamanya (docs/21 butir 6).
+     */
+    public function test_token_akun_yang_dinonaktifkan_langsung_tidak_berlaku(): void
+    {
+        $header = $this->masuk('parkir1');
+        $this->getJson('/api/v1/me', $header)->assertOk();
+
+        Pengguna::where('username', 'parkir1')->firstOrFail()->forceFill(['aktif' => false])->save();
+        $this->app['auth']->forgetGuards();
+
+        $this->getJson('/api/v1/me', $header)
+            ->assertStatus(401)
+            ->assertJsonPath('error.code', 'tidak_sah');
+    }
+
+    public function test_akun_yang_diaktifkan_kembali_memakai_token_lamanya_lagi(): void
+    {
+        $header = $this->masuk('dapur1');
+        $pengguna = Pengguna::where('username', 'dapur1')->firstOrFail();
+
+        $pengguna->forceFill(['aktif' => false])->save();
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/api/v1/me', $header)->assertStatus(401);
+
+        // Kait ini menolak, bukan menghapus: pengaktifan kembali tidak boleh
+        // memaksa seluruh petugas login ulang di tengah haul.
+        $pengguna->forceFill(['aktif' => true])->save();
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/api/v1/me', $header)->assertOk();
+    }
 }

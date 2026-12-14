@@ -17,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Sanctum\Sanctum;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -43,6 +44,18 @@ class AppServiceProvider extends ServiceProvider
     {
         // Kontrak mengembalikan objek/daftar polos; tanpa pembungkus "data" (../kontrak/openapi.yaml).
         JsonResource::withoutWrapping();
+
+        /*
+         * Token akun yang dinonaktifkan berhenti berlaku SEKETIKA (docs/21 butir 6).
+         *
+         * Tanpa kait ini `aktif` hanya diperiksa saat login, sehingga token yang
+         * sudah telanjur terbit tetap dipakai sampai TTL 30 hari habis — temuan
+         * review B1 (T3). Pada haul, akun dinonaktifkan justru karena perangkatnya
+         * hilang atau orangnya berhenti bertugas, dan 30 hari adalah selamanya.
+         */
+        Sanctum::authenticateAccessTokensUsing(
+            fn ($accessToken, bool $sah) => $sah && (bool) $accessToken->tokenable?->aktif,
+        );
 
         // Chatbot publik: 10 pertanyaan per menit per IP (docs/06, kontrak 429).
         // Endpoint ini tanpa token dan tiap panggilan berbiaya, jadi batas laju
