@@ -10,7 +10,7 @@ Satu rilis untuk Haul ke-23; pengerjaan internal per vertical slice (DB → serv
 | B4 — Lalu lintas resmi | **selesai** 2026-12-14 | Zona stiker, persimpangan, jalur, rute bersambung, kondisi jalur; snapshot memuat rute per stiker | F-05 |
 | B5 — Layanan & logistik | **selesai** 2026-12-14 | Logistik+ambang, dapur, kesehatan agregat, penginapan, kebersihan, dasbor, rekap xlsx, pengumuman+FCM | F-02, F-04, F-07, F-08, F-09, F-11, F-18 |
 | B6 — Landing publik | **selesai** 2026-12-14 (k6 belum dijalankan) | Blade: intro, hero, kartu fasilitas, peta Leaflet dari snapshot, tautan CCTV; uji beban k6 | F-10 (UI) |
-| B7 — AI | belum | Webhook WA→draf→verifikasi; ringkasan; prediksi dari data_historis; chatbot publik; batas biaya | F-12, F-13, F-14, F-15 |
+| B7 — AI | **selesai** 2026-12-14 | Webhook WA→draf→verifikasi; ringkasan; prediksi dari data_historis; chatbot publik; batas biaya | F-12, F-13, F-14, F-15 |
 | B8 — Uji lapangan | belum | Uji coba di kegiatan kecil (September 2027), perbaikan, pembekuan kontrak 1.0.0 | semua |
 
 ## Catatan B1 (2026-12-14)
@@ -34,7 +34,7 @@ Koreksi dokumen: kriteria F-17 semula mengandaikan klien mengirim `fase`; kontra
 F-17 diarsipkan ke `docs/_archive/23-F-17-sinkronisasi.md`.
 
 Belum tuntas dari fitur yang disentuh:
-- F-10: landing Blade (B6), uji beban k6 (B6), chatbot publik (B7).
+- F-10: ~~landing Blade (B6)~~, uji beban k6 (B6, masih terbuka), ~~chatbot publik (B7)~~.
 - Jenis kejadian selain `mutasi_parkir` pada `/sync/push` ditolak dengan jelas sampai
   modulnya dikerjakan (laporan & checkin di B3, logistik/dapur/kesehatan/kebersihan di B4-B5).
 
@@ -52,7 +52,8 @@ Koreksi dokumen:
   dirinya sendiri) yang memang boleh membaca tanpa berhak atas data pribadi; petugas diuji 403.
 
 Belum tuntas dari fitur yang disentuh:
-- F-06: seluruh jalur WA/AI (webhook bertanda tangan, draf AI, `jadikan-laporan`) tetap di B7.
+- ~~F-06: seluruh jalur WA/AI (webhook bertanda tangan, draf AI, `jadikan-laporan`) tetap di B7.~~
+  → tuntas pada B7.
 - ~~Kontrak: `Relawan.jenis_kelamin` dan `Relawan.golongan_darah` memakai `enum` + `nullable: true`~~
   → diperbaiki di kontrak **v0.1.3** (2026-12-14) atas persetujuan pengguna: null kini tercantum di
   dalam daftar enum, dan kedua field dikirim sebagai null saat kosong, bukan dihilangkan.
@@ -202,3 +203,42 @@ Keputusan dan batasannya:
   k6 tidak terpasang di lingkungan ini dan tidak dapat diunduh (proxy menolak GitHub releases, 403).
   Selain itu ambang `origin hits ≤ 4` hanya bermakna di penggelaran yang punya reverse proxy.
   Butir ini tetap terbuka di docs/23, bukan dicentang.
+
+## Catatan B7 (2026-12-14)
+Terkirim: webhook Meta `GET/POST /webhook/wa` dengan verifikasi `X-Hub-Signature-256` sebagai
+middleware dan batas badan 1 MB, penyimpanan `pesan_wa` idempoten per `wa_msg_id`, job `SusunDrafAi`
+yang mengklasifikasi pesan dan menyusun `draf_ai`, balasan otomatis untuk pesan `jenis=tanya` lewat
+chatbot yang sama dengan `/publik/chat`, kotak masuk `GET /pesan-wa` dengan nomor tersamar,
+`POST /pesan-wa/{id}/jadikan-laporan` ber-kunci baris dan ber-audit, ringkasan AI
+(`GET/POST /ai/ringkasan`) berlingkup peran, prediksi statistik (`GET/POST /prediksi`) bermetode
+`median_historis`, chatbot publik `POST /publik/chat` berbatas 10/menit/IP, dan gerbang biaya
+`BatasBiayaAi` yang mencatat tiap panggilan ke `pemakaian_ai`. 288 tes hijau (naik dari 236).
+F-06+F-12 diarsipkan ke `docs/_archive/23-F-06-F-12-laporan-wa.md`; F-13+F-14 ke
+`docs/_archive/23-F-13-F-14-ai-komando.md`.
+
+Keputusan rancangan yang perlu dicatat:
+- **Angka prediksi tidak pernah datang dari model.** `HitungPrediksi` menghitung median antar-haul
+  per objek dengan rentang dari nilai terendah–tertinggi; AI hanya mengisi `penjelasan_ai`, dan
+  objek yang tidak ada di hasil hitung dibuang. Bila AI mati, angkanya tetap tersimpan tanpa
+  penjelasan. Objek dicocokkan lewat KODE/NAMA, bukan `objek_id`, karena kantong parkir dan dapur
+  dibuat ulang tiap haul sehingga id haul lalu tidak pernah sama dengan id haul ini.
+- **Satu haul historis diberi rentang ±20%,** bukan rentang selebar nol: satu titik data tidak
+  mengandung keterangan apa pun tentang ragam antar-haul, dan rentang nol akan dibaca komando
+  sebagai kepastian yang tidak ada.
+- **Gerbang biaya dibuat sebagai pembungkus,** bukan pemeriksa yang harus diingat pemanggil:
+  gerbang yang bisa dilewati dengan cara lupa bukan gerbang.
+- **Balasan WA yang gagal terkirim menyisakan pesan tetap `baru`,** bukan `tanya_dijawab`: bagi
+  jemaah pesannya memang belum terjawab, jadi ia harus tetap terlihat di kotak masuk petugas.
+
+Cacat yang ditemukan dan diperbaiki di luar rencana slice:
+- **`config/ai.php` membaca baris `.env` kosong sebagai angka nol.** `AI_BIAYA_HARIAN_USD=` tanpa
+  nilai — persis seperti di `.env.example` — menghasilkan `(float) '' === 0.0`, yaitu batas biaya
+  nol, yang mematikan SELURUH fitur AI tanpa satu pun pesan galat yang menjelaskannya. Terbukti
+  nyata: lima tes jatuh karenanya sebelum diperbaiki. Nilai kosong kini dianggap belum disetel,
+  sedangkan `0` yang ditulis sengaja tetap dihormati sebagai "AI dimatikan".
+
+Belum tuntas:
+- Uji beban k6 (F-10) tetap terbuka — lihat `docs/23_ACCEPTANCE_CRITERIA.md § F-10`.
+- Kontrak: `SyncPushResponse.hasil[].error` merujuk schema `Error` yang mewajibkan kunci `error`
+  bersarang, sehingga kontrak menuntut `hasil[i].error.error.code` sedangkan backend mengirim
+  `{code, message, details}` yang rata. Menunggu keputusan pengguna (gerbang manusia docs/27).

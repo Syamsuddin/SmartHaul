@@ -3,9 +3,15 @@
 namespace App\Providers;
 
 use App\Models\LogAudit;
+use App\Services\Claude\ClaudePalsu;
+use App\Services\Claude\KlienClaude;
+use App\Services\Claude\TanyaClaude;
 use App\Services\Push\KirimPush;
 use App\Services\Push\KirimPushFcm;
 use App\Services\Push\KirimPushPalsu;
+use App\Services\WhatsApp\KirimWa;
+use App\Services\WhatsApp\KirimWaMeta;
+use App\Services\WhatsApp\KirimWaPalsu;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -21,12 +27,29 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(KirimPush::class, fn () => config('smarthaul.push.nyata')
             ? new KirimPushFcm
             : new KirimPushPalsu);
+
+        // Claude dan WhatsApp mengikuti pola yang sama: Fake adalah bawaan, dan
+        // layanan berbayar hanya dipakai bila dinyalakan eksplisit (docs/20 butir 5).
+        $this->app->singleton(TanyaClaude::class, fn () => config('ai.nyata')
+            ? new KlienClaude
+            : new ClaudePalsu);
+
+        $this->app->singleton(KirimWa::class, fn () => config('wa.nyata')
+            ? new KirimWaMeta
+            : new KirimWaPalsu);
     }
 
     public function boot(): void
     {
         // Kontrak mengembalikan objek/daftar polos; tanpa pembungkus "data" (../kontrak/openapi.yaml).
         JsonResource::withoutWrapping();
+
+        // Chatbot publik: 10 pertanyaan per menit per IP (docs/06, kontrak 429).
+        // Endpoint ini tanpa token dan tiap panggilan berbiaya, jadi batas laju
+        // adalah satu-satunya yang memisahkan kuota harian dari satu skrip iseng.
+        RateLimiter::for('chat-publik', fn (Request $request) => Limit::perMinute(
+            (int) config('ai.chat_per_menit'),
+        )->by((string) $request->ip()));
 
         // Throttle login per IP dan per akun (docs/21 § Auth & otorisasi).
         RateLimiter::for('masuk', fn (Request $request) => [
