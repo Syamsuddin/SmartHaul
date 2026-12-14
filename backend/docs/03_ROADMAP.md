@@ -8,7 +8,7 @@ Satu rilis untuk Haul ke-23; pengerjaan internal per vertical slice (DB → serv
 | B2 — Kejadian offline | **selesai** 2026-12-14 | `/sync/push` 500 item idempoten; mutasi KP menghitung terisi; snapshot publik ber-cache menampilkan KP per stiker | F-17 (push), F-03, F-10 (snapshot) |
 | B3 — Laporan & relawan | **selesai** 2026-12-14 | Laporan baru→selesai dengan SLA terukur; relawan calon→aktif, kartu PDF, check-in QR | F-06, F-01 |
 | B4 — Lalu lintas resmi | **selesai** 2026-12-14 | Zona stiker, persimpangan, jalur, rute bersambung, kondisi jalur; snapshot memuat rute per stiker | F-05 |
-| B5 — Layanan & logistik | **B5a selesai** 2026-12-14; B5b belum | Logistik+ambang, dapur, kesehatan agregat, penginapan, kebersihan, dasbor, rekap xlsx, pengumuman+FCM | F-02, F-04, F-07, F-08, F-09, F-11, F-18 |
+| B5 — Layanan & logistik | **selesai** 2026-12-14 | Logistik+ambang, dapur, kesehatan agregat, penginapan, kebersihan, dasbor, rekap xlsx, pengumuman+FCM | F-02, F-04, F-07, F-08, F-09, F-11, F-18 |
 | B6 — Landing publik | belum | Blade: intro, hero, kartu fasilitas, peta Leaflet dari snapshot, tautan CCTV; uji beban k6 | F-10 (UI) |
 | B7 — AI | belum | Webhook WA→draf→verifikasi; ringkasan; prediksi dari data_historis; chatbot publik; batas biaya | F-12, F-13, F-14, F-15 |
 | B8 — Uji lapangan | belum | Uji coba di kegiatan kecil (September 2027), perbaikan, pembekuan kontrak 1.0.0 | semua |
@@ -167,3 +167,21 @@ Yang diperbaiki, masing-masing dengan tes regresi yang dibuktikan gagal lebih du
 Satu koreksi atas pekerjaan saya sendiri: tes "payload kosong" versi pertama lulus tanpa perbaikan,
 jadi ia tidak membuktikan apa pun. Tesnya diperbaiki agar menguji ALASAN penolakan, bukan sekadar
 bahwa item itu ditolak.
+
+## Catatan B5b (2026-12-14)
+Terkirim: `GET /dasbor` berlingkup peran dengan `median_menit_ke_tugas` dihitung dari
+`ditugaskan_at − dibuat_at` memakai `percentile_cont`; `GET /laporan/rekap` dalam format json dan
+xlsx (satu sheet per kelompok, judul kolom berbahasa Indonesia); CRUD pengumuman dengan lingkup baca
+per peran; `POST /pengumuman/{id}/terbitkan` sebagai gerbang manusia — sasaran publik admin saja,
+dan konfirmasi ulang wajib. 228 tes hijau (naik dari 207). Fase B5 lengkap; F-02/F-04/F-07/F-08/F-09
+dan F-11/F-18 diarsipkan.
+
+Keputusan yang perlu diingat:
+- **Median, bukan rata-rata**, untuk waktu ke penugasan: satu laporan yang tergeletak semalaman akan
+  menarik rata-rata sampai angkanya tak bermakna bagi posko terpadu.
+- Push dikirim SESUDAH transaksi penerbitan. Kegagalan FCM tidak boleh membatalkan penerbitan yang
+  sudah sah (docs/14 § Degradasi), dan penerbitan yang gagal tidak boleh menyisakan notifikasi yang
+  telanjur terkirim.
+- `haul` pada dasbor DIHILANGKAN saat tak ada haul aktif: schema Dasbor menunjuk schema Haul yang
+  mewajibkan id, ke, nama, dan status, jadi objek kosong justru melanggar kontrak.
+- Siapa yang mengonfirmasi penerbitan disimpan di kolom `konfirmasi_oleh`, bukan hanya di log audit.

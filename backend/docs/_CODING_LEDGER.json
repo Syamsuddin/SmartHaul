@@ -13,9 +13,9 @@
     {
       "mulai": "2026-12-14T06:38:44+00:00",
       "selesai": null,
-      "step": 29,
-      "detik": 7304,
-      "tok_est": 297556
+      "step": 31,
+      "detik": 7823,
+      "tok_est": 322121
     }
   ],
   "step_berjalan": null,
@@ -1103,13 +1103,105 @@
         "Bentuk hasil[].error pada /sync/push: menunggu keputusan pengguna"
       ],
       "selesai": "2026-12-14T11:30:30+00:00"
+    },
+    {
+      "fitur": "B5b Komando",
+      "rute": "Fitur baru (vertical slice)",
+      "mulai": "2026-12-14T11:32:53+00:00",
+      "rencana": [
+        "app/Actions/Komando/SusunDasbor.php",
+        "app/Actions/Komando/SusunRekap.php",
+        "app/Actions/Komando/TerbitkanPengumuman.php",
+        "app/Exports/RekapExport.php",
+        "app/Http/Requests/Komando/SimpanPengumumanRequest.php",
+        "app/Http/Requests/Komando/TerbitkanPengumumanRequest.php",
+        "app/Http/Controllers/Api/V1/KomandoController.php",
+        "app/Policies/PengumumanPolicy.php",
+        "app/Http/Resources/PengumumanResource.php",
+        "app/Models/Pengumuman.php",
+        "app/Actions/Publik/BangunSnapshot.php",
+        "routes/api.php",
+        "tests/Feature/DasborTest.php",
+        "tests/Feature/PengumumanTest.php",
+        "tests/Feature/KontrakTest.php",
+        "docs/23_ACCEPTANCE_CRITERIA.md",
+        "docs/03_ROADMAP.md"
+      ],
+      "total_step": 0,
+      "step": [
+        {
+          "no": 1,
+          "nama": "Aksi komando",
+          "mulai": "2026-12-14T11:32:53+00:00",
+          "selesai": "2026-12-14T11:40:51+00:00",
+          "detik": 479,
+          "tok_est": 18982,
+          "muat": [
+            "app/Actions/Komando/SusunDasbor.php",
+            "app/Actions/Komando/SusunRekap.php",
+            "app/Actions/Komando/TerbitkanPengumuman.php",
+            "app/Exports/RekapExport.php",
+            "app/Http/Requests/Komando/SimpanPengumumanRequest.php",
+            "app/Http/Requests/Komando/TerbitkanPengumumanRequest.php",
+            "app/Http/Controllers/Api/V1/KomandoController.php",
+            "app/Policies/PengumumanPolicy.php",
+            "app/Http/Resources/PengumumanResource.php",
+            "app/Models/Pengumuman.php",
+            "routes/api.php",
+            "tests/Feature/DasborTest.php",
+            "tests/Feature/PengumumanTest.php",
+            "tests/Feature/KontrakTest.php"
+          ]
+        },
+        {
+          "no": 2,
+          "nama": "Gerbang fitur",
+          "mulai": "2026-12-14T11:40:51+00:00",
+          "selesai": "2026-12-14T11:41:31+00:00",
+          "detik": 40,
+          "tok_est": 5583,
+          "muat": [
+            "docs/23_ACCEPTANCE_CRITERIA.md",
+            "docs/_archive/23-F-02-F-09-layanan.md",
+            "docs/_archive/23-F-11-F-18-komando.md",
+            "docs/03_ROADMAP.md"
+          ]
+        }
+      ],
+      "detik": 519,
+      "tok_est": 24565,
+      "deviasi": [
+        "app/Models/Pengumuman.php: tambah scopeDalamLingkup (lingkup baca per peran memang belum ada)",
+        "routes/api.php & tests/Feature/KontrakTest.php: memang di dalam rencana, muncul di S7 sebagai artefak awalan path"
+      ],
+      "warn_dilewati": [
+        "S1 dibuktikan manual: 19 tes DasborTest+PengumumanTest dipetakan ke tiap butir F-11 dan F-18, plus 2 tes kontrak",
+        "S6 manual: logika di app/Actions/Komando, ekspor di app/Exports, otorisasi lewat policy di controller DAN FormRequest",
+        "S2 & S8 SKIP seperti biasa"
+      ],
+      "asumsi": [
+        "Dasbor dan rekap hanya untuk admin dan koordinator; petugas dan relawan tidak melihat angka agregat lintas modul (docs/05 baris dasbor)",
+        "Rekap per organisasi tidak menghitung posko/subposko/laporan, karena organisasi tidak memiliki posko — kolomnya diisi nol, bukan dikarang"
+      ],
+      "dokumen_diperbarui": [
+        "docs/23_ACCEPTANCE_CRITERIA.md (dua blok diarsipkan)",
+        "docs/_archive/23-F-02-F-09-layanan.md & 23-F-11-F-18-komando.md (baru)",
+        "docs/03_ROADMAP.md (B5 selesai + catatan)"
+      ],
+      "landmine_tersentuh": [
+        "Schema Dasbor menunjuk schema Haul yang mewajibkan id/ke/nama/status: objek kosong melanggar kontrak, jadi field haul dihilangkan saat tak ada haul aktif"
+      ],
+      "ditunda": [
+        "Bentuk hasil[].error pada /sync/push: menunggu keputusan pengguna"
+      ],
+      "selesai": "2026-12-14T11:41:31+00:00"
     }
   ],
   "akumulasi": {
-    "detik": 7304,
-    "tok_est": 297556,
+    "detik": 7823,
+    "tok_est": 322121,
     "tok_terukur": 0,
-    "step": 29,
-    "fitur": 7
+    "step": 31,
+    "fitur": 8
   }
 }

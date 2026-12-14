@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DapurController;
 use App\Http\Controllers\Api\V1\KantongParkirController;
+use App\Http\Controllers\Api\V1\KomandoController;
 use App\Http\Controllers\Api\V1\LaluLintasController;
 use App\Http\Controllers\Api\V1\LaporanController;
 use App\Http\Controllers\Api\V1\LayananController;
@@ -24,6 +25,7 @@ use Illuminate\Support\Facades\Route;
  * Slice B4: zona-stiker, persimpangan, jalur (+kondisi), rute (+urutan jalur).
  * Slice B5a: barang, mutasi-logistik, dapur (+produksi), posko-kesehatan (+kunjungan),
  *   penginapan, fasilitas-kebersihan.
+ * Slice B5b: dasbor, laporan/rekap (json & xlsx), pengumuman (+terbitkan).
  */
 Route::prefix('v1')->group(function () {
     Route::post('auth/login', [AuthController::class, 'login'])
@@ -103,6 +105,14 @@ Route::prefix('v1')->group(function () {
         Route::get('fasilitas-kebersihan', [LayananController::class, 'kebersihanIndex'])->name('fasilitas-kebersihan.index');
         Route::post('fasilitas-kebersihan', [LayananController::class, 'kebersihanStore'])->name('fasilitas-kebersihan.store');
         Route::patch('fasilitas-kebersihan/{fasilitas_kebersihan}', [LayananController::class, 'kebersihanUpdate'])->name('fasilitas-kebersihan.update');
+
+        Route::get('dasbor', [KomandoController::class, 'dasbor'])->name('dasbor');
+        Route::get('laporan/rekap', [KomandoController::class, 'rekap'])->name('laporan.rekap');
+
+        Route::get('pengumuman', [KomandoController::class, 'pengumumanIndex'])->name('pengumuman.index');
+        Route::post('pengumuman', [KomandoController::class, 'pengumumanStore'])->name('pengumuman.store');
+        Route::patch('pengumuman/{pengumuman}', [KomandoController::class, 'pengumumanUpdate'])->name('pengumuman.update');
+        Route::post('pengumuman/{pengumuman}/terbitkan', [KomandoController::class, 'terbitkan'])->name('pengumuman.terbitkan');
 
         Route::get('peta', PetaController::class)->name('peta');
     });
