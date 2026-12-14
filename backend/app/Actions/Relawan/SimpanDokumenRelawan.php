@@ -63,7 +63,7 @@ class SimpanDokumenRelawan
     {
         $info = @getimagesizefromstring($isi);
 
-        if ($info === false || ($info[2] ?? null) !== IMAGETYPE_JPEG) {
+        if ($info === false || $info[2] !== IMAGETYPE_JPEG) {
             throw ValidationException::withMessages([
                 $jenis.'_base64' => 'Berkas harus berupa gambar JPEG.',
             ]);

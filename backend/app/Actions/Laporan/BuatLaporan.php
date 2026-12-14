@@ -88,7 +88,7 @@ class BuatLaporan
         }
 
         $info = @getimagesizefromstring($isi);
-        if ($info === false || ($info[2] ?? null) !== IMAGETYPE_JPEG) {
+        if ($info === false || $info[2] !== IMAGETYPE_JPEG) {
             throw ValidationException::withMessages([
                 'data_anak.foto_base64' => 'Foto anak harus berupa gambar JPEG.',
             ]);

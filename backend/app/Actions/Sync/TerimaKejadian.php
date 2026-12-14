@@ -64,9 +64,11 @@ class TerimaKejadian
         $hasil = [];
         $ditolak = 0;
 
-        foreach ($item as $satu) {
+        foreach ($item as $mentah) {
+            // Bentuk mentah disimpan terpisah: bila amplopItem() sendiri yang menolak,
+            // blok catch hanya punya item mentah, bukan yang sudah tervalidasi.
             try {
-                $satu = $this->amplopItem($satu);
+                $satu = $this->amplopItem($mentah);
                 $kejadian = $this->satuItem($pengguna, $satu);
                 $hasil[] = [
                     'client_uuid' => $satu['client_uuid'],
@@ -78,14 +80,14 @@ class TerimaKejadian
                 $galat = $this->galat($e);
                 SyncPenolakan::create([
                     'perangkat_id' => $perangkatId,
-                    'client_uuid' => $satu['client_uuid'] ?? (string) Str::uuid(),
-                    'jenis' => is_string($satu['jenis'] ?? null) ? $satu['jenis'] : 'tidak_dikenal',
+                    'client_uuid' => is_string($mentah['client_uuid'] ?? null) ? $mentah['client_uuid'] : (string) Str::uuid(),
+                    'jenis' => is_string($mentah['jenis'] ?? null) ? $mentah['jenis'] : 'tidak_dikenal',
                     'kode_error' => $galat['code'],
-                    'payload' => $this->redaksi(is_array($satu['payload'] ?? null) ? $satu['payload'] : []),
+                    'payload' => $this->redaksi(is_array($mentah['payload'] ?? null) ? $mentah['payload'] : []),
                     'waktu' => now(),
                 ]);
                 $hasil[] = [
-                    'client_uuid' => $satu['client_uuid'] ?? null,
+                    'client_uuid' => is_string($mentah['client_uuid'] ?? null) ? $mentah['client_uuid'] : null,
                     'status' => 'ditolak',
                     'server_id' => null,
                     'error' => $galat,

@@ -72,7 +72,7 @@ class ImporRelawan
 
         $baris = [];
         while (($kolom = fgetcsv($aliran, 0, ',', '"', '\\')) !== false) {
-            if ($kolom === [null] || $kolom === []) {
+            if ($kolom === [null]) {
                 continue; // baris kosong
             }
             $baris[] = $kolom;
