@@ -10,4 +10,10 @@ return [
     'nik_pepper' => env('NIK_PEPPER'),
 
     'snapshot_interval_detik' => (int) env('SNAPSHOT_INTERVAL_SECONDS', 30),
+
+    // Dokumen pribadi relawan (pas foto, foto KTP) — disk ini TIDAK boleh dilayani publik.
+    'disk_dokumen' => env('DISK_DOKUMEN', 'local'),
+
+    // Retensi data_anak pada laporan anak hilang setelah laporan selesai (docs/21).
+    'retensi_data_anak_hari' => (int) env('RETENSI_DATA_ANAK_HARI', 30),
 ];

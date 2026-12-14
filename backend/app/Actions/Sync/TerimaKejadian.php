@@ -2,8 +2,12 @@
 
 namespace App\Actions\Sync;
 
+use App\Actions\Laporan\BuatLaporan;
 use App\Actions\Parkir\CatatMutasiParkir;
+use App\Actions\Penugasan\CatatCheckin;
 use App\Exceptions\GalatDomain;
+use App\Http\Requests\Laporan\BuatLaporanRequest;
+use App\Http\Requests\Penugasan\CheckinRequest;
 use App\Models\KantongParkir;
 use App\Models\Pengguna;
 use App\Models\SyncPenolakan;
@@ -23,7 +27,11 @@ use Throwable;
  */
 class TerimaKejadian
 {
-    public function __construct(private readonly CatatMutasiParkir $catatMutasiParkir) {}
+    public function __construct(
+        private readonly CatatMutasiParkir $catatMutasiParkir,
+        private readonly BuatLaporan $buatLaporan,
+        private readonly CatatCheckin $catatCheckin,
+    ) {}
 
     /**
      * @param  list<array{client_uuid: string, jenis: string, target_id?: string|null, payload: array<string, mixed>, waktu: string}>  $item
@@ -75,13 +83,43 @@ class TerimaKejadian
     {
         return match ($satu['jenis']) {
             'mutasi_parkir' => $this->mutasiParkir($pengguna, $satu),
-            // Jenis lain menyusul pada slice berikutnya (docs/03 B3-B5); sampai itu
+            'laporan' => $this->laporan($pengguna, $satu),
+            'checkin' => $this->checkin($satu),
+            // Jenis lain menyusul pada slice berikutnya (docs/03 B4-B5); sampai itu
             // ditolak dengan jelas, bukan diterima diam-diam lalu hilang.
             default => throw GalatDomain::statusTidakSesuai(
                 'Jenis kejadian "'.$satu['jenis'].'" belum dilayani server ini.',
                 ['jenis' => $satu['jenis']],
             ),
         };
+    }
+
+    /**
+     * Laporan dari antrean offline. Validasi memakai aturan yang sama dengan
+     * endpoint langsung supaya jalur online dan offline tak pernah berbeda.
+     *
+     * @param  array{client_uuid: string, payload: array<string, mixed>, waktu: string}  $satu
+     * @return array{status: string, model: Model|\stdClass}
+     */
+    private function laporan(Pengguna $pengguna, array $satu): array
+    {
+        $data = $satu['payload'] + ['client_uuid' => $satu['client_uuid'], 'waktu' => $satu['waktu']];
+        $data = validator($data, (new BuatLaporanRequest)->rules())->validate();
+
+        return ($this->buatLaporan)($data, $pengguna);
+    }
+
+    /**
+     * @param  array{client_uuid: string, payload: array<string, mixed>, waktu: string}  $satu
+     * @return array{status: string, model: Model|\stdClass}
+     */
+    private function checkin(array $satu): array
+    {
+        $data = $satu['payload'] + ['client_uuid' => $satu['client_uuid'], 'waktu' => $satu['waktu']];
+        /** @var array{qr_token: string, client_uuid: string, waktu: string, penugasan_id?: string|null, lat?: float|null, lng?: float|null} $data */
+        $data = validator($data, (new CheckinRequest)->rules())->validate();
+
+        return ($this->catatCheckin)($data);
     }
 
     /**

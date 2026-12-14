@@ -6,7 +6,7 @@ Satu rilis untuk Haul ke-23; pengerjaan internal per vertical slice (DB → serv
 |---|---|---|---|
 | B1 — Fondasi | **selesai** 2026-12-14 | Login Sanctum, peran & lingkup, seeder 638 titik Tim Induk tampil di `/peta`; `/sync/pull` mengembalikan data acuan | F-16, F-17 (pull) |
 | B2 — Kejadian offline | **selesai** 2026-12-14 | `/sync/push` 500 item idempoten; mutasi KP menghitung terisi; snapshot publik ber-cache menampilkan KP per stiker | F-17 (push), F-03, F-10 (snapshot) |
-| B3 — Laporan & relawan | belum | Laporan baru→selesai dengan SLA terukur; relawan calon→aktif, kartu PDF, check-in QR | F-06, F-01 |
+| B3 — Laporan & relawan | **selesai** 2026-12-14 | Laporan baru→selesai dengan SLA terukur; relawan calon→aktif, kartu PDF, check-in QR | F-06, F-01 |
 | B4 — Lalu lintas resmi | belum | Zona stiker, persimpangan, jalur, rute bersambung, kondisi jalur; snapshot memuat rute per stiker | F-05 |
 | B5 — Layanan & logistik | belum | Logistik+ambang, dapur, kesehatan agregat, penginapan, kebersihan, dasbor, rekap xlsx, pengumuman+FCM | F-02, F-04, F-07, F-08, F-09, F-11, F-18 |
 | B6 — Landing publik | belum | Blade: intro, hero, kartu fasilitas, peta Leaflet dari snapshot, tautan CCTV; uji beban k6 | F-10 (UI) |
@@ -37,3 +37,23 @@ Belum tuntas dari fitur yang disentuh:
 - F-10: landing Blade (B6), uji beban k6 (B6), chatbot publik (B7).
 - Jenis kejadian selain `mutasi_parkir` pada `/sync/push` ditolak dengan jelas sampai
   modulnya dikerjakan (laporan & checkin di B3, logistik/dapur/kesehatan/kebersihan di B4-B5).
+
+## Catatan B3 (2026-12-14)
+Terkirim: CRUD relawan dengan NIK terenkripsi + `nik_hash` ber-pepper, impor CSV per baris,
+verifikasi `calon → aktif/ditolak`, kartu PDF ber-QR `qr_token`, dokumen KTP/pas foto dari disk
+privat ber-log audit, penugasan, `POST /checkin` idempoten, CRUD laporan dengan status hanya-maju,
+`POST /laporan/{id}/tugaskan`, retensi `data_anak` terjadwal harian, serta jenis kejadian `laporan`
+dan `checkin` pada `/sync/push`. 123 tes hijau (naik dari 84). F-01 diarsipkan ke
+`docs/_archive/23-F-01-relawan.md`.
+
+Koreksi dokumen:
+- Kriteria F-01 butir ketiga semula menguji peran **petugas** membaca `/relawan`, padahal matriks
+  docs/05 memberi petugas tanda ✗ pada baris data relawan. Perannya diganti ke `relawan` (melihat
+  dirinya sendiri) yang memang boleh membaca tanpa berhak atas data pribadi; petugas diuji 403.
+
+Belum tuntas dari fitur yang disentuh:
+- F-06: seluruh jalur WA/AI (webhook bertanda tangan, draf AI, `jadikan-laporan`) tetap di B7.
+- Kontrak: `Relawan.jenis_kelamin` dan `Relawan.golongan_darah` memakai `enum` + `nullable: true`.
+  Di OpenAPI 3.0 `nullable` hanya melonggarkan `type`, sehingga null tak pernah lolos daftar enum —
+  field itu praktis tidak bisa bernilai null bagi klien mana pun. Sementara ini keduanya
+  DIHILANGKAN saat kosong. Perbaikan kontrak (menambahkan null ke enum) = gerbang manusia + bump versi.

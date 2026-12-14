@@ -561,7 +561,10 @@
     "Claude API dipanggil hanya dari job antrean dengan batas biaya harian (pemakaian_ai); bila 503 semua modul harus tetap jalan.",
     "Data anak hilang dihapus job harian 30 hari setelah selesai_at; foto di disk privat ikut dihapus. Pengujian wajib memakai clock palsu.",
     "Laravel mengubah AuthorizationException menjadi AccessDeniedHttpException sebelum callback render di bootstrap/app.php; keduanya wajib dicocokkan atau setiap 403 muncul sebagai 500.",
-    "Snapshot publik menghilangkan field yang belum diketahui (tanggal_puncak, fase_aktif) alih-alih mengirim null: kontrak menyatakan keduanya string dan tidak mewajibkannya."
+    "Snapshot publik menghilangkan field yang belum diketahui (tanggal_puncak, fase_aktif) alih-alih mengirim null: kontrak menyatakan keduanya string dan tidak mewajibkannya.",
+    "PostgreSQL tidak punya max(uuid): latestOfMany/ofMany pada model berkunci UUID menambah pemecah seri MAX(id) dan gagal saat dijalankan. Pakai where(...)->orderByDesc(...) pada hasOne.",
+    "Kolom bytea dibaca PDO pgsql sebagai stream yang hanya bisa dibaca sekali; tanpa rewind, pembacaan kedua (mis. setelah refresh()) menghasilkan potongan yang gagal didekripsi. Lihat App\\Casts\\NikTerenkripsi.",
+    "Di OpenAPI 3.0 nullable: true hanya melonggarkan type, bukan enum. Field enum+nullable (Relawan.jenis_kelamin, Relawan.golongan_darah) tidak pernah bisa bernilai null; respons menghilangkannya saat kosong."
   ],
   "assumptions": [
     "Haul ke-23 diperkirakan 2 Desember 2027 (5 Rajab 1449 H); belum ditetapkan resmi.",

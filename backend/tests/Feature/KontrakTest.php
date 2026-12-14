@@ -11,6 +11,7 @@ use Tests\TestCase;
 /**
  * Gerbang kontrak (docs/27): tiap respons slice B1 divalidasi terhadap
  * ../kontrak/openapi.yaml. Kontrak menang; respons menyimpang = bug backend.
+ * Slice B3 menambah relawan, penugasan, checkin, dan laporan.
  */
 class KontrakTest extends TestCase
 {
@@ -102,5 +103,69 @@ class KontrakTest extends TestCase
     {
         $this->getJson('/api/v1/rekap-kendaraan?kelompok=zona_stiker', $this->masuk('admin'))
             ->assertValidRequest()->assertValidResponse(200);
+    }
+
+    public function test_daftar_relawan_sesuai_kontrak(): void
+    {
+        $this->getJson('/api/v1/relawan', $this->masuk('admin'))->assertValidResponse(200);
+    }
+
+    public function test_daftarkan_relawan_sesuai_kontrak(): void
+    {
+        $this->postJson('/api/v1/relawan', [
+            'nama_lengkap' => 'Relawan Kontrak',
+            'nik' => '6303010101900031',
+            'hp' => '081200000031',
+            'persetujuan' => true,
+        ], $this->masuk('admin'))->assertValidRequest()->assertValidResponse(201);
+    }
+
+    public function test_verifikasi_relawan_sesuai_kontrak(): void
+    {
+        $id = $this->postJson('/api/v1/relawan', [
+            'nama_lengkap' => 'Relawan Verifikasi',
+            'nik' => '6303010101900032',
+            'hp' => '081200000032',
+            'persetujuan' => true,
+        ], $this->masuk('admin'))->json('id');
+
+        $this->postJson("/api/v1/relawan/{$id}/verifikasi", ['keputusan' => 'aktif'], $this->masuk('admin'))
+            ->assertValidRequest()->assertValidResponse(200);
+    }
+
+    public function test_daftar_penugasan_sesuai_kontrak(): void
+    {
+        $this->getJson('/api/v1/penugasan', $this->masuk('admin'))->assertValidResponse(200);
+    }
+
+    public function test_daftar_laporan_sesuai_kontrak(): void
+    {
+        $this->getJson('/api/v1/laporan', $this->masuk('admin'))->assertValidResponse(200);
+    }
+
+    public function test_buat_laporan_sesuai_kontrak(): void
+    {
+        $this->postJson('/api/v1/laporan', [
+            'jenis' => 'insiden',
+            'deskripsi' => 'Uji kontrak laporan.',
+            'client_uuid' => (string) Str::uuid(),
+            'waktu' => now()->toIso8601String(),
+        ], $this->masuk('admin'))->assertValidRequest()->assertValidResponse(201);
+    }
+
+    public function test_status_mundur_laporan_sesuai_kontrak(): void
+    {
+        $uuid = (string) Str::uuid();
+        $id = $this->postJson('/api/v1/laporan', [
+            'jenis' => 'insiden',
+            'deskripsi' => 'Uji kontrak konflik.',
+            'client_uuid' => $uuid,
+            'waktu' => now()->toIso8601String(),
+        ], $this->masuk('admin'))->json('id');
+
+        $this->patchJson("/api/v1/laporan/{$id}", ['status' => 'selesai'], $this->masuk('admin'))->assertOk();
+
+        $this->patchJson("/api/v1/laporan/{$id}", ['status' => 'baru'], $this->masuk('admin'))
+            ->assertValidRequest()->assertValidResponse(409);
     }
 }

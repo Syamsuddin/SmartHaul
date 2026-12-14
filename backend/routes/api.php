@@ -2,8 +2,11 @@
 
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\KantongParkirController;
+use App\Http\Controllers\Api\V1\LaporanController;
+use App\Http\Controllers\Api\V1\PenugasanController;
 use App\Http\Controllers\Api\V1\PetaController;
 use App\Http\Controllers\Api\V1\PublikController;
+use App\Http\Controllers\Api\V1\RelawanController;
 use App\Http\Controllers\Api\V1\SyncController;
 use Illuminate\Support\Facades\Route;
 
@@ -12,6 +15,7 @@ use Illuminate\Support\Facades\Route;
  * lewat gerbang kontrak adalah pelanggaran docs/20 butir 2.
  * Slice B1: auth, me, sync/pull, peta.
  * Slice B2: sync/push, kantong-parkir (+mutasi), rekap-kendaraan, publik/snapshot.
+ * Slice B3: relawan (+verifikasi, impor, kartu, dokumen), penugasan, checkin, laporan.
  */
 Route::prefix('v1')->group(function () {
     Route::post('auth/login', [AuthController::class, 'login'])
@@ -31,6 +35,25 @@ Route::prefix('v1')->group(function () {
         Route::patch('kantong-parkir/{kantong_parkir}', [KantongParkirController::class, 'update'])->name('kantong-parkir.update');
         Route::post('kantong-parkir/{kantong_parkir}/mutasi', [KantongParkirController::class, 'mutasi'])->name('kantong-parkir.mutasi');
         Route::get('rekap-kendaraan', [KantongParkirController::class, 'rekap'])->name('rekap-kendaraan');
+        Route::get('relawan', [RelawanController::class, 'index'])->name('relawan.index');
+        Route::post('relawan', [RelawanController::class, 'store'])->name('relawan.store');
+        Route::post('relawan/impor', [RelawanController::class, 'impor'])->name('relawan.impor');
+        Route::patch('relawan/{relawan}', [RelawanController::class, 'update'])->name('relawan.update');
+        Route::post('relawan/{relawan}/verifikasi', [RelawanController::class, 'verifikasi'])->name('relawan.verifikasi');
+        Route::get('relawan/{relawan}/kartu', [RelawanController::class, 'kartu'])->name('relawan.kartu');
+        Route::get('relawan/{relawan}/dokumen/{jenis}', [RelawanController::class, 'dokumen'])
+            ->whereIn('jenis', ['pas_foto', 'foto_ktp'])->name('relawan.dokumen');
+
+        Route::get('penugasan', [PenugasanController::class, 'index'])->name('penugasan.index');
+        Route::post('penugasan', [PenugasanController::class, 'store'])->name('penugasan.store');
+        Route::patch('penugasan/{penugasan}', [PenugasanController::class, 'update'])->name('penugasan.update');
+        Route::post('checkin', [PenugasanController::class, 'checkin'])->name('checkin');
+
+        Route::get('laporan', [LaporanController::class, 'index'])->name('laporan.index');
+        Route::post('laporan', [LaporanController::class, 'store'])->name('laporan.store');
+        Route::patch('laporan/{laporan}', [LaporanController::class, 'update'])->name('laporan.update');
+        Route::post('laporan/{laporan}/tugaskan', [LaporanController::class, 'tugaskan'])->name('laporan.tugaskan');
+
         Route::get('peta', PetaController::class)->name('peta');
     });
 });
