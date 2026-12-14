@@ -45,6 +45,19 @@ Setiap tahun haul mendatangkan jemaah dari seluruh Nusantara dan mancanegara, de
 
 > *Khidmat untuk jemaah, tertib untuk panitia, ringan untuk relawan.*
 
+### Skala haul tahun ini
+
+| | Perkiraan |
+|---|---:|
+| 🧕 Jemaah | **5,3 juta** orang |
+| 🏍️ Kantong parkir roda 2 | **307.612** |
+| 🚗 Kantong parkir roda 4 | **77.106** |
+| 🚌 Kantong parkir roda 6+ | **250** |
+| ⭐ Kantong parkir VIP | **35** |
+| ⛴️ Kapal | **1.070** |
+
+<sub>Angka parkir: infografis "Perkiraan Jumlah Kantong Parkir Sekumpul, Rekapitulasi Data" oleh Media MajelisTV (Desember 2026). Semua angka adalah perkiraan, bukan hasil hitung akhir.</sub>
+
 ### Mengapa SmartHaul?
 
 | Tantangan di lapangan | Jawaban SmartHaul |
