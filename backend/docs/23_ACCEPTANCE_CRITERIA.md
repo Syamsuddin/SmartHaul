@@ -16,12 +16,6 @@ Per fitur aktif (fitur yang diterima diarsipkan ke `docs/_archive/23-{fitur}.md`
 - Given mutasi berstiker kuning di KP zona merah, When `GET /rekap-kendaraan?kelompok=kantong_parkir`, Then baris KP memuat r4 kuning > 0.
 - **Verifikasi:** `php artisan test --filter=Parkir`.
 
-## F-05 Lalu lintas (`RuteTest`)
-- Given J-1 (P1→P2), J-2 (P2→P3), J-3 (P4→P5), When `PUT /rute/{id}/jalur` [J-1 searah, J-2 searah, J-3 searah], Then 422 `rute_tidak_bersambung` `putus_setelah_urutan=2`, tidak ada `rute_jalur` tersimpan.
-- Given [J-2 berlawanan (P3→P2), J-1 berlawanan (P2→P1)], Then 200 dan snapshot `rute[].geom` satu LineString dari P3 ke P1.
-- Given `POST /jalur/{id}/kondisi` status `ditutup`, Then `GET /jalur` `kondisi_terakhir.status=ditutup` dan snapshot `jalur_ditutup` memuatnya.
-- **Verifikasi:** `php artisan test --filter=Rute`.
-
 ## F-06 + F-12 Laporan & WA (`LaporanTest`, `WaTest`)
 - Given webhook dengan tanda tangan sah dan `wa_msg_id` X, When dikirim 2×, Then 1 `pesan_wa`; tanda tangan salah → 403 dan 0 baris.
 - Given `ClaudeFake` mengembalikan draf anak hilang, When job jalan, Then `status=draf_siap`, `draf_ai.jenis=anak_hilang`; When petugas `jadikan-laporan`, Then laporan `baru`, `pesan_wa.laporan_id` terisi, pesan `dijadikan_laporan`.

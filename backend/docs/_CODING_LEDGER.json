@@ -13,9 +13,9 @@
     {
       "mulai": "2026-12-14T06:38:44+00:00",
       "selesai": null,
-      "step": 19,
-      "detik": 4882,
-      "tok_est": 119028
+      "step": 23,
+      "detik": 5291,
+      "tok_est": 149761
     }
   ],
   "step_berjalan": null,
@@ -589,13 +589,155 @@
         "Perbaikan kontrak untuk enum+nullable pada Relawan: gerbang manusia + bump versi"
       ],
       "selesai": "2026-12-14T10:28:47+00:00"
+    },
+    {
+      "fitur": "B4 Lalu lintas resmi",
+      "rute": "Fitur baru (vertical slice)",
+      "mulai": "2026-12-14T10:33:28+00:00",
+      "rencana": [
+        "app/Models/Rute.php",
+        "app/Models/KondisiJalur.php",
+        "app/Models/Jalur.php",
+        "app/Exceptions/GalatDomain.php",
+        "app/Actions/LaluLintas/SusunJalurRute.php",
+        "app/Actions/LaluLintas/CatatKondisiJalur.php",
+        "app/Actions/LaluLintas/GabungGeometriRute.php",
+        "app/Http/Requests/LaluLintas/SimpanZonaStikerRequest.php",
+        "app/Http/Requests/LaluLintas/SimpanPersimpanganRequest.php",
+        "app/Http/Requests/LaluLintas/SimpanJalurRequest.php",
+        "app/Http/Requests/LaluLintas/KondisiJalurRequest.php",
+        "app/Http/Requests/LaluLintas/SimpanRuteRequest.php",
+        "app/Http/Requests/LaluLintas/SusunJalurRuteRequest.php",
+        "app/Http/Controllers/Api/V1/LaluLintasController.php",
+        "app/Http/Controllers/Api/V1/RuteController.php",
+        "app/Policies/JalurPolicy.php",
+        "app/Policies/RutePolicy.php",
+        "app/Policies/PersimpanganPolicy.php",
+        "app/Policies/ZonaStikerPolicy.php",
+        "app/Http/Resources/PersimpanganResource.php",
+        "app/Http/Resources/JalurResource.php",
+        "app/Http/Resources/RuteResource.php",
+        "app/Http/Resources/KondisiJalurResource.php",
+        "app/Actions/Publik/BangunSnapshot.php",
+        "app/Actions/Sync/TerimaKejadian.php",
+        "routes/api.php",
+        "tests/Feature/RuteTest.php",
+        "tests/Feature/KontrakTest.php",
+        "tests/Feature/SnapshotTest.php",
+        "docs/23_ACCEPTANCE_CRITERIA.md",
+        "docs/03_ROADMAP.md"
+      ],
+      "total_step": 0,
+      "step": [
+        {
+          "no": 1,
+          "nama": "Skema/migrasi (dilewati: tabel lalu lintas sudah ada)",
+          "mulai": "2026-12-14T10:33:28+00:00",
+          "selesai": "2026-12-14T10:33:28+00:00",
+          "detik": 1,
+          "tok_est": 2131,
+          "muat": [
+            "database/migrations/2026_12_14_000003_create_lalu_lintas_tables.php"
+          ]
+        },
+        {
+          "no": 2,
+          "nama": "Model + logika domain",
+          "mulai": "2026-12-14T10:33:28+00:00",
+          "selesai": "2026-12-14T10:36:34+00:00",
+          "detik": 186,
+          "tok_est": 15621,
+          "muat": [
+            "app/Models/Rute.php",
+            "app/Models/KondisiJalur.php",
+            "app/Models/Jalur.php",
+            "app/Exceptions/GalatDomain.php",
+            "app/Actions/LaluLintas/SusunJalurRute.php",
+            "app/Actions/LaluLintas/CatatKondisiJalur.php",
+            "app/Actions/LaluLintas/GabungGeometriRute.php",
+            "app/Http/Requests/LaluLintas/SimpanZonaStikerRequest.php",
+            "app/Http/Requests/LaluLintas/SimpanPersimpanganRequest.php",
+            "app/Http/Requests/LaluLintas/SimpanJalurRequest.php",
+            "app/Http/Requests/LaluLintas/KondisiJalurRequest.php",
+            "app/Http/Requests/LaluLintas/SimpanRuteRequest.php",
+            "app/Http/Requests/LaluLintas/SusunJalurRuteRequest.php",
+            "app/Policies/JalurPolicy.php",
+            "app/Policies/RutePolicy.php",
+            "app/Policies/PersimpanganPolicy.php",
+            "app/Policies/ZonaStikerPolicy.php",
+            "app/Http/Resources/PersimpanganResource.php",
+            "app/Http/Resources/JalurResource.php",
+            "app/Http/Resources/RuteResource.php",
+            "app/Http/Resources/KondisiJalurResource.php",
+            "app/Http/Controllers/Api/V1/LaluLintasController.php",
+            "app/Http/Controllers/Api/V1/RuteController.php",
+            "app/Actions/Publik/BangunSnapshot.php",
+            "app/Actions/Sync/TerimaKejadian.php",
+            "routes/api.php"
+          ]
+        },
+        {
+          "no": 3,
+          "nama": "Tes",
+          "mulai": "2026-12-14T10:36:34+00:00",
+          "selesai": "2026-12-14T10:39:41+00:00",
+          "detik": 187,
+          "tok_est": 9725,
+          "muat": [
+            "tests/Feature/RuteTest.php",
+            "tests/Feature/KontrakTest.php",
+            "app/Http/Resources/RuteResource.php",
+            "app/Actions/Publik/BangunSnapshot.php",
+            "app/Http/Controllers/Api/V1/LaluLintasController.php"
+          ]
+        },
+        {
+          "no": 4,
+          "nama": "Gerbang fitur",
+          "mulai": "2026-12-14T10:39:41+00:00",
+          "selesai": "2026-12-14T10:40:15+00:00",
+          "detik": 35,
+          "tok_est": 3256,
+          "muat": [
+            "docs/23_ACCEPTANCE_CRITERIA.md",
+            "docs/_archive/23-F-05-lalu-lintas.md",
+            "docs/03_ROADMAP.md"
+          ]
+        }
+      ],
+      "detik": 409,
+      "tok_est": 30733,
+      "deviasi": [
+        "Tidak ada berkas di luar rencana. Tujuh entri pada S7 adalah artefak awalan path: rencana ditulis relatif terhadap backend/, sedangkan akar git ada di atasnya"
+      ],
+      "warn_dilewati": [
+        "S1 dibuktikan manual: 11 tes RuteTest memetakan tiga butir kriteria F-05, ditambah empat tes kontrak lalu lintas",
+        "S6 dibuktikan manual: logika domain di app/Actions/LaluLintas, konversi GeoJSON hanya lewat PunyaGeometri, authorize() di tiap aksi tulis",
+        "S2 & S8 SKIP seperti slice sebelumnya"
+      ],
+      "asumsi": [
+        "Kondisi jalur boleh dilaporkan koordinator, relawan, dan petugas bermodul persimpangan: merekalah yang berdiri di lapangan (docs/05 memberi tanda centang pada baris kondisi jalur untuk ketiganya)",
+        "Rute tanpa batas berlaku dianggap selalu berlaku, bukan tidak pernah"
+      ],
+      "dokumen_diperbarui": [
+        "docs/23_ACCEPTANCE_CRITERIA.md (F-05 diarsipkan)",
+        "docs/_archive/23-F-05-lalu-lintas.md (baru)",
+        "docs/03_ROADMAP.md (B4 selesai + catatan desain)"
+      ],
+      "landmine_tersentuh": [
+        "Kolom jsonb dengan default basis data (rute.kp_tujuan) masih null pada model hasil create() sampai di-refresh; Resource harus menoleransi null"
+      ],
+      "ditunda": [
+        "Tidak ada; F-05 tuntas"
+      ],
+      "selesai": "2026-12-14T10:40:15+00:00"
     }
   ],
   "akumulasi": {
-    "detik": 4882,
-    "tok_est": 119028,
+    "detik": 5291,
+    "tok_est": 149761,
     "tok_terukur": 0,
-    "step": 19,
-    "fitur": 3
+    "step": 23,
+    "fitur": 4
   }
 }

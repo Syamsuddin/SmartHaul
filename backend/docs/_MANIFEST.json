@@ -564,7 +564,8 @@
     "Snapshot publik menghilangkan field yang belum diketahui (tanggal_puncak, fase_aktif) alih-alih mengirim null: kontrak menyatakan keduanya string dan tidak mewajibkannya.",
     "PostgreSQL tidak punya max(uuid): latestOfMany/ofMany pada model berkunci UUID menambah pemecah seri MAX(id) dan gagal saat dijalankan. Pakai where(...)->orderByDesc(...) pada hasOne.",
     "Kolom bytea dibaca PDO pgsql sebagai stream yang hanya bisa dibaca sekali; tanpa rewind, pembacaan kedua (mis. setelah refresh()) menghasilkan potongan yang gagal didekripsi. Lihat App\\Casts\\NikTerenkripsi.",
-    "Di OpenAPI 3.0 nullable: true hanya melonggarkan type, bukan enum. Field enum+nullable (Relawan.jenis_kelamin, Relawan.golongan_darah) tidak pernah bisa bernilai null; respons menghilangkannya saat kosong."
+    "Di OpenAPI 3.0 nullable: true hanya melonggarkan type, bukan enum. Field enum+nullable (Relawan.jenis_kelamin, Relawan.golongan_darah) tidak pernah bisa bernilai null; respons menghilangkannya saat kosong.",
+    "Kolom jsonb dengan default basis data (rute.kp_tujuan) masih null pada model hasil create() sampai di-refresh; Resource harus menoleransi null."
   ],
   "assumptions": [
     "Haul ke-23 diperkirakan 2 Desember 2027 (5 Rajab 1449 H); belum ditetapkan resmi.",
