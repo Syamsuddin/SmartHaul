@@ -13,7 +13,14 @@ class AuthController extends Controller
 {
     public function login(LoginRequest $request, MasukPengguna $masuk): JsonResponse
     {
-        $hasil = $masuk($request->string('login'), $request->string('password'), $request->string('perangkat'));
+        $hasil = $masuk(
+            (string) $request->string('login'),
+            (string) $request->string('password'),
+            (string) $request->string('perangkat'),
+            $request->header('X-Client') === 'web',
+            $request->input('captcha'),
+            $request->ip(),
+        );
 
         return response()->json([
             'token' => $hasil['token'],

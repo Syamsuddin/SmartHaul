@@ -2,13 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Models\Pengguna;
 use App\Models\Penginapan;
 use App\Models\Posko;
 use App\Models\Subposko;
 use App\Models\ZonaKoordinasi;
+use Database\Seeders\DemoSeeder;
 use Database\Seeders\TimIndukSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 use Tests\TestCase;
 
 /** Kriteria docs/23 § F-16 — impor struktur Tim Induk dari ../data. */
@@ -76,7 +79,7 @@ class SeederTest extends TestCase
         // Config cache yang dibuat sebelum config/smarthaul.php ada mengembalikan null.
         config(['smarthaul.haul_aktif_fallback_ke' => null]);
 
-        $this->expectException(\RuntimeException::class);
+        $this->expectException(RuntimeException::class);
         $this->expectExceptionMessageMatches('/config:clear/');
 
         TimIndukSeeder::nomorHaul();
@@ -88,5 +91,48 @@ class SeederTest extends TestCase
 
         $this->assertSame(400, Posko::count());
         $this->assertSame(164, Subposko::count());
+    }
+
+    /**
+     * Temuan review B1 (T2). DemoSeeder membuat akun `admin` berkata sandi yang
+     * tertulis di repositori publik dan memaksa `fase_aktif` haul; satu
+     * `db:seed --force` yang salah sasaran di produksi sudah cukup untuk
+     * menyerahkan akun admin kepada siapa pun yang pernah membaca repositori ini.
+     */
+    public function test_demo_seeder_menolak_berjalan_di_produksi(): void
+    {
+        $this->app['env'] = 'production';
+
+        try {
+            $this->expectException(RuntimeException::class);
+            $this->expectExceptionMessage('menolak berjalan');
+            (new DemoSeeder)->run();
+        } finally {
+            $this->app['env'] = 'testing';
+        }
+    }
+
+    public function test_demo_seeder_menolak_di_staging_juga(): void
+    {
+        $this->app['env'] = 'staging';
+
+        try {
+            $ditolak = false;
+            try {
+                (new DemoSeeder)->run();
+            } catch (RuntimeException) {
+                $ditolak = true;
+            }
+            $this->assertTrue($ditolak, 'DemoSeeder harus menolak di staging; hanya local dan testing yang diizinkan.');
+        } finally {
+            $this->app['env'] = 'testing';
+        }
+    }
+
+    public function test_demo_seeder_tetap_berjalan_di_testing(): void
+    {
+        // Pagar tidak boleh melumpuhkan seluruh suite: akun demo tetap harus ada.
+        $this->assertSame('testing', (string) $this->app->environment());
+        $this->assertNotNull(Pengguna::where('username', 'admin')->first());
     }
 }

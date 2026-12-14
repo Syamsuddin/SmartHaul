@@ -114,6 +114,26 @@
       "chars": 28661,
       "cpt": 3.5,
       "est_tokens": 8189
+    },
+    {
+      "ts": "2026-12-14T14:05:48+00:00",
+      "type": "task",
+      "task": "Remediasi review B1 (T1 T2 T3)",
+      "route": "Fitur baru (vertical slice)",
+      "files": 8,
+      "chars": 28661,
+      "cpt": 3.5,
+      "est_tokens": 8189
+    },
+    {
+      "ts": "2026-12-14T14:30:56+00:00",
+      "type": "task",
+      "task": "T5 verifikasi captcha reCAPTCHA",
+      "route": "Fitur baru (vertical slice)",
+      "files": 8,
+      "chars": 28661,
+      "cpt": 3.5,
+      "est_tokens": 8189
     }
   ],
   "measured_sessions": {}
