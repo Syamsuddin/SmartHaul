@@ -360,4 +360,24 @@ class KontrakTest extends TestCase
             ]],
         ], $this->masuk('dapur1'))->assertValidRequest()->assertValidResponse(200);
     }
+
+    public function test_dasbor_dan_rekap_sesuai_kontrak(): void
+    {
+        $this->getJson('/api/v1/dasbor', $this->masuk('admin'))->assertValidResponse(200);
+        $this->getJson('/api/v1/laporan/rekap', $this->masuk('admin'))->assertValidResponse(200);
+    }
+
+    public function test_pengumuman_sesuai_kontrak(): void
+    {
+        $this->getJson('/api/v1/pengumuman', $this->masuk('admin'))->assertValidResponse(200);
+
+        $id = $this->postJson('/api/v1/pengumuman', [
+            'judul' => 'Pengumuman Kontrak',
+            'isi' => 'Isi pengumuman untuk uji kontrak.',
+            'sasaran' => 'semua_petugas',
+        ], $this->masuk('admin'))->assertValidRequest()->assertValidResponse(201)->json('id');
+
+        $this->postJson("/api/v1/pengumuman/{$id}/terbitkan", ['konfirmasi' => true], $this->masuk('admin'))
+            ->assertValidRequest()->assertValidResponse(200);
+    }
 }
