@@ -432,7 +432,10 @@ cd backend && php artisan test
 | `SeederTest` | 638 titik acuan termuat utuh |
 | `SyncTest` | `/sync/pull` dan perilaku delta |
 
-**Alur otomatis** (`backend/.github/workflows/`): `tests.yml` · `pull-requests.yml` · `issues.yml` · `update-changelog.yml`
+**Alur otomatis — belum aktif.** Empat berkas workflow ada di `backend/.github/workflows/` (`tests.yml`, `pull-requests.yml`, `issues.yml`, `update-changelog.yml`), tetapi GitHub Actions hanya membaca `.github/workflows/` di **akar repositori**. Selama berkas itu berada di dalam `backend/`, tidak ada satu pun yang dijalankan — PR di repo ini memang tampil tanpa check run.
+
+> [!NOTE]
+> Untuk mengaktifkannya: pindahkan folder itu ke akar repo, lalu sesuaikan `working-directory: backend` pada langkah-langkahnya. Perlu juga mengubah pemicu `push` di `tests.yml` dari `master` ke `main` — berkas itu masih bawaan skeleton Laravel, dan branch utama repo ini bernama `main`.
 
 **Validator paket** — jalankan sebelum mengajukan perubahan:
 
