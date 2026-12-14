@@ -7,6 +7,7 @@
 <img src="https://img.shields.io/badge/status-B1%20fondasi%20selesai-F4B400?style=for-the-badge" alt="Status: B1 fondasi selesai">
 <img src="https://img.shields.io/badge/untuk-Tim%20Induk%20Sekumpul-0B6B3A?style=for-the-badge" alt="Untuk Tim Induk Sekumpul">
 <img src="https://img.shields.io/badge/offline-first-C62828?style=for-the-badge" alt="Offline-first">
+<img src="https://img.shields.io/badge/jemaah-5%2C3%20juta-C62828?style=for-the-badge" alt="5,3 juta jemaah">
 <img src="https://img.shields.io/badge/lisensi-MIT-0B6B3A?style=for-the-badge" alt="Lisensi MIT">
 
 <br>
@@ -22,7 +23,7 @@
 <img src="https://img.shields.io/badge/kontrak%20API-v0.1.2%20%C2%B7%2097%20operasi-6BA539?style=flat-square&logo=openapiinitiative&logoColor=white" alt="Kontrak API v0.1.2, 97 operasi">
 <img src="https://img.shields.io/badge/Android%20%C2%B7%20iOS%20%C2%B7%20Web-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android, iOS, Web">
 
-<h3>Satu aplikasi untuk menata ratusan ribu jemaah, ribuan relawan, dan ratusan posko,<br>bahkan ketika sinyal hilang di tengah kerumunan.</h3>
+<h3>Satu aplikasi untuk menata 5,3 juta jemaah, ribuan relawan, dan ratusan posko,<br>bahkan ketika sinyal hilang di tengah kerumunan.</h3>
 
 [Tentang](#-tentang-smarthaul) ·
 [Fitur](#-fitur-utama) ·
@@ -40,7 +41,7 @@
 
 **SmartHaul** adalah pengembangan dari **mHaul**, sistem relawan yang selama ini dipakai Tim Induk Sekumpul, menjadi platform manajemen haul yang utuh untuk peringatan **Haul Abah Guru Sekumpul** di Martapura, Kalimantan Selatan.
 
-Setiap tahun haul mendatangkan jemaah dari seluruh Nusantara dan mancanegara. Di balik kekhusyukannya ada kerja besar: relawan yang harus diatur per shift, kantong parkir yang terisi dalam hitungan jam, dapur umum yang memasak ribuan porsi, posko kesehatan, penginapan gratis milik warga, dan rute kendaraan yang berganti antara fase kedatangan dan kepulangan. SmartHaul menyatukan semua itu dalam satu sumber data yang sama.
+Setiap tahun haul mendatangkan jemaah dari seluruh Nusantara dan mancanegara, dengan jumlah terkini mencapai **5,3 juta orang**. Di balik kekhusyukannya ada kerja besar: relawan yang harus diatur per shift, kantong parkir yang terisi dalam hitungan jam, dapur umum yang memasak ribuan porsi, posko kesehatan, penginapan gratis milik warga, dan rute kendaraan yang berganti antara fase kedatangan dan kepulangan. SmartHaul menyatukan semua itu dalam satu sumber data yang sama.
 
 > *Khidmat untuk jemaah, tertib untuk panitia, ringan untuk relawan.*
 
