@@ -2,11 +2,13 @@
 
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\KantongParkirController;
+use App\Http\Controllers\Api\V1\LaluLintasController;
 use App\Http\Controllers\Api\V1\LaporanController;
 use App\Http\Controllers\Api\V1\PenugasanController;
 use App\Http\Controllers\Api\V1\PetaController;
 use App\Http\Controllers\Api\V1\PublikController;
 use App\Http\Controllers\Api\V1\RelawanController;
+use App\Http\Controllers\Api\V1\RuteController;
 use App\Http\Controllers\Api\V1\SyncController;
 use Illuminate\Support\Facades\Route;
 
@@ -16,6 +18,7 @@ use Illuminate\Support\Facades\Route;
  * Slice B1: auth, me, sync/pull, peta.
  * Slice B2: sync/push, kantong-parkir (+mutasi), rekap-kendaraan, publik/snapshot.
  * Slice B3: relawan (+verifikasi, impor, kartu, dokumen), penugasan, checkin, laporan.
+ * Slice B4: zona-stiker, persimpangan, jalur (+kondisi), rute (+urutan jalur).
  */
 Route::prefix('v1')->group(function () {
     Route::post('auth/login', [AuthController::class, 'login'])
@@ -53,6 +56,24 @@ Route::prefix('v1')->group(function () {
         Route::post('laporan', [LaporanController::class, 'store'])->name('laporan.store');
         Route::patch('laporan/{laporan}', [LaporanController::class, 'update'])->name('laporan.update');
         Route::post('laporan/{laporan}/tugaskan', [LaporanController::class, 'tugaskan'])->name('laporan.tugaskan');
+
+        Route::get('zona-stiker', [LaluLintasController::class, 'zonaStikerIndex'])->name('zona-stiker.index');
+        Route::post('zona-stiker', [LaluLintasController::class, 'zonaStikerStore'])->name('zona-stiker.store');
+        Route::patch('zona-stiker/{zona_stiker}', [LaluLintasController::class, 'zonaStikerUpdate'])->name('zona-stiker.update');
+
+        Route::get('persimpangan', [LaluLintasController::class, 'persimpanganIndex'])->name('persimpangan.index');
+        Route::post('persimpangan', [LaluLintasController::class, 'persimpanganStore'])->name('persimpangan.store');
+        Route::patch('persimpangan/{persimpangan}', [LaluLintasController::class, 'persimpanganUpdate'])->name('persimpangan.update');
+
+        Route::get('jalur', [LaluLintasController::class, 'jalurIndex'])->name('jalur.index');
+        Route::post('jalur', [LaluLintasController::class, 'jalurStore'])->name('jalur.store');
+        Route::patch('jalur/{jalur}', [LaluLintasController::class, 'jalurUpdate'])->name('jalur.update');
+        Route::post('jalur/{jalur}/kondisi', [LaluLintasController::class, 'kondisi'])->name('jalur.kondisi');
+
+        Route::get('rute', [RuteController::class, 'index'])->name('rute.index');
+        Route::post('rute', [RuteController::class, 'store'])->name('rute.store');
+        Route::patch('rute/{rute}', [RuteController::class, 'update'])->name('rute.update');
+        Route::put('rute/{rute}/jalur', [RuteController::class, 'jalur'])->name('rute.jalur');
 
         Route::get('peta', PetaController::class)->name('peta');
     });

@@ -2,12 +2,15 @@
 
 namespace App\Actions\Sync;
 
+use App\Actions\LaluLintas\CatatKondisiJalur;
 use App\Actions\Laporan\BuatLaporan;
 use App\Actions\Parkir\CatatMutasiParkir;
 use App\Actions\Penugasan\CatatCheckin;
 use App\Exceptions\GalatDomain;
+use App\Http\Requests\LaluLintas\KondisiJalurRequest;
 use App\Http\Requests\Laporan\BuatLaporanRequest;
 use App\Http\Requests\Penugasan\CheckinRequest;
+use App\Models\Jalur;
 use App\Models\KantongParkir;
 use App\Models\Pengguna;
 use App\Models\SyncPenolakan;
@@ -31,6 +34,7 @@ class TerimaKejadian
         private readonly CatatMutasiParkir $catatMutasiParkir,
         private readonly BuatLaporan $buatLaporan,
         private readonly CatatCheckin $catatCheckin,
+        private readonly CatatKondisiJalur $catatKondisiJalur,
     ) {}
 
     /**
@@ -85,7 +89,8 @@ class TerimaKejadian
             'mutasi_parkir' => $this->mutasiParkir($pengguna, $satu),
             'laporan' => $this->laporan($pengguna, $satu),
             'checkin' => $this->checkin($satu),
-            // Jenis lain menyusul pada slice berikutnya (docs/03 B4-B5); sampai itu
+            'kondisi_jalur' => $this->kondisiJalur($pengguna, $satu),
+            // Jenis lain menyusul pada slice berikutnya (docs/03 B5); sampai itu
             // ditolak dengan jelas, bukan diterima diam-diam lalu hilang.
             default => throw GalatDomain::statusTidakSesuai(
                 'Jenis kejadian "'.$satu['jenis'].'" belum dilayani server ini.',
@@ -154,6 +159,24 @@ class TerimaKejadian
             'client_uuid' => ['required', 'uuid'],
             'waktu' => ['required', 'date'],
         ])->validate();
+    }
+
+    /**
+     * @param  array{client_uuid: string, target_id?: string|null, payload: array<string, mixed>, waktu: string}  $satu
+     * @return array{status: string, model: Model|\stdClass}
+     */
+    private function kondisiJalur(Pengguna $pengguna, array $satu): array
+    {
+        $jalur = Jalur::where('aktif', true)->find($satu['target_id'] ?? null);
+        if ($jalur === null) {
+            throw new NotFoundHttpException('Jalur tidak ditemukan.');
+        }
+
+        $data = $satu['payload'] + ['client_uuid' => $satu['client_uuid'], 'waktu' => $satu['waktu']];
+        /** @var array{status: string, catatan?: string|null, client_uuid: string, waktu: string} $data */
+        $data = validator($data, (new KondisiJalurRequest)->rules())->validate();
+
+        return ($this->catatKondisiJalur)($jalur, $data, $pengguna);
     }
 
     /** @return array<string, mixed> */

@@ -7,7 +7,7 @@ Satu rilis untuk Haul ke-23; pengerjaan internal per vertical slice (DB → serv
 | B1 — Fondasi | **selesai** 2026-12-14 | Login Sanctum, peran & lingkup, seeder 638 titik Tim Induk tampil di `/peta`; `/sync/pull` mengembalikan data acuan | F-16, F-17 (pull) |
 | B2 — Kejadian offline | **selesai** 2026-12-14 | `/sync/push` 500 item idempoten; mutasi KP menghitung terisi; snapshot publik ber-cache menampilkan KP per stiker | F-17 (push), F-03, F-10 (snapshot) |
 | B3 — Laporan & relawan | **selesai** 2026-12-14 | Laporan baru→selesai dengan SLA terukur; relawan calon→aktif, kartu PDF, check-in QR | F-06, F-01 |
-| B4 — Lalu lintas resmi | belum | Zona stiker, persimpangan, jalur, rute bersambung, kondisi jalur; snapshot memuat rute per stiker | F-05 |
+| B4 — Lalu lintas resmi | **selesai** 2026-12-14 | Zona stiker, persimpangan, jalur, rute bersambung, kondisi jalur; snapshot memuat rute per stiker | F-05 |
 | B5 — Layanan & logistik | belum | Logistik+ambang, dapur, kesehatan agregat, penginapan, kebersihan, dasbor, rekap xlsx, pengumuman+FCM | F-02, F-04, F-07, F-08, F-09, F-11, F-18 |
 | B6 — Landing publik | belum | Blade: intro, hero, kartu fasilitas, peta Leaflet dari snapshot, tautan CCTV; uji beban k6 | F-10 (UI) |
 | B7 — AI | belum | Webhook WA→draf→verifikasi; ringkasan; prediksi dari data_historis; chatbot publik; batas biaya | F-12, F-13, F-14, F-15 |
@@ -57,3 +57,17 @@ Belum tuntas dari fitur yang disentuh:
   Di OpenAPI 3.0 `nullable` hanya melonggarkan `type`, sehingga null tak pernah lolos daftar enum —
   field itu praktis tidak bisa bernilai null bagi klien mana pun. Sementara ini keduanya
   DIHILANGKAN saat kosong. Perbaikan kontrak (menambahkan null ke enum) = gerbang manusia + bump versi.
+
+## Catatan B4 (2026-12-14)
+Terkirim: CRUD zona stiker, persimpangan, dan jalur; `POST /jalur/{id}/kondisi` append-only dan
+idempoten dengan `kondisi_terakhir` sebagai proyeksi; `PUT /rute/{id}/jalur` yang menolak rantai
+tidak bersambung beserta `putus_setelah_urutan`; snapshot publik memuat rute yang sedang berlaku
+sebagai satu LineString per rute, serta jenis kejadian `kondisi_jalur` pada `/sync/push`.
+138 tes hijau (naik dari 123). F-05 diarsipkan ke `docs/_archive/23-F-05-lalu-lintas.md`.
+
+Keputusan desain yang perlu diingat:
+- Geometri rute digabung di PHP, bukan dengan `ST_LineMerge`. Fungsi itu menyambung berdasarkan
+  kedekatan titik dan boleh membalik arah hasilnya, padahal di sini urutan dan arah justru yang
+  bermakna: rute kepulangan adalah ruas yang sama dengan kedatangan, dibaca terbalik.
+- Hanya rute yang masih berlaku yang masuk snapshot. Rute kedaluwarsa yang tetap terpampang adalah
+  penyesatan, bukan arsip.

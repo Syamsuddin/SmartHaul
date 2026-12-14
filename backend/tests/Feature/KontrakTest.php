@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Haul;
 use App\Models\KantongParkir;
+use App\Models\ZonaStiker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Spectator\Spectator;
@@ -167,5 +169,93 @@ class KontrakTest extends TestCase
 
         $this->patchJson("/api/v1/laporan/{$id}", ['status' => 'baru'], $this->masuk('admin'))
             ->assertValidRequest()->assertValidResponse(409);
+    }
+
+    public function test_daftar_lalu_lintas_sesuai_kontrak(): void
+    {
+        foreach (['zona-stiker', 'persimpangan', 'jalur', 'rute'] as $jalan) {
+            $this->getJson("/api/v1/{$jalan}", $this->masuk('admin'))->assertValidResponse(200);
+        }
+    }
+
+    public function test_tambah_persimpangan_dan_jalur_sesuai_kontrak(): void
+    {
+        $kepala = $this->masuk('admin');
+
+        $p1 = $this->postJson('/api/v1/persimpangan', [
+            'kode' => 'P-91', 'nama' => 'Simpang Kontrak 1',
+            'geom' => ['type' => 'Point', 'coordinates' => [114.86, -3.42]],
+        ], $kepala)->assertValidRequest()->assertValidResponse(201)->json('id');
+
+        $p2 = $this->postJson('/api/v1/persimpangan', [
+            'kode' => 'P-92', 'nama' => 'Simpang Kontrak 2',
+            'geom' => ['type' => 'Point', 'coordinates' => [114.87, -3.42]],
+        ], $kepala)->json('id');
+
+        $this->postJson('/api/v1/jalur', [
+            'kode' => 'J-91', 'nama' => 'Jalur Kontrak',
+            'p_awal_id' => $p1, 'p_akhir_id' => $p2,
+            'geom' => ['type' => 'LineString', 'coordinates' => [[114.86, -3.42], [114.87, -3.42]]],
+        ], $kepala)->assertValidRequest()->assertValidResponse(201);
+    }
+
+    public function test_rute_tidak_bersambung_sesuai_kontrak(): void
+    {
+        $kepala = $this->masuk('admin');
+
+        $titik = [];
+        foreach ([1, 2, 3, 4] as $n) {
+            $titik[$n] = $this->postJson('/api/v1/persimpangan', [
+                'kode' => 'P-8'.$n, 'nama' => 'Simpang '.$n,
+                'geom' => ['type' => 'Point', 'coordinates' => [114.85 + ($n / 100), -3.42]],
+            ], $kepala)->json('id');
+        }
+
+        $ruas = [];
+        foreach ([[1, 2], [3, 4]] as $i => [$a, $b]) {
+            $ruas[] = $this->postJson('/api/v1/jalur', [
+                'kode' => 'J-8'.$i, 'nama' => 'Ruas '.$i,
+                'p_awal_id' => $titik[$a], 'p_akhir_id' => $titik[$b],
+                'geom' => ['type' => 'LineString', 'coordinates' => [
+                    [114.85 + ($a / 100), -3.42], [114.85 + ($b / 100), -3.42],
+                ]],
+            ], $kepala)->json('id');
+        }
+
+        $rute = $this->postJson('/api/v1/rute', [
+            'haul_id' => Haul::aktif()->id,
+            'kode' => 'R-KONTRAK', 'nama' => 'Rute Kontrak', 'fase' => 'kedatangan',
+            'zona_stiker_id' => ZonaStiker::value('id'),
+        ], $kepala)->assertValidRequest()->assertValidResponse(201)->json('id');
+
+        $this->putJson("/api/v1/rute/{$rute}/jalur", ['jalur' => [
+            ['jalur_id' => $ruas[0], 'arah' => 'searah'],
+            ['jalur_id' => $ruas[1], 'arah' => 'searah'],
+        ]], $kepala)->assertValidRequest()->assertValidResponse(422);
+    }
+
+    public function test_kondisi_jalur_sesuai_kontrak(): void
+    {
+        $kepala = $this->masuk('admin');
+
+        $p1 = $this->postJson('/api/v1/persimpangan', [
+            'kode' => 'P-71', 'nama' => 'Simpang 71',
+            'geom' => ['type' => 'Point', 'coordinates' => [114.86, -3.42]],
+        ], $kepala)->json('id');
+        $p2 = $this->postJson('/api/v1/persimpangan', [
+            'kode' => 'P-72', 'nama' => 'Simpang 72',
+            'geom' => ['type' => 'Point', 'coordinates' => [114.87, -3.42]],
+        ], $kepala)->json('id');
+        $jalur = $this->postJson('/api/v1/jalur', [
+            'kode' => 'J-71', 'nama' => 'Ruas 71',
+            'p_awal_id' => $p1, 'p_akhir_id' => $p2,
+            'geom' => ['type' => 'LineString', 'coordinates' => [[114.86, -3.42], [114.87, -3.42]]],
+        ], $kepala)->json('id');
+
+        $this->postJson("/api/v1/jalur/{$jalur}/kondisi", [
+            'status' => 'padat',
+            'client_uuid' => (string) Str::uuid(),
+            'waktu' => now()->toIso8601String(),
+        ], $kepala)->assertValidRequest()->assertValidResponse(201);
     }
 }

@@ -42,6 +42,20 @@ class GalatDomain extends RuntimeException
         return new self('kapasitas_terlampaui', $pesan, $detail);
     }
 
+    /**
+     * Rute yang ruasnya tidak bersambung. `putus_setelah_urutan` menunjuk ruas
+     * terakhir yang masih tersambung, sehingga operator tahu persis di mana
+     * rantainya terputus tanpa menebak (kontrak PUT /rute/{id}/jalur).
+     */
+    public static function ruteTidakBersambung(int $putusSetelahUrutan): self
+    {
+        return new self(
+            'rute_tidak_bersambung',
+            'Ruas rute tidak bersambung: ujung ruas ke-'.$putusSetelahUrutan.' bukan pangkal ruas berikutnya.',
+            ['putus_setelah_urutan' => $putusSetelahUrutan],
+        );
+    }
+
     public static function diLuarLingkup(string $butuh): self
     {
         return new self('di_luar_lingkup', 'Data ini berada di luar lingkup Anda.', ['butuh' => $butuh], 403);

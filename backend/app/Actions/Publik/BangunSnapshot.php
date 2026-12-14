@@ -2,6 +2,7 @@
 
 namespace App\Actions\Publik;
 
+use App\Actions\LaluLintas\GabungGeometriRute;
 use App\Models\FasilitasKebersihan;
 use App\Models\Haul;
 use App\Models\KantongParkir;
@@ -9,6 +10,7 @@ use App\Models\Penginapan;
 use App\Models\Pengumuman;
 use App\Models\Posko;
 use App\Models\PoskoKesehatan;
+use App\Models\Rute;
 use App\Models\Subposko;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +25,8 @@ use Illuminate\Support\Facades\DB;
 class BangunSnapshot
 {
     public const KUNCI_CACHE = 'publik:snapshot';
+
+    public function __construct(private readonly GabungGeometriRute $gabungGeometri) {}
 
     /** @return array<string, mixed> */
     public function __invoke(): array
@@ -47,7 +51,7 @@ class BangunSnapshot
                     'cakupan_asal' => array_values((array) $z->cakupan_asal),
                 ])->all(),
             'kantong_parkir' => $this->kantongParkir($haul),
-            'rute' => [],            // diisi pada slice B4 (rute resmi)
+            'rute' => $this->rute($haul),
             'jalur_ditutup' => $this->jalurDitutup(),
             'titik' => $this->titik($haul),
             'pengumuman' => $this->pengumuman($haul),
@@ -97,6 +101,40 @@ class BangunSnapshot
      *
      * @return list<array<string, mixed>>
      */
+    /**
+     * Rute resmi yang sedang berlaku, satu LineString per rute (B4).
+     *
+     * Hanya rute yang berlaku pada saat snapshot dibangun yang ditayangkan: rute
+     * kedaluwarsa yang masih terpampang adalah penyesatan, bukan arsip.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function rute(?Haul $haul): array
+    {
+        if ($haul === null) {
+            return [];
+        }
+
+        return Rute::query()
+            ->with(['jalur' => fn ($q) => $q->denganGeometri()])
+            ->where('haul_id', $haul->id)
+            ->berlaku()
+            ->orderBy('kode')
+            ->get()
+            ->map(fn (Rute $r) => array_filter([
+                'id' => $r->id,
+                'kode' => $r->kode,
+                'nama' => $r->nama,
+                'fase' => $r->fase,
+                'zona_stiker_id' => $r->zona_stiker_id,
+                'dasar_resmi' => $r->dasar_resmi,
+                'kp_tujuan' => array_values($r->kp_tujuan ?? []),
+                'geom' => ($this->gabungGeometri)($r),
+            ], fn ($nilai) => $nilai !== null))
+            ->all();
+    }
+
+    /** @return list<array<string, mixed>> */
     private function jalurDitutup(): array
     {
         return DB::table('jalur as j')
