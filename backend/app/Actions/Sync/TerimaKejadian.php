@@ -56,7 +56,8 @@ class TerimaKejadian
     ) {}
 
     /**
-     * @param  list<array{client_uuid: string, jenis: string, target_id?: string|null, payload: array<string, mixed>, waktu: string}>  $item
+     * @param  list<array<string, mixed>>  $item  item MENTAH: bentuknya diperiksa per item
+     *                                            di dalam, bukan oleh FormRequest (docs/14)
      * @return list<array{client_uuid: string, status: string, server_id: string|null, error?: array<string, mixed>}>
      */
     public function __invoke(Pengguna $pengguna, string $perangkatId, array $item): array
