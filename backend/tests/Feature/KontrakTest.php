@@ -258,4 +258,25 @@ class KontrakTest extends TestCase
             'waktu' => now()->toIso8601String(),
         ], $kepala)->assertValidRequest()->assertValidResponse(201);
     }
+
+    /**
+     * Sebelum kontrak v0.1.3, jenis_kelamin dan golongan_darah dinyatakan
+     * `enum` + `nullable: true`, dan di OpenAPI 3.0 nullable hanya melonggarkan
+     * `type`, bukan daftar enum — null selalu ditolak validator. Tes ini menjaga
+     * agar null tetap sah setelah null masuk ke daftar enum.
+     */
+    public function test_relawan_tanpa_jenis_kelamin_mengirim_null_dan_tetap_sah(): void
+    {
+        $respons = $this->postJson('/api/v1/relawan', [
+            'nama_lengkap' => 'Relawan Tanpa Jenis Kelamin',
+            'nik' => '6303010101900033',
+            'hp' => '081200000033',
+            'persetujuan' => true,
+        ], $this->masuk('admin'))->assertValidRequest()->assertValidResponse(201);
+
+        $this->assertNull($respons->json('jenis_kelamin'));
+        $this->assertArrayHasKey('jenis_kelamin', $respons->json(),
+            'field nullable dikirim sebagai null, bukan dihilangkan, sejak kontrak v0.1.3');
+        $this->assertNull($respons->json('golongan_darah'));
+    }
 }

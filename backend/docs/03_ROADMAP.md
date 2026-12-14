@@ -53,10 +53,9 @@ Koreksi dokumen:
 
 Belum tuntas dari fitur yang disentuh:
 - F-06: seluruh jalur WA/AI (webhook bertanda tangan, draf AI, `jadikan-laporan`) tetap di B7.
-- Kontrak: `Relawan.jenis_kelamin` dan `Relawan.golongan_darah` memakai `enum` + `nullable: true`.
-  Di OpenAPI 3.0 `nullable` hanya melonggarkan `type`, sehingga null tak pernah lolos daftar enum —
-  field itu praktis tidak bisa bernilai null bagi klien mana pun. Sementara ini keduanya
-  DIHILANGKAN saat kosong. Perbaikan kontrak (menambahkan null ke enum) = gerbang manusia + bump versi.
+- ~~Kontrak: `Relawan.jenis_kelamin` dan `Relawan.golongan_darah` memakai `enum` + `nullable: true`~~
+  → diperbaiki di kontrak **v0.1.3** (2026-12-14) atas persetujuan pengguna: null kini tercantum di
+  dalam daftar enum, dan kedua field dikirim sebagai null saat kosong, bukan dihilangkan.
 
 ## Catatan B4 (2026-12-14)
 Terkirim: CRUD zona stiker, persimpangan, dan jalur; `POST /jalur/{id}/kondisi` append-only dan

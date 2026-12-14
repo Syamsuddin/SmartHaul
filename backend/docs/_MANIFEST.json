@@ -340,7 +340,7 @@
       "enabled": true,
       "role": "backend",
       "contract_path": "../kontrak/openapi.yaml",
-      "contract_version": "0.1.2"
+      "contract_version": "0.1.3"
     },
     "architecture": {
       "pattern": "Monolit modular berlapis: Route → Controller tipis (FormRequest) → Action/Service → Eloquent + PostGIS → Resource (field per peran). Kejadian (mutasi) append-only + proyeksi agregat. Antrean Horizon untuk AI, WA, FCM, snapshot, penghapusan data anak.",
@@ -564,7 +564,7 @@
     "Snapshot publik menghilangkan field yang belum diketahui (tanggal_puncak, fase_aktif) alih-alih mengirim null: kontrak menyatakan keduanya string dan tidak mewajibkannya.",
     "PostgreSQL tidak punya max(uuid): latestOfMany/ofMany pada model berkunci UUID menambah pemecah seri MAX(id) dan gagal saat dijalankan. Pakai where(...)->orderByDesc(...) pada hasOne.",
     "Kolom bytea dibaca PDO pgsql sebagai stream yang hanya bisa dibaca sekali; tanpa rewind, pembacaan kedua (mis. setelah refresh()) menghasilkan potongan yang gagal didekripsi. Lihat App\\Casts\\NikTerenkripsi.",
-    "Di OpenAPI 3.0 nullable: true hanya melonggarkan type, bukan enum. Field enum+nullable (Relawan.jenis_kelamin, Relawan.golongan_darah) tidak pernah bisa bernilai null; respons menghilangkannya saat kosong.",
+    "Di OpenAPI 3.0 nullable: true hanya melonggarkan type, bukan enum: field enum+nullable tak pernah bisa bernilai null kecuali null ikut dicantumkan di dalam daftar enum. Ditemukan pada Relawan.jenis_kelamin dan Relawan.golongan_darah; diperbaiki di kontrak v0.1.3 atas persetujuan pengguna. Periksa pola ini setiap kali menambah enum nullable.",
     "Kolom jsonb dengan default basis data (rute.kp_tujuan) masih null pada model hasil create() sampai di-refresh; Resource harus menoleransi null."
   ],
   "assumptions": [

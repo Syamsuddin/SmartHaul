@@ -31,6 +31,7 @@ class RelawanResource extends JsonResource
             'id' => $this->id,
             'nama_lengkap' => $this->nama_lengkap,
             'nik_tersamar' => Nik::samarkan($this->nik),
+            'jenis_kelamin' => $this->jenis_kelamin,
             'hp' => $this->hp,
             'pekerjaan' => $this->pekerjaan,
             'tempat_lahir' => $this->tempat_lahir,
@@ -47,33 +48,11 @@ class RelawanResource extends JsonResource
                 'penugasanAktif',
                 fn () => $this->penugasanAktif ? new PenugasanResource($this->penugasanAktif) : null,
             ),
-        ], $this->enumOpsional(), $bolehPribadi ? [
+        ], $bolehPribadi ? [
             'nik' => $this->nik,
             'alamat' => $this->alamat,
             'tanggal_lahir' => $this->tanggal_lahir?->toDateString(),
-        ] : [], $bolehPribadi ? $this->enumOpsional('golongan_darah') : []);
-    }
-
-    /**
-     * jenis_kelamin dan golongan_darah DIHILANGKAN saat belum diisi, bukan dikirim
-     * null: pada schema Relawan keduanya `enum` + `nullable: true`, dan di OpenAPI
-     * 3.0 nullable hanya melonggarkan `type` — null tetap gagal menembus daftar enum.
-     * Keduanya tidak wajib, jadi menghilangkannya sah dan tidak kehilangan makna.
-     *
-     * @return array<string, string>
-     */
-    private function enumOpsional(string ...$kolom): array
-    {
-        $kolom = $kolom === [] ? ['jenis_kelamin'] : $kolom;
-        $hasil = [];
-
-        foreach ($kolom as $satu) {
-            $nilai = $this->{$satu};
-            if (is_string($nilai) && $nilai !== '') {
-                $hasil[$satu] = $nilai;
-            }
-        }
-
-        return $hasil;
+            'golongan_darah' => $this->golongan_darah,
+        ] : []);
     }
 }
