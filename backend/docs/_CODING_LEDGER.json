@@ -13,9 +13,9 @@
     {
       "mulai": "2026-12-14T06:38:44+00:00",
       "selesai": null,
-      "step": 31,
-      "detik": 7823,
-      "tok_est": 322121
+      "step": 33,
+      "detik": 8009,
+      "tok_est": 334868
     }
   ],
   "step_berjalan": null,
@@ -1195,13 +1195,97 @@
         "Bentuk hasil[].error pada /sync/push: menunggu keputusan pengguna"
       ],
       "selesai": "2026-12-14T11:41:31+00:00"
+    },
+    {
+      "fitur": "B6 Landing publik",
+      "rute": "Fitur baru (vertical slice)",
+      "mulai": "2026-12-14T11:43:49+00:00",
+      "rencana": [
+        "routes/web.php",
+        "app/Http/Controllers/Web/LamanPublikController.php",
+        "resources/views/publik/layout.blade.php",
+        "resources/views/publik/landing.blade.php",
+        "resources/views/publik/peta.blade.php",
+        "public/css/publik.css",
+        "public/js/peta.js",
+        "public/vendor/leaflet/leaflet.js",
+        "public/vendor/leaflet/leaflet.css",
+        "config/smarthaul.php",
+        "tests/Feature/LandingTest.php",
+        "tests/k6/snapshot.js",
+        "docs/23_ACCEPTANCE_CRITERIA.md",
+        "docs/03_ROADMAP.md",
+        "docs/11_COMMANDS.md"
+      ],
+      "total_step": 0,
+      "step": [
+        {
+          "no": 1,
+          "nama": "Laman publik Blade",
+          "mulai": "2026-12-14T11:43:49+00:00",
+          "selesai": "2026-12-14T11:46:05+00:00",
+          "detik": 137,
+          "tok_est": 7301,
+          "muat": [
+            "routes/web.php",
+            "app/Http/Controllers/Web/LamanPublikController.php",
+            "resources/views/publik/layout.blade.php",
+            "resources/views/publik/landing.blade.php",
+            "resources/views/publik/peta.blade.php",
+            "public/css/publik.css",
+            "public/js/peta.js",
+            "tests/Feature/LandingTest.php",
+            "tests/k6/snapshot.js",
+            "docs/11_COMMANDS.md"
+          ]
+        },
+        {
+          "no": 2,
+          "nama": "Gerbang fitur",
+          "mulai": "2026-12-14T11:46:05+00:00",
+          "selesai": "2026-12-14T11:46:53+00:00",
+          "detik": 49,
+          "tok_est": 5446,
+          "muat": [
+            "docs/23_ACCEPTANCE_CRITERIA.md",
+            "docs/03_ROADMAP.md"
+          ]
+        }
+      ],
+      "detik": 186,
+      "tok_est": 12747,
+      "deviasi": [
+        "public/vendor/leaflet/images/*.png: lima berkas gambar bawaan Leaflet ikut dipasang; rencana hanya menyebut js dan css",
+        "resources/views/welcome.blade.php dihapus: digantikan landing publik"
+      ],
+      "warn_dilewati": [
+        "S1 sebagian: butir landing Blade dan anggaran 200 KB dibuktikan LandingTest; butir k6 TIDAK dapat dibuktikan di sini dan tetap terbuka di docs/23",
+        "S6 manual: laman publik hanya membaca snapshot, tidak ada kueri langsung, tidak ada data pribadi",
+        "S2 & S8 SKIP"
+      ],
+      "asumsi": [
+        "Leaflet dari registry npm dianggap sepadan dengan rilis resminya; versi 1.9.4"
+      ],
+      "dokumen_diperbarui": [
+        "docs/23 (F-10 dianotasi: landing diterima, k6 terbuka)",
+        "docs/03 (B6 selesai dengan catatan)",
+        "docs/11 (perintah k6 + batasannya)"
+      ],
+      "landmine_tersentuh": [
+        "Anggaran 200 KB laman peta kini terpakai 162,6 KB; menambah satu pustaka klien lagi akan melanggarnya"
+      ],
+      "ditunda": [
+        "Uji beban k6: k6 tak terpasang dan tak dapat diunduh dari lingkungan ini (proxy 403); ambang origin hits hanya bermakna di penggelaran ber-reverse-proxy",
+        "Chatbot publik: B7"
+      ],
+      "selesai": "2026-12-14T11:46:54+00:00"
     }
   ],
   "akumulasi": {
-    "detik": 7823,
-    "tok_est": 322121,
+    "detik": 8009,
+    "tok_est": 334868,
     "tok_terukur": 0,
-    "step": 31,
-    "fitur": 8
+    "step": 33,
+    "fitur": 9
   }
 }
