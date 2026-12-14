@@ -8,7 +8,7 @@ Satu rilis untuk Haul ke-23; pengerjaan internal per vertical slice (DB → serv
 | B2 — Kejadian offline | **selesai** 2026-12-14 | `/sync/push` 500 item idempoten; mutasi KP menghitung terisi; snapshot publik ber-cache menampilkan KP per stiker | F-17 (push), F-03, F-10 (snapshot) |
 | B3 — Laporan & relawan | **selesai** 2026-12-14 | Laporan baru→selesai dengan SLA terukur; relawan calon→aktif, kartu PDF, check-in QR | F-06, F-01 |
 | B4 — Lalu lintas resmi | **selesai** 2026-12-14 | Zona stiker, persimpangan, jalur, rute bersambung, kondisi jalur; snapshot memuat rute per stiker | F-05 |
-| B5 — Layanan & logistik | belum | Logistik+ambang, dapur, kesehatan agregat, penginapan, kebersihan, dasbor, rekap xlsx, pengumuman+FCM | F-02, F-04, F-07, F-08, F-09, F-11, F-18 |
+| B5 — Layanan & logistik | **B5a selesai** 2026-12-14; B5b belum | Logistik+ambang, dapur, kesehatan agregat, penginapan, kebersihan, dasbor, rekap xlsx, pengumuman+FCM | F-02, F-04, F-07, F-08, F-09, F-11, F-18 |
 | B6 — Landing publik | belum | Blade: intro, hero, kartu fasilitas, peta Leaflet dari snapshot, tautan CCTV; uji beban k6 | F-10 (UI) |
 | B7 — AI | belum | Webhook WA→draf→verifikasi; ringkasan; prediksi dari data_historis; chatbot publik; batas biaya | F-12, F-13, F-14, F-15 |
 | B8 — Uji lapangan | belum | Uji coba di kegiatan kecil (September 2027), perbaikan, pembekuan kontrak 1.0.0 | semua |
@@ -70,3 +70,28 @@ Keputusan desain yang perlu diingat:
   bermakna: rute kepulangan adalah ruas yang sama dengan kedatangan, dibaca terbalik.
 - Hanya rute yang masih berlaku yang masuk snapshot. Rute kedaluwarsa yang tetap terpampang adalah
   penyesatan, bukan arsip.
+
+## Catatan B5a (2026-12-14)
+Fase B5 dipecah jadi dua slice agar gerbang per slice tetap bermakna: **B5a layanan** (F-02, F-04,
+F-07, F-08, F-09) dan **B5b komando** (F-11, F-18).
+
+Terkirim pada B5a: CRUD barang dengan stok sebagai proyeksi dari mutasi dan notifikasi ambang yang
+dikirim SEKALI per turun-lintas; dapur dengan porsi hari ini dihitung dari kejadian; posko kesehatan
+dengan kunjungan agregat per jam tanpa satu pun field perorangan; penginapan dengan status yang tampil
+di snapshot tanpa nomor kontak pemiliknya; fasilitas kebersihan yang kondisinya boleh diperbarui
+relawan sambil meninggalkan riwayat. Jenis kejadian `mutasi_logistik`, `produksi_dapur`, dan
+`kunjungan_kesehatan` ditambahkan ke `/sync/push`. Layanan luar pertama (`KirimPush`) dipasang di
+balik antarmuka dengan Fake. 172 tes hijau (naik dari 139).
+
+**Cacat 8 jam pada seluruh kolom timestamptz — ditemukan dan diperbaiki di slice ini.**
+Laravel menulis datetime sebagai string polos `Y-m-d H:i:s` setelah mengonversinya ke zona aplikasi
+(WITA), sedangkan sesi PostgreSQL berjalan di UTC, sehingga string polos itu ditafsirkan sebagai UTC.
+Akibatnya kunjungan pukul 10:17 lapangan tersimpan sebagai 10:00 UTC dan terbaca kembali 18:00 WITA.
+Tes sebelumnya tidak menangkapnya karena membandingkan nilai yang bolak-balik lewat jalur yang sama,
+sehingga galatnya saling meniadakan. Diperbaiki dengan menyamakan zona sesi basis data dengan zona
+aplikasi (`config/database.php` → `pgsql.timezone`). **Konsekuensi untuk penggelaran:** basis data
+yang sudah pernah menulis timestamptz sebelum perbaikan ini menyimpan baris yang meleset 8 jam;
+di lingkungan nyata, baris lama perlu digeser atau data dimuat ulang sebelum dipercaya.
+
+Belum tuntas dari fitur yang disentuh:
+- Klausa `dasbor.kesehatan.kunjungan_hari_ini` pada kriteria F-07 menunggu `/dasbor` di B5b.

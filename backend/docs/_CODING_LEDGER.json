@@ -13,9 +13,9 @@
     {
       "mulai": "2026-12-14T06:38:44+00:00",
       "selesai": null,
-      "step": 23,
-      "detik": 5291,
-      "tok_est": 149761
+      "step": 25,
+      "detik": 5950,
+      "tok_est": 189481
     }
   ],
   "step_berjalan": null,
@@ -731,13 +731,157 @@
         "Tidak ada; F-05 tuntas"
       ],
       "selesai": "2026-12-14T10:40:15+00:00"
+    },
+    {
+      "fitur": "B5a Layanan & logistik",
+      "rute": "Fitur baru (vertical slice)",
+      "mulai": "2026-12-14T10:47:45+00:00",
+      "rencana": [
+        "app/Services/Push/KirimPush.php",
+        "app/Services/Push/KirimPushFcm.php",
+        "app/Services/Push/KirimPushPalsu.php",
+        "app/Providers/AppServiceProvider.php",
+        "config/smarthaul.php",
+        "app/Models/MutasiLogistik.php",
+        "app/Models/ProduksiDapur.php",
+        "app/Models/KunjunganKesehatan.php",
+        "app/Models/KondisiFasilitas.php",
+        "app/Models/Barang.php",
+        "app/Models/Dapur.php",
+        "app/Models/FasilitasKebersihan.php",
+        "app/Models/Penginapan.php",
+        "app/Models/PoskoKesehatan.php",
+        "app/Actions/Logistik/HitungStokBarang.php",
+        "app/Actions/Logistik/CatatMutasiLogistik.php",
+        "app/Actions/Dapur/HitungPorsiDapur.php",
+        "app/Actions/Dapur/CatatProduksiDapur.php",
+        "app/Actions/Kesehatan/CatatKunjungan.php",
+        "app/Actions/Kebersihan/UbahFasilitas.php",
+        "app/Http/Requests/Logistik/SimpanBarangRequest.php",
+        "app/Http/Requests/Logistik/MutasiLogistikRequest.php",
+        "app/Http/Requests/Dapur/SimpanDapurRequest.php",
+        "app/Http/Requests/Dapur/ProduksiDapurRequest.php",
+        "app/Http/Requests/Layanan/SimpanPoskoKesehatanRequest.php",
+        "app/Http/Requests/Layanan/KunjunganRequest.php",
+        "app/Http/Requests/Layanan/SimpanPenginapanRequest.php",
+        "app/Http/Requests/Layanan/SimpanFasilitasRequest.php",
+        "app/Http/Controllers/Api/V1/LogistikController.php",
+        "app/Http/Controllers/Api/V1/DapurController.php",
+        "app/Http/Controllers/Api/V1/LayananController.php",
+        "app/Policies/BarangPolicy.php",
+        "app/Policies/DapurPolicy.php",
+        "app/Policies/PoskoKesehatanPolicy.php",
+        "app/Policies/PenginapanPolicy.php",
+        "app/Policies/FasilitasKebersihanPolicy.php",
+        "app/Http/Resources/BarangResource.php",
+        "app/Http/Resources/MutasiLogistikResource.php",
+        "app/Http/Resources/DapurResource.php",
+        "app/Http/Resources/PoskoKesehatanResource.php",
+        "app/Http/Resources/PenginapanResource.php",
+        "app/Http/Resources/FasilitasKebersihanResource.php",
+        "app/Actions/Publik/BangunSnapshot.php",
+        "app/Actions/Sync/TerimaKejadian.php",
+        "routes/api.php",
+        "tests/Feature/LogistikTest.php",
+        "tests/Feature/DapurTest.php",
+        "tests/Feature/KesehatanTest.php",
+        "tests/Feature/PenginapanTest.php",
+        "tests/Feature/KebersihanTest.php",
+        "tests/Feature/KontrakTest.php",
+        "docs/23_ACCEPTANCE_CRITERIA.md",
+        "docs/03_ROADMAP.md"
+      ],
+      "total_step": 0,
+      "step": [
+        {
+          "no": 1,
+          "nama": "Services & model",
+          "mulai": "2026-12-14T10:47:45+00:00",
+          "selesai": "2026-12-14T10:57:53+00:00",
+          "detik": 608,
+          "tok_est": 29702,
+          "muat": [
+            "app/Services/Push/KirimPush.php",
+            "app/Services/Push/KirimPushFcm.php",
+            "app/Services/Push/KirimPushPalsu.php",
+            "app/Providers/AppServiceProvider.php",
+            "config/smarthaul.php",
+            "config/database.php",
+            "app/Models/MutasiLogistik.php",
+            "app/Models/ProduksiDapur.php",
+            "app/Models/KunjunganKesehatan.php",
+            "app/Models/KondisiFasilitas.php",
+            "app/Models/FasilitasKebersihan.php",
+            "app/Actions/Logistik/HitungStokBarang.php",
+            "app/Actions/Logistik/CatatMutasiLogistik.php",
+            "app/Actions/Dapur/HitungPorsiDapur.php",
+            "app/Actions/Dapur/CatatProduksiDapur.php",
+            "app/Actions/Kesehatan/CatatKunjungan.php",
+            "app/Actions/Kebersihan/UbahFasilitas.php",
+            "app/Http/Controllers/Api/V1/LogistikController.php",
+            "app/Http/Controllers/Api/V1/DapurController.php",
+            "app/Http/Controllers/Api/V1/LayananController.php",
+            "app/Actions/Publik/BangunSnapshot.php",
+            "app/Actions/Sync/TerimaKejadian.php",
+            "routes/api.php",
+            "tests/Feature/LogistikTest.php",
+            "tests/Feature/DapurTest.php",
+            "tests/Feature/KesehatanTest.php",
+            "tests/Feature/PenginapanTest.php",
+            "tests/Feature/KebersihanTest.php",
+            "tests/Feature/KontrakTest.php"
+          ]
+        },
+        {
+          "no": 2,
+          "nama": "Gerbang fitur",
+          "mulai": "2026-12-14T10:57:53+00:00",
+          "selesai": "2026-12-14T10:58:43+00:00",
+          "detik": 51,
+          "tok_est": 10018,
+          "muat": [
+            "docs/23_ACCEPTANCE_CRITERIA.md",
+            "docs/03_ROADMAP.md",
+            "docs/_MANIFEST.json"
+          ]
+        }
+      ],
+      "detik": 659,
+      "tok_est": 39720,
+      "deviasi": [
+        "config/database.php: satu-satunya berkas benar-benar di luar rencana. Zona sesi PostgreSQL disamakan dengan zona aplikasi setelah tes membuktikan setiap kolom timestamptz meleset 8 jam",
+        "app/Actions/Relawan tidak disentuh; entri lain pada S7 adalah artefak awalan path (rencana relatif terhadap backend/, akar git di atasnya)"
+      ],
+      "warn_dilewati": [
+        "S1 dibuktikan manual: 23 tes pada LogistikTest, DapurTest, KesehatanTest, PenginapanTest, KebersihanTest dipetakan ke tiap butir kriteria, plus 5 tes kontrak layanan",
+        "S6 dibuktikan manual: layanan luar di app/Services dengan Fake, logika domain di app/Actions, authorize() di tiap aksi tulis, tidak ada tes yang di-skip",
+        "S2 & S8 SKIP seperti slice sebelumnya"
+      ],
+      "asumsi": [
+        "Notifikasi ambang dikirim sekali per turun-lintas ambang dan ditandai notifikasi_ambang_at; penanda dibersihkan saat stok pulih di atas ambang",
+        "Kunjungan kesehatan hanya dicatat petugas bermodul kesehatan atau admin — koordinator tidak, karena angkanya berasal dari meja pendaftaran posko",
+        "diperbarui_at pada fasilitas dihilangkan selama belum pernah dilaporkan, karena schema-nya string tanpa nullable"
+      ],
+      "dokumen_diperbarui": [
+        "docs/23_ACCEPTANCE_CRITERIA.md (blok layanan dianotasi, arsip menunggu B5b)",
+        "docs/03_ROADMAP.md (B5a selesai + catatan cacat zona waktu)",
+        "docs/_MANIFEST.json (landmine zona waktu)"
+      ],
+      "landmine_tersentuh": [
+        "Beda zona antara aplikasi dan sesi PostgreSQL menggeser SETIAP kolom timestamptz, dan tes round-trip tidak menangkapnya karena galatnya saling meniadakan"
+      ],
+      "ditunda": [
+        "B5b komando: /dasbor, /laporan/rekap xlsx, pengumuman + push",
+        "Basis data yang sudah menulis timestamptz sebelum perbaikan menyimpan baris meleset 8 jam: perlu digeser sebelum penggelaran nyata"
+      ],
+      "selesai": "2026-12-14T10:58:44+00:00"
     }
   ],
   "akumulasi": {
-    "detik": 5291,
-    "tok_est": 149761,
+    "detik": 5950,
+    "tok_est": 189481,
     "tok_terukur": 0,
-    "step": 23,
-    "fitur": 4
+    "step": 25,
+    "fitur": 5
   }
 }

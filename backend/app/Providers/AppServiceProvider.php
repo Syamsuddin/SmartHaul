@@ -3,6 +3,9 @@
 namespace App\Providers;
 
 use App\Models\LogAudit;
+use App\Services\Push\KirimPush;
+use App\Services\Push\KirimPushFcm;
+use App\Services\Push\KirimPushPalsu;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -13,7 +16,11 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // Layanan luar selalu di balik antarmuka; yang palsu adalah bawaan, dan FCM
+        // sungguhan hanya dipakai bila dinyalakan eksplisit (docs/12, docs/21).
+        $this->app->singleton(KirimPush::class, fn () => config('smarthaul.push.nyata')
+            ? new KirimPushFcm
+            : new KirimPushPalsu);
     }
 
     public function boot(): void

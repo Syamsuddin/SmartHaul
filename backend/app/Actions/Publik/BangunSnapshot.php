@@ -53,6 +53,8 @@ class BangunSnapshot
             'kantong_parkir' => $this->kantongParkir($haul),
             'rute' => $this->rute($haul),
             'jalur_ditutup' => $this->jalurDitutup(),
+            'penginapan' => $this->penginapan($haul),
+            'fasilitas_kebersihan' => $this->fasilitas($haul),
             'titik' => $this->titik($haul),
             'pengumuman' => $this->pengumuman($haul),
             'tautan' => [
@@ -130,6 +132,55 @@ class BangunSnapshot
                 'dasar_resmi' => $r->dasar_resmi,
                 'kp_tujuan' => array_values($r->kp_tujuan ?? []),
                 'geom' => ($this->gabungGeometri)($r),
+            ], fn ($nilai) => $nilai !== null))
+            ->all();
+    }
+
+    /**
+     * Penginapan untuk laman publik: nama, titik, kategori, status. Nomor kontak
+     * pemiliknya TIDAK ikut — snapshot dibaca tanpa token oleh siapa pun (docs/21).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function penginapan(?Haul $haul): array
+    {
+        if ($haul === null) {
+            return [];
+        }
+
+        return Penginapan::query()->denganGeometri()
+            ->where('haul_id', $haul->id)->where('aktif', true)
+            ->orderBy('nama')->get()
+            ->map(fn (Penginapan $p) => array_filter([
+                'nama' => $p->nama,
+                'kategori' => $p->kategori,
+                'kapasitas' => $p->kapasitas,
+                'status' => $p->status,
+                'titik' => $p->geometri('geom'),
+            ], fn ($nilai) => $nilai !== null))
+            ->all();
+    }
+
+    /**
+     * Fasilitas kebersihan beserta kondisinya; yang dicari jemaah di lapangan
+     * justru toilet yang masih layak, jadi kondisinya ikut ditayangkan.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function fasilitas(?Haul $haul): array
+    {
+        if ($haul === null) {
+            return [];
+        }
+
+        return FasilitasKebersihan::query()->denganGeometri()
+            ->where('haul_id', $haul->id)->where('aktif', true)
+            ->orderBy('jenis')->orderBy('nama')->get()
+            ->map(fn (FasilitasKebersihan $f) => array_filter([
+                'jenis' => $f->jenis,
+                'nama' => $f->nama,
+                'kondisi' => $f->kondisi,
+                'titik' => $f->geometri('geom'),
             ], fn ($nilai) => $nilai !== null))
             ->all();
     }

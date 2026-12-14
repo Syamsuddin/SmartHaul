@@ -565,7 +565,8 @@
     "PostgreSQL tidak punya max(uuid): latestOfMany/ofMany pada model berkunci UUID menambah pemecah seri MAX(id) dan gagal saat dijalankan. Pakai where(...)->orderByDesc(...) pada hasOne.",
     "Kolom bytea dibaca PDO pgsql sebagai stream yang hanya bisa dibaca sekali; tanpa rewind, pembacaan kedua (mis. setelah refresh()) menghasilkan potongan yang gagal didekripsi. Lihat App\\Casts\\NikTerenkripsi.",
     "Di OpenAPI 3.0 nullable: true hanya melonggarkan type, bukan enum: field enum+nullable tak pernah bisa bernilai null kecuali null ikut dicantumkan di dalam daftar enum. Ditemukan pada Relawan.jenis_kelamin dan Relawan.golongan_darah; diperbaiki di kontrak v0.1.3 atas persetujuan pengguna. Periksa pola ini setiap kali menambah enum nullable.",
-    "Kolom jsonb dengan default basis data (rute.kp_tujuan) masih null pada model hasil create() sampai di-refresh; Resource harus menoleransi null."
+    "Kolom jsonb dengan default basis data (rute.kp_tujuan) masih null pada model hasil create() sampai di-refresh; Resource harus menoleransi null.",
+    "Laravel menulis datetime sebagai string polos setelah mengonversinya ke zona aplikasi; PostgreSQL menafsirkan string polos itu memakai TimeZone sesi. Bila keduanya berbeda, SETIAP kolom timestamptz meleset sebesar beda zona (8 jam untuk WITA) dan tes round-trip tidak menangkapnya karena galatnya saling meniadakan. Zona sesi disamakan di config/database.php -> pgsql.timezone sejak B5a."
   ],
   "assumptions": [
     "Haul ke-23 diperkirakan 2 Desember 2027 (5 Rajab 1449 H); belum ditetapkan resmi.",

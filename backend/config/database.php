@@ -94,6 +94,12 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'search_path' => 'public',
+            // WAJIB: Laravel menulis datetime sebagai string polos 'Y-m-d H:i:s' setelah
+            // mengonversinya ke zona aplikasi. PostgreSQL lalu menafsirkan string polos itu
+            // memakai TimeZone sesi. Bila keduanya berbeda — sesi UTC, aplikasi WITA —
+            // setiap kolom timestamptz tersimpan meleset 8 jam, dan kejadian pukul 10:17
+            // lapangan terbaca 18:17. Zona sesi disamakan dengan zona aplikasi.
+            'timezone' => env('DB_TIMEZONE', env('APP_TIMEZONE', 'UTC')),
             'sslmode' => 'prefer',
         ],
 
