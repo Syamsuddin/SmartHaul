@@ -27,7 +27,7 @@ class LaporanPolicy
     public function update(Pengguna $pengguna, Laporan $laporan): bool
     {
         if ($pengguna->peran === 'relawan') {
-            return $laporan->relawan_id === $pengguna->relawan_id;
+            return $this->relawanYangDitugaskan($pengguna, $laporan);
         }
         if ($pengguna->peran === 'petugas') {
             return false;
@@ -46,13 +46,24 @@ class LaporanPolicy
     public function lihatDataSensitif(Pengguna $pengguna, Laporan $laporan): bool
     {
         if ($pengguna->peran === 'relawan') {
-            return $laporan->relawan_id === $pengguna->relawan_id;
+            return $this->relawanYangDitugaskan($pengguna, $laporan);
         }
         if ($pengguna->peran === 'petugas') {
             return false;
         }
 
         return $this->dalamLingkup($pengguna, $laporan);
+    }
+
+    /**
+     * Akun relawan yang belum tertaut ke baris relawan punya relawan_id null, dan
+     * laporan yang belum ditugaskan juga null. Perbandingan telanjang membuat null
+     * sama dengan null, sehingga akun tak tertaut akan dianggap "yang ditugaskan"
+     * atas SETIAP laporan yang belum ditugaskan.
+     */
+    private function relawanYangDitugaskan(Pengguna $pengguna, Laporan $laporan): bool
+    {
+        return $pengguna->relawan_id !== null && $laporan->relawan_id === $pengguna->relawan_id;
     }
 
     private function dalamLingkup(Pengguna $pengguna, Laporan $laporan): bool

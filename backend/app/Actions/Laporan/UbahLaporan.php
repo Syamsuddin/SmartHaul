@@ -4,6 +4,7 @@ namespace App\Actions\Laporan;
 
 use App\Exceptions\GalatDomain;
 use App\Models\Laporan;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Ubah status / prioritas / catatan laporan (docs/06 § Laporan).
@@ -21,6 +22,18 @@ class UbahLaporan
 
     /** @param array<string, mixed> $data */
     public function __invoke(Laporan $laporan, array $data): Laporan
+    {
+        // Status dibaca dan ditulis di dalam satu transaksi berkunci: dua permintaan yang
+        // sama-sama membaca 'baru' bisa lolos berdua, dan yang menyimpan terakhir membuat
+        // status justru mundur meski kedua pemeriksaan tadi benar.
+        return DB::transaction(fn () => $this->simpan(
+            Laporan::whereKey($laporan->getKey())->lockForUpdate()->firstOrFail(),
+            $data,
+        ));
+    }
+
+    /** @param array<string, mixed> $data */
+    private function simpan(Laporan $laporan, array $data): Laporan
     {
         $atribut = array_filter([
             'prioritas' => $data['prioritas'] ?? null,
@@ -55,6 +68,16 @@ class UbahLaporan
             throw GalatDomain::statusTidakSesuai(
                 'Status laporan hanya boleh maju.',
                 ['status_sekarang' => $laporan->status, 'diminta' => $tujuan],
+            );
+        }
+
+        // Diarsipkan langsung dari status sebelum 'selesai' akan meninggalkan selesai_at
+        // kosong, dan retensi data_anak tidak pernah berjalan untuk laporan itu —
+        // sementara aturan hanya-maju mencegahnya dikembalikan ke 'selesai'.
+        if ($tujuan === 'diarsipkan' && $laporan->selesai_at === null) {
+            throw GalatDomain::statusTidakSesuai(
+                'Laporan harus berstatus selesai sebelum diarsipkan, agar masa retensi data mulai berjalan.',
+                ['status_sekarang' => $laporan->status],
             );
         }
     }

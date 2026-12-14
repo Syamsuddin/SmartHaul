@@ -29,7 +29,10 @@ class TugaskanLaporan
 
         $laporan->update(array_filter([
             'relawan_id' => $relawan->id,
-            'status' => 'ditugaskan',
+            // Status hanya MAJU ke 'ditugaskan'. Laporan yang sudah 'ditangani' tidak
+            // dimundurkan hanya karena relawannya diganti; itu akan menembus aturan
+            // hanya-maju yang ditegakkan PATCH.
+            'status' => $laporan->status === 'baru' ? 'ditugaskan' : null,
             'ditugaskan_at' => $laporan->ditugaskan_at ?? now(),
             'catatan' => $catatan,
         ], fn ($nilai) => $nilai !== null));

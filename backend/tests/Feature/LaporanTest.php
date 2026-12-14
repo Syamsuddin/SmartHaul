@@ -13,6 +13,7 @@ use App\Models\Relawan;
 use App\Support\Nik;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -160,7 +161,7 @@ class LaporanTest extends TestCase
                 'nama' => 'Anak Hilang',
                 'usia' => 7,
                 'ciri' => 'Baju koko putih',
-                'foto_base64' => base64_encode('jpeg-palsu'),
+                'foto_base64' => $this->jpegPalsu(),
             ],
         ])->assertCreated();
 
@@ -229,5 +230,117 @@ class LaporanTest extends TestCase
             'selesai_at' => $selesaiAt,
             'data_anak' => ['nama' => 'Anak', 'usia' => 6, 'foto_path' => $path],
         ]);
+    }
+
+    public function test_akun_relawan_tak_tertaut_tidak_melihat_data_sensitif(): void
+    {
+        // relawan1 pada seeder demo belum tertaut ke baris relawan: relawan_id-nya null.
+        $this->assertNull(Pengguna::where('username', 'relawan1')->value('relawan_id'));
+
+        $this->postJson('/api/v1/laporan', [
+            'jenis' => 'anak_hilang',
+            'deskripsi' => 'Anak terpisah di gerbang selatan.',
+            'pelapor_hp' => '081233334444',
+            'data_anak' => ['nama' => 'Anak', 'usia' => 6],
+            'posko_id' => $this->posko()->id,
+            'client_uuid' => (string) Str::uuid(),
+            'waktu' => now()->toIso8601String(),
+        ], $this->masuk('admin'))->assertCreated();
+
+        $respons = $this->getJson('/api/v1/laporan', $this->masuk('relawan1'))->assertOk();
+
+        $this->assertStringNotContainsString('081233334444', $respons->getContent(),
+            'relawan_id null tidak boleh dianggap cocok dengan laporan yang belum ditugaskan');
+        foreach ($respons->json('data') as $baris) {
+            $this->assertArrayNotHasKey('pelapor_hp', $baris);
+            $this->assertArrayNotHasKey('data_anak', $baris);
+        }
+    }
+
+    public function test_akun_relawan_tak_tertaut_tidak_bisa_mengubah_status(): void
+    {
+        $id = $this->buat()->assertCreated()->json('id');
+
+        $this->patchJson("/api/v1/laporan/{$id}", ['status' => 'selesai'], $this->masuk('relawan1'))
+            ->assertForbidden();
+
+        $this->assertSame('baru', Laporan::find($id)->status);
+    }
+
+    public function test_koordinator_organisasi_tidak_melihat_laporan_organisasi_lain(): void
+    {
+        // koordmitra berlingkup organisasi, bukan zona: lingkupZonaId()-nya null.
+        $koord = Pengguna::where('username', 'koordmitra')->firstOrFail();
+        $this->assertNull($koord->zona_koordinasi_id);
+        $this->assertNotNull($koord->organisasi_id);
+
+        $this->buat()->assertCreated();
+
+        $data = $this->getJson('/api/v1/laporan', $this->masuk('koordmitra'))->assertOk()->json('data');
+
+        $this->assertSame([], $data,
+            'koordinator tanpa zona tidak boleh jatuh ke kueri tanpa batas');
+    }
+
+    public function test_tugaskan_tidak_memundurkan_laporan_yang_sudah_ditangani(): void
+    {
+        $id = $this->buat()->assertCreated()->json('id');
+        $relawan = $this->relawanAktif();
+        $kepala = $this->masuk('admin');
+
+        $this->postJson("/api/v1/laporan/{$id}/tugaskan", ['relawan_id' => $relawan->id], $kepala)->assertOk();
+        $this->patchJson("/api/v1/laporan/{$id}", ['status' => 'ditangani'], $kepala)->assertOk();
+
+        $lain = Relawan::create([
+            'nama_lengkap' => 'Relawan Pengganti',
+            'nik' => '6303010101900088',
+            'nik_hash' => Nik::hash('6303010101900088'),
+            'qr_token' => Str::random(32),
+            'status_keanggotaan' => 'aktif',
+        ]);
+
+        $respons = $this->postJson("/api/v1/laporan/{$id}/tugaskan", ['relawan_id' => $lain->id], $kepala)->assertOk();
+
+        $this->assertSame('ditangani', $respons->json('status'),
+            'mengganti relawan tidak boleh memundurkan status penanganan');
+        $this->assertSame($lain->id, $respons->json('relawan_id'));
+    }
+
+    public function test_arsip_sebelum_selesai_ditolak_agar_retensi_tetap_berjalan(): void
+    {
+        $id = $this->buat()->assertCreated()->json('id');
+
+        $this->patchJson("/api/v1/laporan/{$id}", ['status' => 'diarsipkan'], $this->masuk('admin'))
+            ->assertStatus(409)
+            ->assertJsonPath('error.code', 'status_tidak_sesuai');
+
+        $this->patchJson("/api/v1/laporan/{$id}", ['status' => 'selesai'], $this->masuk('admin'))->assertOk();
+        $this->patchJson("/api/v1/laporan/{$id}", ['status' => 'diarsipkan'], $this->masuk('admin'))->assertOk();
+
+        $this->assertNotNull(Laporan::find($id)->selesai_at,
+            'laporan terarsip tanpa selesai_at tidak akan pernah disentuh retensi');
+    }
+
+    public function test_daftar_laporan_tidak_menambah_kueri_per_baris(): void
+    {
+        $relawan = $this->relawanAktif();
+        foreach (range(1, 12) as $n) {
+            $this->buat(['deskripsi' => 'Laporan ke-'.$n])->assertCreated();
+        }
+
+        $jumlahKueri = 0;
+        DB::listen(function () use (&$jumlahKueri) {
+            $jumlahKueri++;
+        });
+
+        $data = $this->getJson('/api/v1/laporan', $this->masuk('koord1'))->assertOk()->json('data');
+
+        $this->assertCount(12, $data);
+        // Hak atas field sensitif dihitung sekali per permintaan; memanggil policy per
+        // baris dulu menambah satu kueri exists untuk tiap laporan.
+        $this->assertLessThan(10, $jumlahKueri,
+            "daftar 12 laporan seharusnya tidak memicu kueri per baris, tercatat {$jumlahKueri} kueri");
+
+        unset($relawan);
     }
 }

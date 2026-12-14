@@ -23,15 +23,21 @@ use App\Models\KantongParkir;
 use App\Models\Pengguna;
 use App\Models\PoskoKesehatan;
 use App\Models\SyncPenolakan;
-use App\Models\SyncPerangkat;
 use App\Support\Kejadian;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Throwable;
 
 /**
  * Terima antrean kejadian dari perangkat (kontrak POST /sync/push).
+ *
+ * IDENTITAS KEJADIAN BERASAL DARI AMPLOP, BUKAN PAYLOAD. Operator + pada PHP
+ * mempertahankan nilai di sebelah KIRI, jadi amplop selalu ditaruh di kiri: payload
+ * yang kebetulan membawa client_uuid atau waktu sendiri tidak boleh menggeser kunci
+ * idempotensi yang diakui server dalam hasil batch.
  *
  * Satu item gagal tidak pernah menggagalkan batch (docs/14): tiap item membawa
  * status dan error sendiri. Item yang ditolak dicatat ke sync_penolakan untuk
@@ -60,6 +66,7 @@ class TerimaKejadian
 
         foreach ($item as $satu) {
             try {
+                $satu = $this->amplopItem($satu);
                 $kejadian = $this->satuItem($pengguna, $satu);
                 $hasil[] = [
                     'client_uuid' => $satu['client_uuid'],
@@ -71,14 +78,14 @@ class TerimaKejadian
                 $galat = $this->galat($e);
                 SyncPenolakan::create([
                     'perangkat_id' => $perangkatId,
-                    'client_uuid' => $satu['client_uuid'],
-                    'jenis' => $satu['jenis'],
+                    'client_uuid' => $satu['client_uuid'] ?? (string) Str::uuid(),
+                    'jenis' => is_string($satu['jenis'] ?? null) ? $satu['jenis'] : 'tidak_dikenal',
                     'kode_error' => $galat['code'],
-                    'payload' => $satu['payload'],
+                    'payload' => $this->redaksi(is_array($satu['payload'] ?? null) ? $satu['payload'] : []),
                     'waktu' => now(),
                 ]);
                 $hasil[] = [
-                    'client_uuid' => $satu['client_uuid'],
+                    'client_uuid' => $satu['client_uuid'] ?? null,
                     'status' => 'ditolak',
                     'server_id' => null,
                     'error' => $galat,
@@ -89,6 +96,27 @@ class TerimaKejadian
         $this->catatPerangkat($pengguna, $perangkatId, $ditolak);
 
         return $hasil;
+    }
+
+    /**
+     * Bentuk amplop satu item, diperiksa PER ITEM supaya item cacat menghasilkan
+     * `ditolak` tanpa menjatuhkan saudara-saudaranya (docs/14).
+     *
+     * @param  array<string, mixed>  $satu
+     * @return array{client_uuid: string, jenis: string, target_id?: string|null, payload: array<string, mixed>, waktu: string}
+     */
+    private function amplopItem(array $satu): array
+    {
+        /** @var array{client_uuid: string, jenis: string, target_id?: string|null, payload: array<string, mixed>, waktu: string} $sah */
+        $sah = validator($satu, [
+            'client_uuid' => ['required', 'uuid'],
+            'jenis' => ['required', 'string', 'max:40'],
+            'target_id' => ['nullable', 'uuid'],
+            'payload' => ['required', 'array'],
+            'waktu' => ['required', 'date'],
+        ])->validate();
+
+        return $sah;
     }
 
     /**
@@ -124,7 +152,7 @@ class TerimaKejadian
      */
     private function laporan(Pengguna $pengguna, array $satu): array
     {
-        $data = $satu['payload'] + ['client_uuid' => $satu['client_uuid'], 'waktu' => $satu['waktu']];
+        $data = ['client_uuid' => $satu['client_uuid'], 'waktu' => $satu['waktu']] + $satu['payload'];
         $data = validator($data, (new BuatLaporanRequest)->rules())->validate();
 
         return ($this->buatLaporan)($data, $pengguna);
@@ -136,7 +164,7 @@ class TerimaKejadian
      */
     private function checkin(array $satu): array
     {
-        $data = $satu['payload'] + ['client_uuid' => $satu['client_uuid'], 'waktu' => $satu['waktu']];
+        $data = ['client_uuid' => $satu['client_uuid'], 'waktu' => $satu['waktu']] + $satu['payload'];
         /** @var array{qr_token: string, client_uuid: string, waktu: string, penugasan_id?: string|null, lat?: float|null, lng?: float|null} $data */
         $data = validator($data, (new CheckinRequest)->rules())->validate();
 
@@ -158,7 +186,7 @@ class TerimaKejadian
             throw new NotFoundHttpException('Kantong parkir tidak ditemukan.');
         }
 
-        $data = $satu['payload'] + ['client_uuid' => $satu['client_uuid'], 'waktu' => $satu['waktu']];
+        $data = ['client_uuid' => $satu['client_uuid'], 'waktu' => $satu['waktu']] + $satu['payload'];
         $this->validasiMutasi($data);
 
         return ($this->catatMutasiParkir)($kp, $data, $pengguna);
@@ -188,7 +216,7 @@ class TerimaKejadian
             throw new NotFoundHttpException('Jalur tidak ditemukan.');
         }
 
-        $data = $satu['payload'] + ['client_uuid' => $satu['client_uuid'], 'waktu' => $satu['waktu']];
+        $data = ['client_uuid' => $satu['client_uuid'], 'waktu' => $satu['waktu']] + $satu['payload'];
         /** @var array{status: string, catatan?: string|null, client_uuid: string, waktu: string} $data */
         $data = validator($data, (new KondisiJalurRequest)->rules())->validate();
 
@@ -205,7 +233,7 @@ class TerimaKejadian
             throw GalatDomain::diLuarLingkup('modul logistik');
         }
 
-        $data = $satu['payload'] + ['client_uuid' => $satu['client_uuid'], 'waktu' => $satu['waktu']];
+        $data = ['client_uuid' => $satu['client_uuid'], 'waktu' => $satu['waktu']] + $satu['payload'];
         /** @var array{barang_id: string, arah: string, jumlah: float|int, sumber_donatur?: string|null, tujuan?: string|null, client_uuid: string, waktu: string} $data */
         $data = validator($data, (new MutasiLogistikRequest)->rules())->validate();
 
@@ -232,7 +260,7 @@ class TerimaKejadian
             throw new NotFoundHttpException('Dapur tidak ditemukan.');
         }
 
-        $data = $satu['payload'] + ['client_uuid' => $satu['client_uuid'], 'waktu' => $satu['waktu']];
+        $data = ['client_uuid' => $satu['client_uuid'], 'waktu' => $satu['waktu']] + $satu['payload'];
         /** @var array{porsi_masak?: int|null, porsi_salur?: int|null, client_uuid: string, waktu: string} $data */
         $data = validator($data, (new ProduksiDapurRequest)->rules())->validate();
 
@@ -254,11 +282,30 @@ class TerimaKejadian
             throw new NotFoundHttpException('Posko kesehatan tidak ditemukan.');
         }
 
-        $data = $satu['payload'] + ['client_uuid' => $satu['client_uuid'], 'jam' => $satu['payload']['jam'] ?? $satu['waktu']];
+        $data = ['client_uuid' => $satu['client_uuid']] + $satu['payload'] + ['jam' => $satu['waktu']];
         /** @var array{jam: string, jumlah: int, kategori_keluhan?: string|null, dirujuk?: int|null, client_uuid: string} $data */
         $data = validator($data, (new KunjunganRequest)->rules())->validate();
 
         return ($this->catatKunjungan)($posko, $data, $pengguna);
+    }
+
+    /**
+     * Payload yang ditolak disimpan untuk audit lapangan — tetapi tanpa data pribadi.
+     * Laporan anak hilang yang ditolak akan menaruh foto dan identitas anak di
+     * sync_penolakan, di luar jangkauan retensi HapusDataAnak (docs/21).
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    private function redaksi(array $payload): array
+    {
+        foreach (['data_anak', 'pelapor_hp', 'nik', 'alamat', 'pas_foto_base64', 'foto_ktp_base64'] as $kunci) {
+            if (array_key_exists($kunci, $payload)) {
+                $payload[$kunci] = '[DIREDAKSI]';
+            }
+        }
+
+        return $payload;
     }
 
     /** @return array<string, mixed> */
@@ -286,13 +333,30 @@ class TerimaKejadian
         };
     }
 
+    /**
+     * Upsert, bukan firstOrNew lalu save: dua push serentak dari perangkat yang sama
+     * bisa sama-sama menganggap barisnya belum ada, dan yang kalah gagal SETELAH
+     * kejadiannya terlanjur tersimpan. Penambahan item_ditolak dilakukan basis data
+     * agar hitungan satu push tidak menimpa hitungan push lain.
+     */
     private function catatPerangkat(Pengguna $pengguna, string $perangkatId, int $ditolak): void
     {
-        $perangkat = SyncPerangkat::firstOrNew(['perangkat_id' => $perangkatId]);
-        $perangkat->fill([
-            'pengguna_id' => $pengguna->id,
-            'terakhir_push_at' => now(),
-            'item_ditolak' => (int) $perangkat->item_ditolak + $ditolak,
-        ])->save();
+        DB::table('sync_perangkat')->upsert(
+            [[
+                'id' => (string) Str::uuid(),
+                'perangkat_id' => $perangkatId,
+                'pengguna_id' => $pengguna->id,
+                'terakhir_push_at' => now(),
+                // Nol pada penyisipan; penambahannya selalu lewat increment di bawah,
+                // supaya baris baru tidak terhitung dua kali.
+                'item_ditolak' => 0,
+            ]],
+            ['perangkat_id'],
+            ['pengguna_id', 'terakhir_push_at'],
+        );
+
+        if ($ditolak > 0) {
+            DB::table('sync_perangkat')->where('perangkat_id', $perangkatId)->increment('item_ditolak', $ditolak);
+        }
     }
 }

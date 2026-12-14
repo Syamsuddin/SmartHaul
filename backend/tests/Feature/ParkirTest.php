@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Haul;
 use App\Models\KantongParkir;
 use App\Models\LogAudit;
 use App\Models\MutasiParkir;
@@ -161,5 +162,65 @@ class ParkirTest extends TestCase
             'titik' => ['type' => 'Point', 'coordinates' => [106.8, -6.2]],  // Jakarta
             'kapasitas' => ['bus' => 1, 'r4' => 1, 'r2' => 1],
         ], $this->masuk('admin'))->assertStatus(422)->assertJsonPath('error.code', 'validasi');
+    }
+
+    public function test_kiriman_ulang_keluar_tetap_duplikat_meski_kp_sudah_kosong(): void
+    {
+        $kp = $this->kp();
+        $kp->forceFill(['kap_bus' => 0, 'kap_r4' => 100, 'kap_r2' => 0])->save();
+        $uuid = (string) Str::uuid();
+
+        $this->mutasi($kp, ['jumlah' => 10])->assertCreated();
+        $this->mutasi($kp, ['arah' => 'keluar', 'jumlah' => 10, 'client_uuid' => $uuid])->assertCreated();
+        $this->assertSame(0, $kp->fresh()->terisi_r4);
+
+        // Kiriman ulang diuji terhadap keadaan yang sudah diubah kejadian aslinya:
+        // tanpa urutan yang benar, ia ditolak kapasitas_terlampaui alih-alih duplikat.
+        $this->mutasi($kp, ['arah' => 'keluar', 'jumlah' => 10, 'client_uuid' => $uuid])->assertOk();
+
+        $this->assertSame(0, $kp->fresh()->terisi_r4);
+        $this->assertSame(1, MutasiParkir::where('client_uuid', $uuid)->count());
+    }
+
+    public function test_kiriman_ulang_tetap_duplikat_meski_fase_sudah_dicabut(): void
+    {
+        $kp = $this->kp();
+        $uuid = (string) Str::uuid();
+
+        $this->mutasi($kp, ['jumlah' => 5, 'client_uuid' => $uuid])->assertCreated();
+
+        Haul::aktif()->forceFill(['fase_aktif' => null])->save();
+
+        $this->mutasi($kp, ['jumlah' => 5, 'client_uuid' => $uuid])->assertOk();
+        $this->assertSame(1, MutasiParkir::where('client_uuid', $uuid)->count());
+    }
+
+    public function test_kp_nonaktif_menolak_mutasi_baru(): void
+    {
+        $kp = $this->kp();
+        $kp->forceFill(['aktif' => false])->save();
+
+        $this->mutasi($kp, ['jumlah' => 5])->assertNotFound();
+        $this->assertSame(0, MutasiParkir::where('kantong_parkir_id', $kp->id)->count());
+    }
+
+    public function test_haul_id_tak_dikenal_ditolak_bukan_diabaikan(): void
+    {
+        $acak = (string) Str::uuid();
+
+        $this->getJson("/api/v1/kantong-parkir?haul_id={$acak}", $this->masuk('admin'))
+            ->assertStatus(422);
+
+        $this->getJson("/api/v1/rekap-kendaraan?haul_id={$acak}", $this->masuk('admin'))
+            ->assertStatus(422);
+    }
+
+    public function test_titik_tanpa_koordinat_pada_patch_ditolak_bukan_500(): void
+    {
+        $kp = $this->kp();
+
+        $this->patchJson("/api/v1/kantong-parkir/{$kp->id}", [
+            'titik' => ['type' => 'Point'],
+        ], $this->masuk('admin'))->assertStatus(422);
     }
 }

@@ -26,25 +26,64 @@ class CatatMutasiParkir
      */
     public function __invoke(KantongParkir $kp, array $data, Pengguna $pengguna): array
     {
-        $fase = $this->faseAktif();
-        $this->tolakBilaMelebihiTerisi($kp, $data, $pengguna);
+        $fase = null;
 
+        try {
+            return $this->simpan($kp, $data, $pengguna, $fase);
+        } catch (GalatDomain $e) {
+            // Audit penolakan ditulis DI LUAR transaksi: pemeriksaan kapasitas kini berjalan
+            // di dalamnya (agar aman dari lomba), dan apa pun yang ditulis di sana ikut
+            // di-rollback bersama penolakannya — jejaknya akan hilang justru saat dibutuhkan.
+            if ($e->kode === 'kapasitas_terlampaui') {
+                LogAudit::catat(
+                    aksi: 'mutasi_parkir_ditolak',
+                    entitas: 'kantong_parkir',
+                    entitasId: $kp->id,
+                    perubahan: ['alasan' => $e->kode] + $e->detail,
+                    penggunaId: $pengguna->id,
+                );
+            }
+
+            throw $e;
+        }
+    }
+
+    /**
+     * @param  array{arah: string, jenis: string, jumlah: int, zona_stiker_id?: string|null, client_uuid: string, waktu: string}  $data
+     * @return array{status: string, model: Model|\stdClass}
+     */
+    private function simpan(KantongParkir $kp, array $data, Pengguna $pengguna, ?string &$fase): array
+    {
         return Kejadian::catat(
             'mutasi_parkir',
             $data['client_uuid'],
-            fn () => MutasiParkir::create([
-                'id' => $data['client_uuid'],
-                'kantong_parkir_id' => $kp->id,
-                'arah' => $data['arah'],
-                'jenis' => $data['jenis'],
-                'jumlah' => $data['jumlah'],
-                'zona_stiker_id' => $data['zona_stiker_id'] ?? null,
-                'fase' => $fase,
-                'client_uuid' => $data['client_uuid'],
-                'waktu' => Carbon::parse($data['waktu']),
-                'pengguna_id' => $pengguna->id,
-            ]),
+            // Closure biasa, bukan arrow function: $fase baru terisi oleh $periksa,
+            // dan arrow function menangkap nilainya pada saat didefinisikan (masih null).
+            function () use ($kp, $data, $pengguna, &$fase) {
+                return MutasiParkir::create([
+                    'id' => $data['client_uuid'],
+                    'kantong_parkir_id' => $kp->id,
+                    'arah' => $data['arah'],
+                    'jenis' => $data['jenis'],
+                    'jumlah' => $data['jumlah'],
+                    'zona_stiker_id' => $data['zona_stiker_id'] ?? null,
+                    'fase' => $fase,
+                    'client_uuid' => $data['client_uuid'],
+                    'waktu' => Carbon::parse($data['waktu']),
+                    'pengguna_id' => $pengguna->id,
+                ]);
+            },
             fn () => ($this->hitungTerisi)($kp),
+            function () use ($kp, $data, &$fase) {
+                // Baris KP dikunci lebih dulu: dua pengeluaran serentak dengan UUID berbeda
+                // sama-sama lolos bila terisi dibaca tanpa kunci, dan proyeksinya bisa
+                // ditimpa oleh total yang kehilangan kejadian lain.
+                $terkunci = KantongParkir::whereKey($kp->id)->lockForUpdate()->firstOrFail();
+                $kp->setRawAttributes($terkunci->getAttributes() + $kp->getAttributes(), true);
+
+                $fase = $this->faseAktif();
+                $this->tolakBilaMelebihiTerisi($terkunci, $data);
+            },
         );
     }
 
@@ -65,7 +104,7 @@ class CatatMutasiParkir
     }
 
     /** @param array{arah: string, jenis: string, jumlah: int} $data */
-    private function tolakBilaMelebihiTerisi(KantongParkir $kp, array $data, Pengguna $pengguna): void
+    private function tolakBilaMelebihiTerisi(KantongParkir $kp, array $data): void
     {
         if ($data['arah'] !== 'keluar') {
             return;
@@ -76,17 +115,9 @@ class CatatMutasiParkir
             return;
         }
 
-        LogAudit::catat(
-            aksi: 'mutasi_parkir_ditolak',
-            entitas: 'kantong_parkir',
-            entitasId: $kp->id,
-            perubahan: ['alasan' => 'kapasitas_terlampaui', 'jenis' => $data['jenis'], 'diminta' => $data['jumlah'], 'terisi' => $terisi],
-            penggunaId: $pengguna->id,
-        );
-
         throw GalatDomain::kapasitasTerlampaui(
             'Jumlah keluar melebihi kendaraan yang tercatat di kantong parkir ini.',
-            ['terisi_sekarang' => $terisi, 'jenis' => $data['jenis']],
+            ['terisi_sekarang' => $terisi, 'jenis' => $data['jenis'], 'diminta' => $data['jumlah']],
         );
     }
 }

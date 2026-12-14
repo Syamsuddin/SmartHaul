@@ -17,7 +17,7 @@
         .baris { margin-bottom: 1.5pt; }
         .label { color: #4b6358; }
         .qr { width: 62pt; text-align: center; }
-        .qr svg { width: 58pt; height: 58pt; }
+        .qr img { width: 58pt; height: 58pt; }
         .token { font-size: 4.5pt; color: #7b8c84; word-break: break-all; }
         .kaki { position: absolute; bottom: 7pt; left: 10pt; right: 10pt; font-size: 5.5pt; color: #7b8c84; border-top: 0.5pt solid #d6e0da; padding-top: 2pt; }
     </style>
@@ -42,7 +42,7 @@
                 </div>
             </td>
             <td class="qr">
-                {!! $qr_svg !!}
+                <img src="{{ $qr_uri }}" alt="QR relawan">
                 <div class="token">{{ $relawan->qr_token }}</div>
             </td>
         </tr>

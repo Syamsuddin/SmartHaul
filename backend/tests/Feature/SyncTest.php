@@ -264,4 +264,81 @@ class SyncTest extends TestCase
         $this->assertSame('diterima', $hasil['hasil'][1]['status']);
         $this->assertSame(1, Laporan::count());
     }
+
+    public function test_identitas_kejadian_diambil_dari_amplop_bukan_payload(): void
+    {
+        $kp = KantongParkir::where('aktif', true)->firstOrFail();
+        $amplopA = (string) Str::uuid();
+        $amplopB = (string) Str::uuid();
+        $palsu = (string) Str::uuid();
+
+        // Dua kejadian berbeda yang payload-nya membawa client_uuid sama: bila payload
+        // menang, keduanya menyatu jadi satu dan satu kejadian lapangan hilang.
+        $hasil = $this->push([
+            [
+                'client_uuid' => $amplopA,
+                'jenis' => 'mutasi_parkir',
+                'target_id' => $kp->id,
+                'payload' => ['arah' => 'masuk', 'jenis' => 'r2', 'jumlah' => 3, 'client_uuid' => $palsu],
+                'waktu' => now()->toIso8601String(),
+            ],
+            [
+                'client_uuid' => $amplopB,
+                'jenis' => 'mutasi_parkir',
+                'target_id' => $kp->id,
+                'payload' => ['arah' => 'masuk', 'jenis' => 'r2', 'jumlah' => 4, 'client_uuid' => $palsu],
+                'waktu' => now()->toIso8601String(),
+            ],
+        ], 'parkir1');
+
+        $this->assertSame('diterima', $hasil['hasil'][0]['status']);
+        $this->assertSame('diterima', $hasil['hasil'][1]['status'], 'kejadian kedua tidak boleh dianggap duplikat');
+        $this->assertSame($amplopA, $hasil['hasil'][0]['client_uuid']);
+        $this->assertSame($amplopB, $hasil['hasil'][1]['client_uuid']);
+
+        $this->assertSame(1, MutasiParkir::where('client_uuid', $amplopA)->count());
+        $this->assertSame(1, MutasiParkir::where('client_uuid', $amplopB)->count());
+        $this->assertSame(0, MutasiParkir::where('client_uuid', $palsu)->count(),
+            'client_uuid dari payload tidak boleh menjadi kunci idempotensi');
+    }
+
+    public function test_item_cacat_bentuk_tidak_menjatuhkan_batch(): void
+    {
+        $kp = KantongParkir::where('aktif', true)->firstOrFail();
+
+        // Dulu aturan per-item ada di FormRequest, sehingga satu item tanpa waktu
+        // membuat SELURUH batch 422: saudara yang sah tak diproses, penolakan tak tercatat.
+        $hasil = $this->push([
+            ['client_uuid' => (string) Str::uuid(), 'jenis' => 'mutasi_parkir', 'payload' => []],
+            $this->itemMutasi($kp),
+        ], 'parkir1');
+
+        $this->assertSame('ditolak', $hasil['hasil'][0]['status']);
+        $this->assertSame('validasi', $hasil['hasil'][0]['error']['code']);
+        $this->assertSame('diterima', $hasil['hasil'][1]['status']);
+        $this->assertSame(1, SyncPenolakan::count());
+    }
+
+    public function test_payload_laporan_ditolak_tidak_menyimpan_data_anak(): void
+    {
+        $hasil = $this->push([[
+            'client_uuid' => (string) Str::uuid(),
+            'jenis' => 'laporan',
+            'payload' => [
+                'jenis' => 'bukan_jenis',
+                'deskripsi' => 'Salah jenis.',
+                'pelapor_hp' => '081277778888',
+                'data_anak' => ['nama' => 'Anak', 'usia' => 5],
+            ],
+            'waktu' => now()->toIso8601String(),
+        ]], 'parkir1');
+
+        $this->assertSame('ditolak', $hasil['hasil'][0]['status']);
+
+        $tersimpan = json_encode(SyncPenolakan::firstOrFail()->payload);
+        $this->assertStringNotContainsString('081277778888', $tersimpan,
+            'payload yang ditolak tidak boleh menjadi tempat penyimpanan data pribadi di luar retensi');
+        $this->assertStringNotContainsString('"nama":"Anak"', $tersimpan);
+        $this->assertStringContainsString('DIREDAKSI', $tersimpan);
+    }
 }

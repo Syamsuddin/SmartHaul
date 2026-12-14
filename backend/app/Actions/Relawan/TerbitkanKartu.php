@@ -41,7 +41,12 @@ class TerbitkanKartu
         return view('kartu.relawan', [
             'relawan' => $relawan,
             'nik_tersamar' => Nik::samarkan($relawan->nik),
-            'qr_svg' => (string) QrCode::format('svg')->size(220)->margin(0)->generate($relawan->qr_token),
+            // dompdf tidak merender <svg> sebaris (README § Limitations, isu 320); jalan
+            // keluar yang disebutkan di sana adalah data URI. Tanpa ini kartu tetap
+            // terbit, hanya QR-nya tidak tergambar — cacat yang tak terlihat dari 200 OK.
+            'qr_uri' => 'data:image/svg+xml;base64,'.base64_encode(
+                (string) QrCode::format('svg')->size(220)->margin(0)->generate($relawan->qr_token)
+            ),
         ])->render();
     }
 }

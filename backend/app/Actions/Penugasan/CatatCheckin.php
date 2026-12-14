@@ -40,11 +40,23 @@ class CatatCheckin
         $penugasan = $this->penugasan($relawan, $data['penugasan_id'] ?? null);
 
         return DB::transaction(function () use ($penugasan, $data) {
-            $kembar = Penugasan::where('checkin_client_uuid', $data['client_uuid'])->lockForUpdate()->first();
+            // Baris PENUGASAN-nya yang dikunci, bukan hasil pencarian UUID yang memang
+            // belum ada: memindai ulang kartu dengan UUID baru akan menimpa jam check-in
+            // pertama beserta kunci idempotensinya, dan kiriman ulang yang pertama lalu
+            // tidak lagi dikenali sebagai duplikat.
+            $terkunci = Penugasan::whereKey($penugasan->id)->lockForUpdate()->firstOrFail();
+
+            $kembar = Penugasan::where('checkin_client_uuid', $data['client_uuid'])->first();
             if ($kembar !== null) {
                 return ['status' => Kejadian::DUPLIKAT, 'model' => $kembar];
             }
 
+            if ($terkunci->checkin_at !== null) {
+                // Check-in pertama menang. Pemindaian berikutnya tidak menggeser jamnya.
+                return ['status' => Kejadian::DUPLIKAT, 'model' => $terkunci];
+            }
+
+            $penugasan = $terkunci;
             $penugasan->forceFill([
                 'checkin_at' => Carbon::parse($data['waktu']),
                 'checkin_client_uuid' => $data['client_uuid'],
@@ -65,7 +77,10 @@ class CatatCheckin
     {
         $penugasan = $penugasanId === null
             ? Penugasan::where('relawan_id', $relawan->id)->where('status', 'aktif')->latest('created_at')->first()
-            : Penugasan::where('id', $penugasanId)->where('relawan_id', $relawan->id)->first();
+            // Syarat status aktif berlaku pada KEDUA cabang: tanpa itu, mengirim
+            // penugasan_id bisa men-check-in penugasan yang sudah selesai atau dibatalkan.
+            : Penugasan::where('id', $penugasanId)->where('relawan_id', $relawan->id)
+                ->where('status', 'aktif')->first();
 
         if ($penugasan === null) {
             throw GalatDomain::statusTidakSesuai(

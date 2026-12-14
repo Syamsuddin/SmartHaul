@@ -75,6 +75,18 @@ class Penugasan extends Model
                 ->where('posko.zona_koordinasi_id', $zona));
         }
 
+        // Koordinator organisasi melihat penugasan relawan organisasinya (docs/05).
+        if ($org = $pengguna->lingkupOrganisasiId()) {
+            return $q->whereExists(fn ($sub) => $sub->selectRaw('1')
+                ->from('relawan')
+                ->whereColumn('relawan.id', 'penugasan.relawan_id')
+                ->where('relawan.organisasi_id', $org));
+        }
+
+        if ($pengguna->peran === 'koordinator') {
+            return $q->whereRaw('false');
+        }
+
         return $q;
     }
 }
