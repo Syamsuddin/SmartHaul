@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AiController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DapurController;
 use App\Http\Controllers\Api\V1\KantongParkirController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\Api\V1\PublikController;
 use App\Http\Controllers\Api\V1\RelawanController;
 use App\Http\Controllers\Api\V1\RuteController;
 use App\Http\Controllers\Api\V1\SyncController;
+use App\Http\Controllers\Api\V1\WaController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -26,6 +28,8 @@ use Illuminate\Support\Facades\Route;
  * Slice B5a: barang, mutasi-logistik, dapur (+produksi), posko-kesehatan (+kunjungan),
  *   penginapan, fasilitas-kebersihan.
  * Slice B5b: dasbor, laporan/rekap (json & xlsx), pengumuman (+terbitkan).
+ * Slice B7: webhook/wa (GET verifikasi + POST bertanda tangan), pesan-wa
+ *   (+jadikan-laporan), ai/ringkasan, prediksi, publik/chat.
  */
 Route::prefix('v1')->group(function () {
     Route::post('auth/login', [AuthController::class, 'login'])
@@ -33,6 +37,18 @@ Route::prefix('v1')->group(function () {
 
     // Tanpa token; dilayani dari cache (docs/08).
     Route::get('publik/snapshot', [PublikController::class, 'snapshot'])->name('publik.snapshot');
+
+    // Tanpa token, dibatasi laju per IP: tiap pertanyaan berbiaya AI (docs/06).
+    Route::post('publik/chat', [PublikController::class, 'chat'])
+        ->middleware('throttle:chat-publik')->name('publik.chat');
+
+    /*
+     * Webhook Meta tidak membawa token Sanctum — keasliannya dibuktikan tanda
+     * tangan HMAC pada badan permintaan, bukan oleh pemanggilnya (docs/21).
+     */
+    Route::get('webhook/wa', [WaController::class, 'verifikasi'])->name('webhook.wa.verifikasi');
+    Route::post('webhook/wa', [WaController::class, 'webhook'])
+        ->middleware(['wa.tandatangan', 'throttle:600,1'])->name('webhook.wa');
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
@@ -113,6 +129,15 @@ Route::prefix('v1')->group(function () {
         Route::post('pengumuman', [KomandoController::class, 'pengumumanStore'])->name('pengumuman.store');
         Route::patch('pengumuman/{pengumuman}', [KomandoController::class, 'pengumumanUpdate'])->name('pengumuman.update');
         Route::post('pengumuman/{pengumuman}/terbitkan', [KomandoController::class, 'terbitkan'])->name('pengumuman.terbitkan');
+
+        Route::get('pesan-wa', [WaController::class, 'index'])->name('pesan-wa.index');
+        Route::post('pesan-wa/{pesan_wa}/jadikan-laporan', [WaController::class, 'jadikanLaporan'])
+            ->name('pesan-wa.jadikan-laporan');
+
+        Route::get('ai/ringkasan', [AiController::class, 'ringkasanIndex'])->name('ai.ringkasan.index');
+        Route::post('ai/ringkasan', [AiController::class, 'ringkasanStore'])->name('ai.ringkasan.store');
+        Route::get('prediksi', [AiController::class, 'prediksiIndex'])->name('prediksi.index');
+        Route::post('prediksi', [AiController::class, 'prediksiStore'])->name('prediksi.store');
 
         Route::get('peta', PetaController::class)->name('peta');
     });

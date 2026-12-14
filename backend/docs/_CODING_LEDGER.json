@@ -13,9 +13,9 @@
     {
       "mulai": "2026-12-14T06:38:44+00:00",
       "selesai": null,
-      "step": 38,
-      "detik": 8232,
-      "tok_est": 346485
+      "step": 43,
+      "detik": 9156,
+      "tok_est": 408581
     }
   ],
   "step_berjalan": null,
@@ -1375,13 +1375,206 @@
         "Uji beban k6 tetap belum pernah dijalankan: k6 tak terpasang dan tak dapat diunduh. Kini skenarionya menuntut 2.000 VU, yang juga butuh mesin pembangkit beban yang sanggup"
       ],
       "selesai": "2026-12-22T11:31:40+00:00"
+    },
+    {
+      "fitur": "B7 AI (F-12 F-13 F-14 F-15)",
+      "rute": "Fitur baru (vertical slice)",
+      "mulai": "2026-12-14T11:51:45+00:00",
+      "rencana": [
+        "config/ai.php",
+        "config/wa.php",
+        "app/Models/PesanWa.php",
+        "app/Models/RingkasanAi.php",
+        "app/Models/Prediksi.php",
+        "app/Models/DataHistoris.php",
+        "app/Models/PemakaianAi.php",
+        "app/Services/Claude/TanyaClaude.php",
+        "app/Services/Claude/JawabanClaude.php",
+        "app/Services/Claude/KlienClaude.php",
+        "app/Services/Claude/ClaudePalsu.php",
+        "app/Services/WhatsApp/KirimWa.php",
+        "app/Services/WhatsApp/KirimWaMeta.php",
+        "app/Services/WhatsApp/KirimWaPalsu.php",
+        "app/Support/BatasBiayaAi.php",
+        "app/Exceptions/GalatDomain.php",
+        "app/Actions/Wa/TerimaPesanWa.php",
+        "app/Actions/Wa/SusunDraf.php",
+        "app/Actions/Wa/JadikanLaporanDariWa.php",
+        "app/Actions/Ai/MintaRingkasan.php",
+        "app/Actions/Ai/SusunRingkasan.php",
+        "app/Actions/Ai/HitungPrediksi.php",
+        "app/Actions/Publik/JawabChat.php",
+        "app/Jobs/SusunDrafAi.php",
+        "app/Jobs/SusunRingkasanAi.php",
+        "app/Jobs/HitungPrediksiHaul.php",
+        "app/Http/Controllers/Api/V1/WaController.php",
+        "app/Http/Controllers/Api/V1/AiController.php",
+        "app/Http/Controllers/Api/V1/PublikController.php",
+        "app/Http/Requests/Wa/JadikanLaporanRequest.php",
+        "app/Http/Requests/Ai/MintaRingkasanRequest.php",
+        "app/Http/Requests/Publik/ChatRequest.php",
+        "app/Http/Resources/PesanWaResource.php",
+        "app/Http/Resources/RingkasanAiResource.php",
+        "app/Http/Resources/PrediksiResource.php",
+        "app/Policies/PesanWaPolicy.php",
+        "app/Policies/RingkasanAiPolicy.php",
+        "app/Policies/PrediksiPolicy.php",
+        "app/Providers/AppServiceProvider.php",
+        "routes/api.php",
+        "tests/Feature/WaTest.php",
+        "tests/Feature/AiTest.php",
+        "tests/Feature/ChatTest.php",
+        "tests/Unit/Proyeksi/PrediksiStatistikTest.php",
+        "tests/Feature/KontrakTest.php",
+        "docs/03_ROADMAP.md",
+        "docs/23_ACCEPTANCE_CRITERIA.md"
+      ],
+      "total_step": 0,
+      "step": [
+        {
+          "no": 1,
+          "nama": "Model/akses data",
+          "mulai": "2026-12-14T11:51:50+00:00",
+          "selesai": "2026-12-14T11:52:22+00:00",
+          "detik": 33,
+          "tok_est": 5746,
+          "muat": [
+            "app/Models/PesanWa.php",
+            "app/Models/RingkasanAi.php",
+            "app/Models/Prediksi.php",
+            "app/Models/DataHistoris.php",
+            "app/Models/PemakaianAi.php",
+            "app/Models/Pengumuman.php",
+            "app/Models/Laporan.php",
+            "docs/07_DATA_MODEL.md"
+          ]
+        },
+        {
+          "no": 2,
+          "nama": "Service/logika domain",
+          "mulai": "2026-12-14T11:52:35+00:00",
+          "selesai": "2026-12-14T11:58:14+00:00",
+          "detik": 339,
+          "tok_est": 24158,
+          "muat": [
+            "config/ai.php",
+            "config/wa.php",
+            "app/Services/Claude/TanyaClaude.php",
+            "app/Services/Claude/JawabanClaude.php",
+            "app/Services/Claude/KlienClaude.php",
+            "app/Services/Claude/ClaudePalsu.php",
+            "app/Services/Claude/AiTidakTersedia.php",
+            "app/Services/WhatsApp/KirimWa.php",
+            "app/Services/WhatsApp/KirimWaMeta.php",
+            "app/Services/WhatsApp/KirimWaPalsu.php",
+            "app/Support/BatasBiayaAi.php",
+            "app/Support/Samarkan.php",
+            "app/Http/Middleware/VerifikasiTandaTanganWa.php",
+            "bootstrap/app.php",
+            "app/Exceptions/GalatDomain.php",
+            "app/Actions/Wa/TerimaPesanWa.php",
+            "app/Actions/Wa/SusunDraf.php",
+            "app/Actions/Wa/JadikanLaporanDariWa.php",
+            "app/Actions/Ai/HitungPrediksi.php",
+            "app/Actions/Ai/MintaRingkasan.php",
+            "app/Actions/Ai/SusunRingkasan.php",
+            "app/Actions/Publik/JawabChat.php",
+            "app/Jobs/SusunDrafAi.php",
+            "app/Jobs/SusunRingkasanAi.php",
+            "app/Jobs/HitungPrediksiHaul.php",
+            "app/Actions/Publik/BangunSnapshot.php",
+            "app/Actions/Komando/SusunDasbor.php",
+            "docs/06_BUSINESS_PROCESS.md",
+            "docs/21_SECURITY_RULES.md"
+          ]
+        },
+        {
+          "no": 3,
+          "nama": "Endpoint/controller/rute",
+          "mulai": "2026-12-14T11:58:18+00:00",
+          "selesai": "2026-12-14T12:00:01+00:00",
+          "detik": 103,
+          "tok_est": 7660,
+          "muat": [
+            "app/Policies/PesanWaPolicy.php",
+            "app/Policies/RingkasanAiPolicy.php",
+            "app/Policies/PrediksiPolicy.php",
+            "app/Http/Resources/PesanWaResource.php",
+            "app/Http/Resources/RingkasanAiResource.php",
+            "app/Http/Resources/PrediksiResource.php",
+            "app/Http/Requests/Wa/JadikanLaporanRequest.php",
+            "app/Http/Requests/Ai/MintaRingkasanRequest.php",
+            "app/Http/Requests/Publik/ChatRequest.php",
+            "app/Http/Controllers/Api/V1/WaController.php",
+            "app/Http/Controllers/Api/V1/AiController.php",
+            "app/Http/Controllers/Api/V1/PublikController.php",
+            "app/Providers/AppServiceProvider.php",
+            "routes/api.php"
+          ]
+        },
+        {
+          "no": 4,
+          "nama": "Tes",
+          "mulai": "2026-12-14T12:00:01+00:00",
+          "selesai": "2026-12-14T12:06:37+00:00",
+          "detik": 397,
+          "tok_est": 19475,
+          "muat": [
+            "tests/Feature/WaTest.php",
+            "tests/Feature/AiTest.php",
+            "tests/Feature/ChatTest.php",
+            "tests/Unit/Proyeksi/PrediksiStatistikTest.php",
+            "tests/Feature/KontrakTest.php",
+            "tests/Feature/AntiBocorTest.php",
+            "phpunit.xml",
+            "config/ai.php",
+            ".env.example",
+            "docs/10_DEV_ENV.md",
+            "docs/13_TESTING.md"
+          ]
+        },
+        {
+          "no": 5,
+          "nama": "Gerbang fitur",
+          "mulai": "2026-12-14T12:06:37+00:00",
+          "selesai": "2026-12-14T12:07:29+00:00",
+          "detik": 52,
+          "tok_est": 5057,
+          "muat": [
+            "scripts/gerbang.sh",
+            "scripts/validate.sh",
+            "kontrak/scripts/validate-kontrak.sh"
+          ]
+        }
+      ],
+      "detik": 924,
+      "tok_est": 62096,
+      "deviasi": [
+        "config/wa.php + phpunit.xml (WA_APP_SECRET, WA_VERIFY_TOKEN, AI_BIAYA_HARIAN_USD) — rahasia uji agar webhook benar-benar diverifikasi di tes, bukan dilewati"
+      ],
+      "warn_dilewati": [
+        "S7: lihat ruas deviasi; sisanya selisih awalan path (backend/...) terhadap rencana slice"
+      ],
+      "asumsi": [
+        "Rentang prediksi untuk satu haul historis dilebarkan +-20%; docs tidak menyebut lebar rentang"
+      ],
+      "dokumen_diperbarui": [
+        "docs/_MANIFEST.json (open_questions: bentuk SyncPushResponse.hasil[].error)"
+      ],
+      "landmine_tersentuh": [
+        "config/*.php: baris .env yang ADA tetapi kosong menghasilkan string kosong, dan (float)'' adalah 0.0 — pola ini mematikan fitur tanpa pesan galat. Diperbaiki di config/ai.php; config lain belum diperiksa"
+      ],
+      "ditunda": [
+        "Bentuk SyncPushResponse.hasil[].error — menunggu keputusan pengguna (gerbang manusia docs/27)"
+      ],
+      "selesai": "2026-12-14T12:09:18+00:00"
     }
   ],
   "akumulasi": {
-    "detik": 8232,
-    "tok_est": 346485,
+    "detik": 9156,
+    "tok_est": 408581,
     "tok_terukur": 0,
-    "step": 38,
-    "fitur": 10
+    "step": 43,
+    "fitur": 11
   }
 }

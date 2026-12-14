@@ -114,6 +114,16 @@
       "chars": 30555,
       "cpt": 3.5,
       "est_tokens": 8730
+    },
+    {
+      "ts": "2026-12-14T12:09:19+00:00",
+      "type": "task",
+      "task": "B7 AI (F-12 F-13 F-14 F-15)",
+      "route": "Fitur baru (vertical slice)",
+      "files": 8,
+      "chars": 28661,
+      "cpt": 3.5,
+      "est_tokens": 8189
     }
   ],
   "measured_sessions": {}
