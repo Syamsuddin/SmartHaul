@@ -316,7 +316,7 @@
         "laravel-fcm": "kreait/laravel-firebase ^5",
         "anthropic-sdk": "anthropic-ai/sdk-php (atau HTTP langsung)",
         "dompdf": "barryvdh/laravel-dompdf ^3",
-        "larastan": "^3 (belum terpasang di kontainer ini: codeload.github.com menolak 403)"
+        "larastan": "^3"
       },
       "forbidden": [
         "Memaparkan kolom akun/pribadi di endpoint publik atau popup peta (cacat sistem lama).",
@@ -567,15 +567,15 @@
     "Tombol R2 menambah 5 kendaraan sekaligus (konfigurasi FE), BE menerima jumlah 1–50.",
     "Zona stiker 2026: biru (Hulu Sungai, Tapin), merah (Banjarmasin, Banjarbaru, Batola), kuning (Tanah Laut, Tanah Bumbu, Kotabaru); disalin per haul dari edaran resmi.",
     "Portal parkir & poskes lama membaca snapshot SmartHaul selama transisi (butuh kesepakatan Tim Induk).",
-    "Laravel 13 (bukan ^11) sejak 2026-12-14: Laravel 11 EOL dengan 35 advisori terbuka dan tidak kompatibel dengan Spectator ^2. laravel/tinker dilepas (belum mendukung 13)."
+    "Laravel 13 (bukan ^11) sejak 2026-12-14: Laravel 11 EOL dengan 35 advisori terbuka dan tidak kompatibel dengan Spectator ^2. laravel/tinker dilepas (belum mendukung 13).",
+    "PHPStan level 6 + larastan dijalankan di GitHub Actions (CI), bukan di kontainer pengembangan yang memblokir codeload.github.com. Hijau sejak 2026-12-14."
   ],
   "open_questions": [
     "[ISI:] Nama tiga pelaksanaan lama (id 2, 3, 4) untuk dipetakan ke haul.ke.",
     "[ISI:] Format resmi kartu identitas relawan (ukuran, logo, kolom) dan isi rekap yang dipakai Tim Induk sekarang.",
     "[TERBUKA] Apakah poskes.timinduksekumpul.com sudah mencatat kunjungan; bila ya, modul kesehatan cukup posko/nakes/ambulans.",
     "[TERBUKA] Anggaran WhatsApp Business per percakapan dan nomor resmi.",
-    "[TERBUKA] Uji beban: target pengunjung puncak snapshot publik per menit.",
-    "[TERBUKA] PHPStan/larastan belum pernah dijalankan: unduhan GitHub diblokir jaringan sesi. Jalankan `vendor/bin/phpstan analyse` di lingkungan ber-akses GitHub sebelum rilis (docs/24)."
+    "[TERBUKA] Uji beban: target pengunjung puncak snapshot publik per menit."
   ],
   "archive_pattern": "23-*.md"
 }
