@@ -13,9 +13,9 @@
     {
       "mulai": "2026-12-14T06:38:44+00:00",
       "selesai": null,
-      "step": 38,
-      "detik": 8933,
-      "tok_est": 396964
+      "step": 41,
+      "detik": 9081,
+      "tok_est": 410380
     }
   ],
   "step_berjalan": null,
@@ -1472,13 +1472,91 @@
         "Bentuk SyncPushResponse.hasil[].error — menunggu keputusan pengguna (gerbang manusia docs/27)"
       ],
       "selesai": "2026-12-14T12:09:18+00:00"
+    },
+    {
+      "fitur": "Remediasi review B1 (T1 T2 T3)",
+      "rute": "Fitur baru (vertical slice)",
+      "mulai": "2026-12-14T14:02:13+00:00",
+      "rencana": [
+        "app/Models/Penugasan.php",
+        "database/seeders/DemoSeeder.php",
+        "app/Providers/AppServiceProvider.php",
+        "tests/Feature/AntiBocorTest.php",
+        "tests/Feature/SeederTest.php",
+        "tests/Feature/AuthTest.php",
+        "docs/03_ROADMAP.md"
+      ],
+      "total_step": 0,
+      "step": [
+        {
+          "no": 1,
+          "nama": "T2 pagar DemoSeeder",
+          "mulai": "2026-12-14T14:02:13+00:00",
+          "selesai": "2026-12-14T14:03:26+00:00",
+          "detik": 74,
+          "tok_est": 3979,
+          "muat": [
+            "database/seeders/DemoSeeder.php",
+            "tests/Feature/SeederTest.php",
+            "docs/21_SECURITY_RULES.md"
+          ]
+        },
+        {
+          "no": 2,
+          "nama": "T1 lingkup penugasan",
+          "mulai": "2026-12-14T14:03:26+00:00",
+          "selesai": "2026-12-14T14:04:16+00:00",
+          "detik": 51,
+          "tok_est": 5805,
+          "muat": [
+            "app/Models/Penugasan.php",
+            "tests/Feature/AntiBocorTest.php",
+            "app/Actions/Sync/AmbilPerubahan.php",
+            "docs/05_USER_ROLE.md"
+          ]
+        },
+        {
+          "no": 3,
+          "nama": "T3 token akun nonaktif",
+          "mulai": "2026-12-14T14:04:16+00:00",
+          "selesai": "2026-12-14T14:04:38+00:00",
+          "detik": 23,
+          "tok_est": 3632,
+          "muat": [
+            "app/Providers/AppServiceProvider.php",
+            "tests/Feature/AuthTest.php",
+            "docs/21_SECURITY_RULES.md"
+          ]
+        }
+      ],
+      "detik": 148,
+      "tok_est": 13416,
+      "deviasi": [
+        "Tidak ada berkas di luar rencana; S7 hanya selisih awalan path (backend/...)"
+      ],
+      "warn_dilewati": [
+        "S6: diperiksa manual — tidak ada Policy, validasi, atau throttle yang dilonggarkan; ketiganya justru memperketat"
+      ],
+      "asumsi": [
+        "T3: kait Sanctum MENOLAK token akun nonaktif, bukan menghapusnya; docs/21 menyebut 'dicabut' tanpa menentukan caranya, dan menghapus akan memaksa login ulang setelah akun diaktifkan kembali"
+      ],
+      "dokumen_diperbarui": [
+        "docs/03_ROADMAP.md (catatan remediasi review B1)"
+      ],
+      "landmine_tersentuh": [
+        "AntiBocorTest memindai NAMA KUNCI, bukan baris: kebocoran lingkup yang kuncinya tidak terlarang (penugasan + relawan_nama) lolos tanpa terlihat. Tes lingkup baru harus menghitung baris"
+      ],
+      "ditunda": [
+        "T5 verifikasi captcha + throttle lebih ketat bagi klien tanpa captcha — menunggu keputusan penyedia captcha"
+      ],
+      "selesai": "2026-12-14T14:05:48+00:00"
     }
   ],
   "akumulasi": {
-    "detik": 8933,
-    "tok_est": 396964,
+    "detik": 9081,
+    "tok_est": 410380,
     "tok_terukur": 0,
-    "step": 38,
-    "fitur": 10
+    "step": 41,
+    "fitur": 11
   }
 }

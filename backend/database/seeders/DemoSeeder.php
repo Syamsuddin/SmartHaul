@@ -10,10 +10,18 @@ use App\Models\Posko;
 use App\Models\ZonaKoordinasi;
 use App\Models\ZonaStiker;
 use Illuminate\Database\Seeder;
+use RuntimeException;
 
 /**
  * Data demo untuk pengembangan dan tes: akun tiap peran, zona stiker, dan KP contoh
- * (docs/11 § Seed demo). Kata sandi hanya untuk lingkungan lokal.
+ * (docs/11 § Seed demo).
+ *
+ * BERPAGAR LINGKUNGAN. Seeder ini membuat akun `admin` berkata sandi yang tertulis
+ * di repositori publik, lalu memaksa `fase_aktif` haul menjadi `kedatangan`.
+ * Dijalankan di produksi — satu `db:seed --force` yang salah sasaran sudah cukup —
+ * ia menyerahkan akun admin kepada siapa pun yang pernah membaca repositori ini,
+ * dan mengubah fase haul yang sedang berjalan. Karena itu ia MENOLAK berjalan di
+ * luar `local` dan `testing`, bukan sekadar memperingatkan (docs/21, docs/22).
  */
 class DemoSeeder extends Seeder
 {
@@ -21,6 +29,8 @@ class DemoSeeder extends Seeder
 
     public function run(): void
     {
+        $this->pastikanLingkunganAman();
+
         $haul = Haul::aktif() ?? Haul::create([
             'ke' => TimIndukSeeder::nomorHaul(),
             'nama' => 'Haul ke-23 Abah Guru Sekumpul',
@@ -72,6 +82,24 @@ class DemoSeeder extends Seeder
                     'kap_bus' => $bus, 'kap_r4' => $r4, 'kap_r2' => $r2,
                     'jarak_km' => $jarak, 'shuttle' => $shuttle,
                 ]
+            );
+        }
+    }
+
+    /**
+     * Pagar dijalankan dari dalam seeder, bukan dari pemanggilnya: DatabaseSeeder
+     * bukan satu-satunya jalan ke sini — `db:seed --class=DemoSeeder` memanggilnya
+     * langsung, dan pagar yang hanya ada di pemanggil akan terlewat begitu saja.
+     */
+    private function pastikanLingkunganAman(): void
+    {
+        $lingkungan = (string) app()->environment();
+
+        if (! in_array($lingkungan, ['local', 'testing'], true)) {
+            throw new RuntimeException(
+                'DemoSeeder menolak berjalan di lingkungan "'.$lingkungan.'". '
+                .'Seeder ini membuat akun demo berkata sandi publik dan mengubah fase haul; '
+                .'ia hanya untuk local dan testing (docs/21).',
             );
         }
     }
