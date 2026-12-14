@@ -170,8 +170,11 @@ class HitungPrediksi
 
         $hasil = [];
         foreach ($isi as $objek => $teks) {
-            if (is_string($objek) && is_string($teks) && isset($hitung[$objek])) {
-                $hasil[$objek] = trim($teks);
+            // Kunci dicor ke string: PHP mengubah kunci JSON yang berupa angka menjadi
+            // int, dan objek di sini selalu berbentuk "metrik:label".
+            $kunci = (string) $objek;
+            if (is_string($teks) && isset($hitung[$kunci])) {
+                $hasil[$kunci] = trim($teks);
             }
         }
 
