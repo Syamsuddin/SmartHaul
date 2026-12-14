@@ -223,4 +223,51 @@ class ParkirTest extends TestCase
             'titik' => ['type' => 'Point'],
         ], $this->masuk('admin'))->assertStatus(422);
     }
+
+    public function test_penolakan_fase_tidak_aktif_ikut_tercatat_di_log_audit(): void
+    {
+        $kp = $this->kp();
+        Haul::aktif()->forceFill(['fase_aktif' => null])->save();
+
+        $this->mutasi($kp, ['jumlah' => 5])
+            ->assertStatus(409)
+            ->assertJsonPath('error.code', 'fase_tidak_aktif');
+
+        // docs/06 dan docs/14 mewajibkan penyimpangan ini punya jejak audit,
+        // bukan hanya kapasitas yang terlampaui.
+        $this->assertSame(1, LogAudit::where('aksi', 'mutasi_parkir_ditolak')->count());
+    }
+
+    public function test_payload_kosong_pada_batch_tidak_menjatuhkan_item_lain(): void
+    {
+        $kp = $this->kp();
+
+        $hasil = $this->postJson('/api/v1/sync/push', [
+            'perangkat_id' => 'hp-kosong',
+            'item' => [
+                [
+                    'client_uuid' => (string) Str::uuid(),
+                    'jenis' => 'jenis_belum_dilayani',
+                    'payload' => new \stdClass,
+                    'waktu' => now()->toIso8601String(),
+                ],
+                [
+                    'client_uuid' => (string) Str::uuid(),
+                    'jenis' => 'mutasi_parkir',
+                    'target_id' => $kp->id,
+                    'payload' => ['arah' => 'masuk', 'jenis' => 'r2', 'jumlah' => 4],
+                    'waktu' => now()->toIso8601String(),
+                ],
+            ],
+        ], $this->masuk('parkir1'))->assertOk()->json();
+
+        // Kontrak mengizinkan payload objek kosong, dan Laravel mendekodekannya jadi
+        // array kosong. Dengan aturan 'required', item ini ditolak karena payload-nya
+        // dianggap tidak ada; yang benar, ia ditolak karena JENISNYA belum dilayani.
+        // Yang diuji di sini adalah alasan penolakannya, bukan sekadar bahwa ia ditolak.
+        $this->assertSame('ditolak', $hasil['hasil'][0]['status']);
+        $this->assertSame('status_tidak_sesuai', $hasil['hasil'][0]['error']['code'],
+            'payload objek kosong itu sah; penolakannya harus karena jenis, bukan karena payload');
+        $this->assertSame('diterima', $hasil['hasil'][1]['status']);
+    }
 }

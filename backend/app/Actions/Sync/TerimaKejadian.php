@@ -26,6 +26,7 @@ use App\Models\SyncPenolakan;
 use App\Support\Kejadian;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -79,14 +80,7 @@ class TerimaKejadian
             } catch (Throwable $e) {
                 $ditolak++;
                 $galat = $this->galat($e);
-                SyncPenolakan::create([
-                    'perangkat_id' => $perangkatId,
-                    'client_uuid' => is_string($mentah['client_uuid'] ?? null) ? $mentah['client_uuid'] : (string) Str::uuid(),
-                    'jenis' => is_string($mentah['jenis'] ?? null) ? $mentah['jenis'] : 'tidak_dikenal',
-                    'kode_error' => $galat['code'],
-                    'payload' => $this->redaksi(is_array($mentah['payload'] ?? null) ? $mentah['payload'] : []),
-                    'waktu' => now(),
-                ]);
+                $this->catatPenolakan($perangkatId, $mentah, $galat);
                 $hasil[] = [
                     'client_uuid' => is_string($mentah['client_uuid'] ?? null) ? $mentah['client_uuid'] : null,
                     'status' => 'ditolak',
@@ -99,6 +93,35 @@ class TerimaKejadian
         $this->catatPerangkat($pengguna, $perangkatId, $ditolak);
 
         return $hasil;
+    }
+
+    /**
+     * Simpan jejak penolakan. Kegagalannya TIDAK boleh menjatuhkan batch: payload
+     * yang memuat byte NUL ditolak PostgreSQL pada kolom jsonb, dan dulu lemparan itu
+     * keluar dari gelung sehingga item-item berikutnya tak pernah diproses dan batch
+     * yang sama macet selamanya di setiap percobaan ulang klien.
+     *
+     * @param  array<string, mixed>  $mentah
+     * @param  array<string, mixed>  $galat
+     */
+    private function catatPenolakan(string $perangkatId, array $mentah, array $galat): void
+    {
+        try {
+            SyncPenolakan::create([
+                'perangkat_id' => $perangkatId,
+                'client_uuid' => is_string($mentah['client_uuid'] ?? null) ? $mentah['client_uuid'] : (string) Str::uuid(),
+                'jenis' => is_string($mentah['jenis'] ?? null) ? $mentah['jenis'] : 'tidak_dikenal',
+                'kode_error' => $galat['code'],
+                'payload' => $this->redaksi(is_array($mentah['payload'] ?? null) ? $mentah['payload'] : []),
+                'waktu' => now(),
+            ]);
+        } catch (Throwable $e) {
+            Log::warning('jejak penolakan sync gagal disimpan', [
+                'perangkat_id' => $perangkatId,
+                'kode_error' => $galat['code'],
+                'galat' => $e::class,
+            ]);
+        }
     }
 
     /**
@@ -115,7 +138,9 @@ class TerimaKejadian
             'client_uuid' => ['required', 'uuid'],
             'jenis' => ['required', 'string', 'max:40'],
             'target_id' => ['nullable', 'uuid'],
-            'payload' => ['required', 'array'],
+            // present, bukan required: kontrak mengizinkan payload objek kosong, dan
+            // Laravel mendekodekan {} menjadi array kosong yang gagal pada required.
+            'payload' => ['present', 'array'],
             'waktu' => ['required', 'date'],
         ])->validate();
 
@@ -214,6 +239,13 @@ class TerimaKejadian
      */
     private function kondisiJalur(Pengguna $pengguna, array $satu): array
     {
+        // Jalur offline melewati controller, jadi policy-nya ditegakkan di sini juga.
+        // Tanpa ini, petugas bermodul parkir saja dapat menutup jalan lewat /sync/push,
+        // padahal endpoint langsungnya menolaknya.
+        if (! $pengguna->can('laporKondisi', Jalur::class)) {
+            throw GalatDomain::diLuarLingkup('hak melaporkan kondisi jalur');
+        }
+
         $jalur = Jalur::where('aktif', true)->find($satu['target_id'] ?? null);
         if ($jalur === null) {
             throw new NotFoundHttpException('Jalur tidak ditemukan.');
@@ -308,7 +340,25 @@ class TerimaKejadian
             }
         }
 
-        return $payload;
+        // Byte NUL sah di JSON tetapi ditolak PostgreSQL pada jsonb maupun text.
+        return $this->buangNul($payload);
+    }
+
+    /**
+     * @param  array<string, mixed>  $nilai
+     * @return array<string, mixed>
+     */
+    private function buangNul(array $nilai): array
+    {
+        foreach ($nilai as $kunci => $satu) {
+            if (is_string($satu)) {
+                $nilai[$kunci] = str_replace("\0", '', $satu);
+            } elseif (is_array($satu)) {
+                $nilai[$kunci] = $this->buangNul($satu);
+            }
+        }
+
+        return $nilai;
     }
 
     /** @return array<string, mixed> */

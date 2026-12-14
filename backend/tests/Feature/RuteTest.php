@@ -191,7 +191,9 @@ class RuteTest extends TestCase
         $this->jaring();
         $jalur = $this->j['J-1'];
 
-        foreach ([['ditutup', now()->subHours(2)], ['lancar', now()->subMinutes(5)]] as [$status, $waktu]) {
+        // Yang BARU dikirim lebih dulu, lalu laporan offline yang lebih lama menyusul.
+        // Urutan sebaliknya juga lulus bila implementasinya keliru memilih baris terakhir.
+        foreach ([['lancar', now()->subMinutes(5)], ['ditutup', now()->subHours(2)]] as [$status, $waktu]) {
             $this->postJson("/api/v1/jalur/{$jalur->id}/kondisi", [
                 'status' => $status,
                 'client_uuid' => (string) Str::uuid(),
@@ -261,5 +263,157 @@ class RuteTest extends TestCase
 
         $this->assertSame('diterima', $hasil['hasil'][0]['status']);
         $this->assertSame('padat', DB::table('kondisi_jalur')->value('status'));
+    }
+
+    public function test_respons_kondisi_adalah_kejadian_yang_dicatat_bukan_yang_terbaru(): void
+    {
+        $this->jaring();
+        $jalur = $this->j['J-1'];
+        $kepala = $this->masuk('relawan1');
+
+        $this->postJson("/api/v1/jalur/{$jalur->id}/kondisi", [
+            'status' => 'lancar',
+            'client_uuid' => (string) Str::uuid(),
+            'waktu' => now()->toIso8601String(),
+        ], $kepala)->assertCreated();
+
+        // Laporan offline yang datang terlambat: jawabannya harus kejadian ITU,
+        // bukan kondisi terbaru milik laporan orang lain.
+        $respons = $this->postJson("/api/v1/jalur/{$jalur->id}/kondisi", [
+            'status' => 'ditutup',
+            'client_uuid' => (string) Str::uuid(),
+            'waktu' => now()->subHours(3)->toIso8601String(),
+        ], $kepala)->assertCreated();
+
+        $this->assertSame('ditutup', $respons->json('status'));
+        $this->assertSame('lancar', $jalur->fresh()->kondisiTerakhir->status,
+            'kondisi terbaru tetap milik laporan yang waktunya paling baru');
+    }
+
+    public function test_ruas_nonaktif_ditolak_422_validasi(): void
+    {
+        $this->jaring();
+        $this->j['J-2']->forceFill(['aktif' => false])->save();
+        $rute = $this->rute();
+
+        $this->susun($rute, [
+            ['jalur_id' => $this->j['J-1']->id, 'arah' => 'searah'],
+            ['jalur_id' => $this->j['J-2']->id, 'arah' => 'searah'],
+        ])->assertStatus(422)->assertJsonPath('error.code', 'validasi');
+
+        $this->assertSame(0, DB::table('rute_jalur')->where('rute_id', $rute->id)->count());
+    }
+
+    public function test_ruas_yang_sama_dua_kali_ditolak(): void
+    {
+        $this->jaring();
+        $rute = $this->rute();
+
+        $this->susun($rute, [
+            ['jalur_id' => $this->j['J-1']->id, 'arah' => 'searah'],
+            ['jalur_id' => $this->j['J-1']->id, 'arah' => 'berlawanan'],
+        ])->assertStatus(422);
+    }
+
+    public function test_jalur_berbentuk_objek_berkunci_ditolak(): void
+    {
+        $this->jaring();
+        $rute = $this->rute();
+
+        $this->putJson("/api/v1/rute/{$rute->id}/jalur", ['jalur' => [
+            'pertama' => ['jalur_id' => $this->j['J-1']->id, 'arah' => 'searah'],
+        ]], $this->masuk('admin'))->assertStatus(422);
+    }
+
+    public function test_rute_dengan_masa_berlaku_beririsan_ditolak_409(): void
+    {
+        $this->jaring();
+        $pertama = $this->rute();
+
+        $this->postJson('/api/v1/rute', [
+            'haul_id' => $pertama->haul_id,
+            'kode' => 'R-KEMBAR',
+            'nama' => 'Rute Kembar',
+            'fase' => $pertama->fase,
+            'zona_stiker_id' => $pertama->zona_stiker_id,
+        ], $this->masuk('admin'))
+            ->assertStatus(409)
+            ->assertJsonPath('error.code', 'status_tidak_sesuai');
+    }
+
+    public function test_kode_rute_kembar_dalam_satu_haul_ditolak_422(): void
+    {
+        $this->jaring();
+        $pertama = $this->rute();
+
+        $this->postJson('/api/v1/rute', [
+            'haul_id' => $pertama->haul_id,
+            'kode' => $pertama->kode,
+            'nama' => 'Rute Lain',
+            'fase' => 'kepulangan',
+            'zona_stiker_id' => $pertama->zona_stiker_id,
+        ], $this->masuk('admin'))->assertStatus(422);
+    }
+
+    public function test_kode_jalur_kembar_ditolak_422(): void
+    {
+        $this->jaring();
+
+        $this->postJson('/api/v1/jalur', [
+            'kode' => 'J-1',
+            'nama' => 'Jalur Kembar',
+            'p_awal_id' => $this->p['P3']->id,
+            'p_akhir_id' => $this->p['P4']->id,
+            'geom' => ['type' => 'LineString', 'coordinates' => [[114.88, -3.42], [114.89, -3.42]]],
+        ], $this->masuk('admin'))->assertStatus(422);
+    }
+
+    public function test_ujung_ruas_yang_dipakai_rute_tidak_bisa_dipindah(): void
+    {
+        $this->jaring();
+        $rute = $this->rute();
+        $this->susun($rute, [['jalur_id' => $this->j['J-1']->id, 'arah' => 'searah']])->assertOk();
+
+        $this->patchJson("/api/v1/jalur/{$this->j['J-1']->id}", [
+            'p_akhir_id' => $this->p['P4']->id,
+        ], $this->masuk('admin'))->assertStatus(422);
+
+        $this->assertSame($this->p['P2']->id, $this->j['J-1']->fresh()->p_akhir_id);
+    }
+
+    public function test_koordinat_berbentuk_objek_ditolak(): void
+    {
+        $this->jaring();
+
+        $this->postJson('/api/v1/jalur', [
+            'kode' => 'J-OBJ',
+            'nama' => 'Koordinat Objek',
+            'p_awal_id' => $this->p['P3']->id,
+            'p_akhir_id' => $this->p['P4']->id,
+            'geom' => ['type' => 'LineString', 'coordinates' => [
+                ['x' => 114.88, 'y' => -3.42], ['x' => 114.89, 'y' => -3.42],
+            ]],
+        ], $this->masuk('admin'))->assertStatus(422);
+    }
+
+    public function test_petugas_tanpa_hak_tidak_bisa_menutup_jalan_lewat_sync(): void
+    {
+        $this->jaring();
+
+        $hasil = $this->postJson('/api/v1/sync/push', [
+            'perangkat_id' => 'hp-parkir',
+            'item' => [[
+                'client_uuid' => (string) Str::uuid(),
+                'jenis' => 'kondisi_jalur',
+                'target_id' => $this->j['J-1']->id,
+                'payload' => ['status' => 'ditutup'],
+                'waktu' => now()->toIso8601String(),
+            ]],
+        ], $this->masuk('parkir1'))->assertOk()->json();
+
+        $this->assertSame('ditolak', $hasil['hasil'][0]['status'],
+            'jalur offline tidak boleh melewati policy yang ditegakkan endpoint langsung');
+        $this->assertSame('di_luar_lingkup', $hasil['hasil'][0]['error']['code']);
+        $this->assertSame(0, DB::table('kondisi_jalur')->count());
     }
 }

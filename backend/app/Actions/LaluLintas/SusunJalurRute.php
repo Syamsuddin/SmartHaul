@@ -23,12 +23,20 @@ class SusunJalurRute
     /** @param list<array{jalur_id: string, arah: string}> $langkah */
     public function __invoke(Rute $rute, array $langkah): Rute
     {
+        // Hanya ruas AKTIF yang boleh menyusun rute (docs/06): rute yang tersusun dari
+        // ruas nonaktif tetap ditayangkan snapshot seolah jalan itu masih dipakai.
         $jalur = Jalur::whereIn('id', array_column($langkah, 'jalur_id'))
+            ->where('aktif', true)
             ->get()->keyBy('id');
 
         $this->pastikanBersambung($langkah, $jalur);
 
         DB::transaction(function () use ($rute, $langkah) {
+            // Baris rute induk dikunci lebih dulu: dua penggantian serentak sama-sama
+            // menyelesaikan DELETE lalu berebut menyisipkan (rute_id, urutan) yang sama,
+            // dan yang kalah gagal dengan 500.
+            Rute::whereKey($rute->getKey())->lockForUpdate()->firstOrFail();
+
             DB::table('rute_jalur')->where('rute_id', $rute->id)->delete();
 
             $baris = [];
@@ -60,6 +68,8 @@ class SusunJalurRute
         foreach ($langkah as $i => $satu) {
             $ruas = $jalur->get($satu['jalur_id']);
             if ($ruas === null) {
+                // Tak ditemukan di antara ruas aktif: bisa karena memang tak ada, bisa
+                // karena nonaktif. Keduanya membuat rantai tak sah.
                 throw GalatDomain::ruteTidakBersambung(max(1, $i));
             }
 

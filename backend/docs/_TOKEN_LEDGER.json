@@ -74,6 +74,16 @@
       "chars": 31706,
       "cpt": 3.5,
       "est_tokens": 9059
+    },
+    {
+      "ts": "2026-12-14T11:30:30+00:00",
+      "type": "task",
+      "task": "Perbaikan review ronde 2",
+      "route": "Fitur baru (vertical slice)",
+      "files": 8,
+      "chars": 31706,
+      "cpt": 3.5,
+      "est_tokens": 9059
     }
   ],
   "measured_sessions": {}

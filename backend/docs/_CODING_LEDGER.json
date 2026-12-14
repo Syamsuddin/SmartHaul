@@ -13,9 +13,9 @@
     {
       "mulai": "2026-12-14T06:38:44+00:00",
       "selesai": null,
-      "step": 28,
-      "detik": 6932,
-      "tok_est": 261062
+      "step": 29,
+      "detik": 7304,
+      "tok_est": 297556
     }
   ],
   "step_berjalan": null,
@@ -1020,13 +1020,96 @@
         "Bentuk hasil[].error pada /sync/push: kontrak meminta bersarang ganda; menunggu keputusan pengguna"
       ],
       "selesai": "2026-12-14T11:18:10+00:00"
+    },
+    {
+      "fitur": "Perbaikan review ronde 2",
+      "rute": "Fitur baru (vertical slice)",
+      "mulai": "2026-12-14T11:24:19+00:00",
+      "rencana": [
+        "app/Support/Kejadian.php",
+        "app/Actions/Parkir/CatatMutasiParkir.php",
+        "app/Actions/Parkir/HitungTerisiKp.php",
+        "app/Actions/Sync/TerimaKejadian.php",
+        "app/Actions/LaluLintas/SusunJalurRute.php",
+        "app/Console/Commands/ProyeksiHitungUlang.php",
+        "app/Http/Controllers/Api/V1/LaluLintasController.php",
+        "app/Http/Controllers/Api/V1/RuteController.php",
+        "app/Http/Requests/LaluLintas/SimpanJalurRequest.php",
+        "app/Http/Requests/LaluLintas/SimpanRuteRequest.php",
+        "app/Http/Requests/LaluLintas/SusunJalurRuteRequest.php",
+        "tests/Feature/ParkirTest.php",
+        "tests/Feature/SyncTest.php",
+        "tests/Feature/RuteTest.php",
+        "tests/Feature/SnapshotTest.php",
+        "docs/_MANIFEST.json",
+        "docs/03_ROADMAP.md"
+      ],
+      "total_step": 0,
+      "step": [
+        {
+          "no": 1,
+          "nama": "Kejadian, batch, dan audit",
+          "mulai": "2026-12-14T11:24:19+00:00",
+          "selesai": "2026-12-14T11:30:30+00:00",
+          "detik": 372,
+          "tok_est": 36494,
+          "muat": [
+            "app/Support/Kejadian.php",
+            "app/Actions/Parkir/CatatMutasiParkir.php",
+            "app/Actions/Parkir/HitungTerisiKp.php",
+            "app/Actions/Sync/TerimaKejadian.php",
+            "app/Actions/LaluLintas/SusunJalurRute.php",
+            "app/Actions/LaluLintas/PastikanRuteTakBeririsan.php",
+            "app/Console/Commands/ProyeksiHitungUlang.php",
+            "app/Http/Controllers/Api/V1/LaluLintasController.php",
+            "app/Http/Controllers/Api/V1/RuteController.php",
+            "app/Http/Requests/LaluLintas/SimpanJalurRequest.php",
+            "app/Http/Requests/LaluLintas/SimpanRuteRequest.php",
+            "app/Http/Requests/LaluLintas/SusunJalurRuteRequest.php",
+            "tests/Feature/RuteTest.php",
+            "tests/Feature/ParkirTest.php",
+            "tests/Feature/SnapshotTest.php",
+            "docs/06_BUSINESS_PROCESS.md",
+            "docs/14_ERROR_HANDLING.md",
+            "docs/_MANIFEST.json",
+            "docs/03_ROADMAP.md"
+          ]
+        }
+      ],
+      "detik": 372,
+      "tok_est": 36494,
+      "deviasi": [
+        "app/Actions/LaluLintas/PastikanRuteTakBeririsan.php: berkas baru di luar rencana; docs/06 meminta 409 untuk rute beririsan, dan FormRequest hanya bisa menjawab 422"
+      ],
+      "warn_dilewati": [
+        "S1 tidak berlaku (slice perbaikan); S6 manual: seluruh perubahan memperketat"
+      ],
+      "asumsi": [
+        "Ujung ruas yang sudah dipakai rute ditolak dipindah, alih-alih memvalidasi ulang seluruh rute terdampak: menolak lebih murah dan tak pernah menayangkan rute terputus"
+      ],
+      "dokumen_diperbarui": [
+        "docs/_MANIFEST.json (6 landmine)",
+        "docs/03_ROADMAP.md (catatan ronde 2)"
+      ],
+      "landmine_tersentuh": [
+        "SELECT FOR UPDATE tak mengunci baris yang belum ada",
+        "payload {} gagal pada required",
+        "byte NUL ditolak jsonb",
+        "policy wajib ditegakkan ulang di jalur offline",
+        "nullable pada kolom NOT NULL",
+        "constraint tanpa padanan validasi muncul sebagai 500"
+      ],
+      "ditunda": [
+        "Bentuk hasil[].error pada /sync/push: menunggu keputusan pengguna"
+      ],
+      "selesai": "2026-12-14T11:30:30+00:00"
     }
   ],
   "akumulasi": {
-    "detik": 6932,
-    "tok_est": 261062,
+    "detik": 7304,
+    "tok_est": 297556,
     "tok_terukur": 0,
-    "step": 28,
-    "fitur": 6
+    "step": 29,
+    "fitur": 7
   }
 }

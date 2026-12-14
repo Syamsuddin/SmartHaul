@@ -34,7 +34,9 @@ class CatatMutasiParkir
             // Audit penolakan ditulis DI LUAR transaksi: pemeriksaan kapasitas kini berjalan
             // di dalamnya (agar aman dari lomba), dan apa pun yang ditulis di sana ikut
             // di-rollback bersama penolakannya — jejaknya akan hilang justru saat dibutuhkan.
-            if ($e->kode === 'kapasitas_terlampaui') {
+            // docs/06 dan docs/14 mewajibkan KEDUA penyimpangan dicatat, bukan hanya
+            // kapasitas: fase yang tak aktif pun penyimpangan lapangan yang perlu jejak.
+            if (in_array($e->kode, ['kapasitas_terlampaui', 'fase_tidak_aktif'], true)) {
                 LogAudit::catat(
                     aksi: 'mutasi_parkir_ditolak',
                     entitas: 'kantong_parkir',

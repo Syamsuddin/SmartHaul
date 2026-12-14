@@ -4,6 +4,7 @@ namespace App\Support;
 
 use Closure;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -53,7 +54,20 @@ class Kejadian
                 $periksa();
             }
 
-            $model = $simpan();
+            // SELECT ... FOR UPDATE hanya mengunci baris yang DIKEMBALIKANNYA. Saat baris
+            // belum ada, dua permintaan dengan client_uuid sama sama-sama lolos pemeriksaan
+            // di atas, lalu keduanya menyisipkan; indeks unik memenangkan satu dan yang
+            // kalah menerima 23505. Itu tetap kiriman ulang, jadi jawabannya duplikat.
+            try {
+                $model = $simpan();
+            } catch (UniqueConstraintViolationException $e) {
+                $sudah = DB::table($tabel)->where('client_uuid', $clientUuid)->first();
+                if ($sudah === null) {
+                    throw $e; // pelanggaran unik pada kolom lain: bukan urusan idempotensi
+                }
+
+                return ['status' => self::DUPLIKAT, 'model' => $sudah];
+            }
             if ($sesudah) {
                 $sesudah($model);
             }

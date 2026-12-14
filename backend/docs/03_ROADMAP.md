@@ -136,3 +136,34 @@ yang dibuktikan GAGAL sebelum perbaikan dan lulus sesudahnya:
 `SyncPushResponse.hasil[].error`, sehingga kontrak sebenarnya meminta bentuk bersarang ganda
 `hasil[i].error.error.code`. Backend mengirim bentuk polos. Perbaikannya menyentuh kontrak lagi
 (gerbang manusia + bump versi), jadi ditahan sampai ada keputusan.
+
+## Perbaikan temuan review ronde 2 (2026-12-14)
+Gelombang kedua review (Copilot pada PR #6, CodeRabbit pada PR #4) menambah temuan di luar ronde 1.
+Yang diperbaiki, masing-masing dengan tes regresi yang dibuktikan gagal lebih dulu:
+
+- `Support\Kejadian`: `SELECT ... FOR UPDATE` hanya mengunci baris yang dikembalikannya, sehingga dua
+  penyisipan serentak dengan `client_uuid` sama sama-sama lolos dan yang kalah menerima 23505.
+  Pelanggaran unik pada `client_uuid` kini dijawab `duplikat`, bukan 500.
+- `/sync/push`: payload objek kosong kini sah (`present`, bukan `required`); kegagalan menulis jejak
+  penolakan tidak lagi menjatuhkan batch; byte NUL dibersihkan sebelum masuk jsonb.
+- **Keamanan**: jalur `kondisi_jalur` lewat `/sync/push` kini menegakkan policy `laporKondisi`.
+  Sebelumnya petugas bermodul parkir saja dapat menutup jalan lewat antrean offline, padahal
+  endpoint langsungnya menolaknya.
+- Penolakan `fase_tidak_aktif` kini ikut tercatat di `log_audit`, sebagaimana diminta docs/06 dan docs/14.
+- `HitungTerisiKp` mengunci baris KP sebelum menghitung, agar perintah hitung-ulang tidak menyimpan
+  total lama di atas total yang baru dikomit mutasi.
+- Rute: ruas nonaktif ditolak **422 validasi** dan masa berlaku yang beririsan ditolak **409**, persis
+  seperti docs/06 — bukan kode galat yang kebetulan mirip. Baris rute dikunci sebelum pivotnya diganti.
+- Sejumlah constraint basis data yang dulu muncul sebagai 500 kini dijawab 422: kode jalur dan kode
+  rute yang kembar, ruas yang sama dua kali dalam satu rute, `jalur` berbentuk objek berkunci,
+  koordinat berbentuk objek, serta `aktif`/`kp_tujuan` bernilai null pada kolom NOT NULL.
+- Ujung ruas yang sudah dipakai rute tidak bisa dipindah: rute tersimpan akan menjadi terputus tanpa
+  pernah divalidasi ulang, dan tetap tayang di snapshot.
+- Respons `POST /jalur/{id}/kondisi` mengembalikan kejadian yang baru dicatat, bukan kondisi terbaru.
+- `proyeksi:hitung-ulang` menolak bagian yang tak dikenal, dan kini benar-benar menghitung ulang stok.
+
+207 tes hijau (naik dari 195).
+
+Satu koreksi atas pekerjaan saya sendiri: tes "payload kosong" versi pertama lulus tanpa perbaikan,
+jadi ia tidak membuktikan apa pun. Tesnya diperbaiki agar menguji ALASAN penolakan, bukan sekadar
+bahwa item itu ditolak.

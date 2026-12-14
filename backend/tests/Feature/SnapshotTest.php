@@ -19,6 +19,10 @@ class SnapshotTest extends TestCase
 
     public function test_snapshot_terbuka_tanpa_token(): void
     {
+        // Interval dapat dikonfigurasi (config/smarthaul.php) dan phpunit.xml tidak
+        // memakukannya, jadi tes memakukannya sendiri agar asersi header tetap sahih.
+        config(['smarthaul.snapshot_interval_detik' => 30]);
+
         $respons = $this->getJson('/api/v1/publik/snapshot')->assertOk();
 
         $this->assertSame(23, $respons->json('haul.ke'));

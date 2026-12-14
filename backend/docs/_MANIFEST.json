@@ -574,7 +574,13 @@
     "Pemeriksaan keadaan yang dilakukan SEBELUM pemeriksaan duplikat membuat kiriman ulang ditolak oleh keadaan yang diubah kejadian aslinya; Support\\Kejadian menyediakan callback $periksa yang berjalan setelah duplikat disingkirkan.",
     "Disk lokal dikonfigurasi throw=false, jadi Storage::put/delete mengembalikan false alih-alih melempar; hasilnya wajib diperiksa sebelum menyimpan path atau menandai retensi selesai.",
     "Aturan per-item di FormRequest menjatuhkan seluruh batch /sync/push; validasi bentuk tiap item harus di dalam batas pemrosesan per-item (docs/14).",
-    "Base64 yang sah bukan bukti gambar: periksa isi dengan getimagesizefromstring sebelum menyimpan berkas identitas (docs/21)."
+    "Base64 yang sah bukan bukti gambar: periksa isi dengan getimagesizefromstring sebelum menyimpan berkas identitas (docs/21).",
+    "SELECT ... FOR UPDATE hanya mengunci baris yang dikembalikannya: pada baris yang belum ada, dua penyisipan serentak dengan client_uuid sama sama-sama lolos dan yang kalah menerima 23505. Kejadian::catat menangkapnya sebagai duplikat.",
+    "Laravel mendekodekan payload objek kosong {} menjadi array kosong, yang GAGAL pada aturan 'required'; pakai 'present' bila kontrak mengizinkan objek kosong.",
+    "Byte NUL sah di JSON tetapi ditolak PostgreSQL pada jsonb maupun text; payload yang disimpan untuk audit harus dibersihkan, dan kegagalan menulis jejak tidak boleh menjatuhkan batch.",
+    "Jalur offline /sync/push melewati controller, jadi setiap policy yang ditegakkan endpoint langsung WAJIB ditegakkan ulang di TerimaKejadian.",
+    "Aturan 'nullable' pada kolom NOT NULL meloloskan null sampai ke basis data dan berakhir 500; pakai 'sometimes'.",
+    "Constraint UNIQUE dan EXCLUDE yang tidak punya padanan aturan validasi muncul sebagai 500, bukan 422/409: jalur.kode, rute(haul_id,kode), rute_jalur(rute_id,jalur_id), penugasan_tanpa_irisan."
   ],
   "assumptions": [
     "Haul ke-23 diperkirakan 2 Desember 2027 (5 Rajab 1449 H); belum ditetapkan resmi.",
