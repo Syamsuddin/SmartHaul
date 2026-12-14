@@ -71,6 +71,21 @@ class GalatDomain extends RuntimeException
         );
     }
 
+    /**
+     * Captcha dasbor web tidak lolos verifikasi penyedia, atau tidak dapat
+     * diverifikasi sama sekali. Keduanya dijawab sama: ditolak. Captcha yang
+     * "lolos karena tidak dapat diperiksa" bukan captcha (docs/21 butir 7).
+     */
+    public static function captchaTidakSah(): self
+    {
+        return new self(
+            'captcha_tidak_sah',
+            'Verifikasi captcha tidak berhasil. Muat ulang halaman lalu coba lagi.',
+            [],
+            422,
+        );
+    }
+
     public static function diLuarLingkup(string $butuh): self
     {
         return new self('di_luar_lingkup', 'Data ini berada di luar lingkup Anda.', ['butuh' => $butuh], 403);

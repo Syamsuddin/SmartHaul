@@ -266,14 +266,32 @@ sendiri sebelum disentuh. Hasilnya tidak seragam:
   seluruh petugas login ulang di tengah haul.
 - **T4 — kiriman ganda bersamaan jadi 500: sudah diperbaiki pada PR #9.** `Kejadian::catat`
   menangkap `UniqueConstraintViolationException` dan menjawab `duplikat`. Tidak ada perubahan.
-- **T5 — captcha login web hanya dicek terisi: hidup, BELUM diperbaiki.** Lihat di bawah.
+- **T5 — captcha login web hanya dicek terisi: hidup, diperbaiki.** Lihat di bawah.
 
 296 tes hijau (naik dari 288). Tiap perbaikan dibuktikan dengan mencopotnya lebih dulu dan
 melihat tesnya jatuh.
 
+### T5 — verifikasi captcha (reCAPTCHA)
+Penyedia dipilih pengguna pada 2026-12-14: **reCAPTCHA**. `captcha` kini diverifikasi ke penyedia,
+bukan sekadar dicek terisi, lewat `app/Services/Captcha/` dengan Fake sebagai binding bawaan.
+
+Gagal-tertutup di setiap cabang: tanpa `RECAPTCHA_SECRET`, saat jaringan putus, saat Google
+menjawab galat, atau saat skor v3 di bawah ambang — jawabannya selalu ditolak. Captcha yang
+"lolos karena tidak dapat diperiksa" bukan captcha. Kunci belum diberikan pengguna, jadi di
+produksi login web akan DITOLAK sampai `RECAPTCHA_SECRET` disetel; itu memang yang dikehendaki,
+bukan dilewatkan diam-diam.
+
+Captcha diperiksa **sebelum** kata sandi: memeriksanya sesudah berarti tiap percobaan bot tetap
+membayar satu `Hash::check`, dan selisih waktunya memberi tahu penyerang apakah akunnya ada.
+
+Lubang terakhirnya ditutup dengan batas laju, bukan dengan captcha: header `X-Client` dikendalikan
+klien, jadi penyerang selalu bisa menghilangkannya untuk melewati captcha. Yang menyambutnya di
+sana adalah batas 3/menit, bukan 5/menit (kontrak/KONTRAK.md baris 60). Keduanya tidak dapat
+dihindari sekaligus. docs/21 butir 7 diperbarui agar angkanya tidak lagi tertulis datar 5/menit.
+
+302 tes hijau. Delapan tes captcha dan throttle dibuktikan jatuh lebih dulu dengan mencopot
+perbaikannya.
+
 Belum tuntas:
-- **T5 — verifikasi captcha.** Saat ini `captcha` hanya wajib ADA bila header `X-Client: web`,
-  tanpa diverifikasi ke penyedia mana pun, dan headernya dikendalikan klien — jadi menghilangkan
-  header saja sudah melewati syaratnya. KONTRAK.md baris 60 juga menjanjikan throttle lebih ketat
-  bagi klien tanpa captcha, yang belum ada. Perbaikannya butuh keputusan pengguna: penyedia captcha
-  mana (reCAPTCHA, hCaptcha, Turnstile) dan kuncinya. Menunggu keputusan; bukan dikerjakan sepihak.
+- `RECAPTCHA_SECRET` dan `RECAPTCHA_SITE_KEY` belum diberikan pengguna. Sampai disetel,
+  `CAPTCHA_NYATA=false` memakai Fake di lokal/tes, dan login web di produksi ditolak.

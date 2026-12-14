@@ -3,6 +3,9 @@
 namespace App\Providers;
 
 use App\Models\LogAudit;
+use App\Services\Captcha\CaptchaPalsu;
+use App\Services\Captcha\RecaptchaGoogle;
+use App\Services\Captcha\VerifikasiCaptcha;
 use App\Services\Claude\ClaudePalsu;
 use App\Services\Claude\KlienClaude;
 use App\Services\Claude\TanyaClaude;
@@ -38,6 +41,10 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(KirimWa::class, fn () => config('wa.nyata')
             ? new KirimWaMeta
             : new KirimWaPalsu);
+
+        $this->app->singleton(VerifikasiCaptcha::class, fn () => config('captcha.nyata')
+            ? new RecaptchaGoogle
+            : new CaptchaPalsu);
     }
 
     public function boot(): void
@@ -64,11 +71,28 @@ class AppServiceProvider extends ServiceProvider
             (int) config('ai.chat_per_menit'),
         )->by((string) $request->ip()));
 
-        // Throttle login per IP dan per akun (docs/21 § Auth & otorisasi).
-        RateLimiter::for('masuk', fn (Request $request) => [
-            Limit::perMinute(5)->by($request->ip())->response($this->catatTerkunci($request, 'ip')),
-            Limit::perHour(10)->by('akun:'.$request->input('login'))->response($this->catatTerkunci($request, 'akun')),
-        ]);
+        /*
+         * Throttle login per IP dan per akun (docs/21 § Auth & otorisasi).
+         *
+         * Klien TANPA captcha mendapat batas yang lebih ketat (kontrak/KONTRAK.md
+         * baris 60). Ini bukan sekadar kerapian: header `X-Client` dikendalikan
+         * klien, jadi penyerang selalu bisa menghilangkannya untuk melewati
+         * captcha — dan yang menyambutnya di sana adalah batas laju yang lebih
+         * sempit. Captcha dan batas laju tidak dapat dihindari sekaligus.
+         */
+        RateLimiter::for('masuk', function (Request $request) {
+            $dariWeb = $request->header('X-Client') === 'web';
+            $perMenit = (int) config($dariWeb
+                ? 'captcha.batas_dengan_captcha_per_menit'
+                : 'captcha.batas_tanpa_captcha_per_menit');
+
+            return [
+                Limit::perMinute($perMenit)->by((string) $request->ip())
+                    ->response($this->catatTerkunci($request, 'ip')),
+                Limit::perHour(10)->by('akun:'.$request->input('login'))
+                    ->response($this->catatTerkunci($request, 'akun')),
+            ];
+        });
     }
 
     /** Lockout dicatat ke log_audit tanpa menuliskan kata sandi (docs/21). */
