@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BerGeometri;
 use App\Models\Concerns\BerkunciUuid;
 use App\Models\Concerns\PunyaGeometri;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** Kantong parkir; terisi_* adalah PROYEKSI dari mutasi_parkir (docs/04, docs/16). */
-class KantongParkir extends Model
+class KantongParkir extends Model implements BerGeometri
 {
     use BerkunciUuid, PunyaGeometri;
 
@@ -16,6 +17,7 @@ class KantongParkir extends Model
 
     protected $guarded = ['id'];
 
+    /** @return array<string, mixed> */
     protected function casts(): array
     {
         return ['shuttle' => 'boolean', 'aktif' => 'boolean', 'jarak_km' => 'float', 'cache_at' => 'immutable_datetime'];
@@ -26,6 +28,7 @@ class KantongParkir extends Model
         return ['titik', 'geom'];
     }
 
+    /** @return BelongsTo<ZonaStiker, $this> */
     public function zonaStiker(): BelongsTo
     {
         return $this->belongsTo(ZonaStiker::class);

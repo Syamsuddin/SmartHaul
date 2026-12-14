@@ -14,6 +14,7 @@ class Pengumuman extends Model
 
     protected $guarded = ['id'];
 
+    /** @return array<string, mixed> */
     protected function casts(): array
     {
         return ['terbit_at' => 'immutable_datetime'];

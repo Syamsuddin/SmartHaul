@@ -16,11 +16,13 @@ class LogAudit extends Model
 
     protected $guarded = ['id'];
 
+    /** @return array<string, mixed> */
     protected function casts(): array
     {
         return ['perubahan' => 'array', 'created_at' => 'immutable_datetime'];
     }
 
+    /** @param array<string, mixed> $perubahan */
     public static function catat(string $aksi, string $entitas, ?string $entitasId = null, array $perubahan = [], ?string $penggunaId = null, ?string $ip = null): self
     {
         return static::create([

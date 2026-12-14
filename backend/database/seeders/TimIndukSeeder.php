@@ -8,6 +8,7 @@ use App\Models\Posko;
 use App\Models\Subposko;
 use App\Models\ZonaKoordinasi;
 use Illuminate\Database\Seeder;
+use RuntimeException;
 
 /**
  * Impor struktur lapangan Tim Induk dari ../data (docs/02, docs/23 § F-16).
@@ -37,7 +38,7 @@ class TimIndukSeeder extends Seeder
     /** Satu haul aktif; nomor dari HAUL_AKTIF_FALLBACK_KE (docs/10). */
     private function haulAktif(): Haul
     {
-        $ke = (int) env('HAUL_AKTIF_FALLBACK_KE', 23);
+        $ke = self::nomorHaul();
 
         return Haul::firstOrCreate(
             ['ke' => $ke],
@@ -45,7 +46,7 @@ class TimIndukSeeder extends Seeder
         );
     }
 
-    /** @return array<string,string> id_lama => uuid */
+    /** @return array<string, string> id_lama => uuid */
     private function seedZona(Haul $haul): array
     {
         $peta = [];
@@ -66,7 +67,10 @@ class TimIndukSeeder extends Seeder
         return $peta;
     }
 
-    /** @return array<string,string> id_lama => uuid */
+    /**
+     * @param  array<string, string>  $zona
+     * @return array<string, string> id_lama => uuid
+     */
     private function seedPosko(array $zona): array
     {
         $peta = [];
@@ -96,6 +100,7 @@ class TimIndukSeeder extends Seeder
         return $peta;
     }
 
+    /** @param array<string, string> $posko */
     private function seedSubposko(array $posko): void
     {
         // CSV subposko tidak memuat zona_id sama sekali (164 baris kosong);
@@ -146,7 +151,26 @@ class TimIndukSeeder extends Seeder
         }
     }
 
-    /** @return iterable<array<string,string>> */
+    /**
+     * Nomor haul dari konfigurasi. Config cache yang dibuat sebelum
+     * config/smarthaul.php ada akan mengembalikan null; itu ditolak agar
+     * seeder tidak diam-diam membuat haul ke-0.
+     */
+    public static function nomorHaul(): int
+    {
+        $ke = (int) config('smarthaul.haul_aktif_fallback_ke');
+
+        if ($ke < 1) {
+            throw new RuntimeException(
+                'Konfigurasi smarthaul.haul_aktif_fallback_ke tidak terbaca. '
+                .'Bila memakai config cache, jalankan `php artisan config:clear` lalu ulangi.'
+            );
+        }
+
+        return $ke;
+    }
+
+    /** @return iterable<array<string, string>> */
     private function baca(string $berkas): iterable
     {
         $path = base_path('../data/'.$berkas);
@@ -157,7 +181,7 @@ class TimIndukSeeder extends Seeder
         $kepala[0] = preg_replace('/^\x{FEFF}/u', '', $kepala[0]); // BOM pada ekspor Tim Induk
 
         while (($baris = fgetcsv($h)) !== false) {
-            if ($baris === [null] || $baris === []) {
+            if ($baris === [null]) {
                 continue;
             }
             yield array_combine($kepala, array_pad($baris, count($kepala), ''));
@@ -173,7 +197,8 @@ class TimIndukSeeder extends Seeder
         return $nilai === '' ? null : str_replace(',', '.', $nilai);
     }
 
-    private function keteranganZona(array $baris): ?string
+    /** @param array<string, string> $baris */
+    private function keteranganZona(array $baris): string
     {
         $catatan = trim($baris['keterangan']);
         // pelaksanaan_id lama (2/3/4) belum dipetakan ke haul; disimpan agar dapat ditelusuri (docs/02 [ISI:]).

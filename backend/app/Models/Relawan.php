@@ -19,6 +19,7 @@ class Relawan extends Model
 
     protected $hidden = ['nik', 'nik_hash'];
 
+    /** @return array<string, mixed> */
     protected function casts(): array
     {
         return [
@@ -30,17 +31,23 @@ class Relawan extends Model
         ];
     }
 
+    /** @return HasMany<Penugasan, $this> */
     public function penugasan(): HasMany
     {
         return $this->hasMany(Penugasan::class);
     }
 
+    /** @return BelongsTo<Organisasi, $this> */
     public function organisasi(): BelongsTo
     {
         return $this->belongsTo(Organisasi::class);
     }
 
     /** Relawan terlihat oleh koordinator lewat penugasan di zonanya (docs/05). */
+    /**
+     * @param  Builder<static>  $q
+     * @return Builder<static>
+     */
     public function scopeDalamLingkup(Builder $q, Pengguna $pengguna): Builder
     {
         if ($pengguna->peran === 'relawan') {

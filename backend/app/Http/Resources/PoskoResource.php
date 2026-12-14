@@ -2,12 +2,15 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Posko;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /** Schema Posko pada ../kontrak/openapi.yaml; geom sebagai GeoJSON [lng, lat]. */
+/** @mixin Posko */
 class PoskoResource extends JsonResource
 {
+    /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
         return [

@@ -15,11 +15,13 @@ class ZonaStiker extends Model
 
     protected $guarded = ['id'];
 
+    /** @return array<string, mixed> */
     protected function casts(): array
     {
         return ['cakupan_asal' => 'array'];
     }
 
+    /** @return BelongsTo<Haul, $this> */
     public function haul(): BelongsTo
     {
         return $this->belongsTo(Haul::class);

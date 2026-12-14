@@ -14,12 +14,14 @@ class GalatDomain extends RuntimeException
     public function __construct(
         public readonly string $kode,
         string $pesan,
+        /** @var array<string, mixed> */
         public readonly array $detail = [],
         public readonly int $status = 422,
     ) {
         parent::__construct($pesan);
     }
 
+    /** @param array<string, mixed> $detail */
     public static function statusTidakSesuai(string $pesan, array $detail = []): self
     {
         return new self('status_tidak_sesuai', $pesan, $detail, 409);
@@ -30,6 +32,7 @@ class GalatDomain extends RuntimeException
         return new self('fase_tidak_aktif', 'Fase haul yang aktif saat ini adalah '.$faseAktif.'.', ['fase_aktif' => $faseAktif], 409);
     }
 
+    /** @param array<string, mixed> $detail */
     public static function kapasitasTerlampaui(string $pesan, array $detail = []): self
     {
         return new self('kapasitas_terlampaui', $pesan, $detail);

@@ -3,18 +3,26 @@
 namespace App\Models\Concerns;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Baca/tulis kolom geometry PostGIS sebagai GeoJSON [lng, lat] (docs/07, docs/16 jebakan urutan koordinat).
  * Konversi hanya di sini agar tidak tersebar ke Action/Resource.
+ *
+ * @mixin Model
  */
 trait PunyaGeometri
 {
     /** @return list<string> nama kolom geometry pada tabel ini */
     abstract public function kolomGeometri(): array;
 
-    /** Pilih kolom biasa + geometry sebagai GeoJSON. */
+    /**
+     * Pilih kolom biasa + geometry sebagai GeoJSON.
+     *
+     * @param  Builder<static>  $q
+     * @return Builder<static>
+     */
     public function scopeDenganGeometri(Builder $q): Builder
     {
         $pilih = [$this->getTable().'.*'];
@@ -25,7 +33,11 @@ trait PunyaGeometri
         return $q->select($pilih);
     }
 
-    /** GeoJSON geometry (array) dari kolom yang sudah dipilih scopeDenganGeometri. */
+    /**
+     * GeoJSON geometry dari kolom yang sudah dipilih scopeDenganGeometri.
+     *
+     * @return array<string, mixed>|null
+     */
     public function geometri(string $kolom = 'geom'): ?array
     {
         $mentah = $this->getAttribute($kolom.'_geojson');
@@ -33,7 +45,11 @@ trait PunyaGeometri
         return $mentah ? json_decode($mentah, true) : null;
     }
 
-    /** Ekspresi SQL untuk menyimpan GeoJSON point/line/polygon ke kolom geometry. */
+    /**
+     * Ekspresi SQL untuk menyimpan GeoJSON point/line/polygon ke kolom geometry.
+     *
+     * @param  array<string, mixed>|null  $geojson
+     */
     public static function dariGeoJson(?array $geojson): mixed
     {
         if ($geojson === null) {
