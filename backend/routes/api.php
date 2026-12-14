@@ -1,9 +1,12 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\DapurController;
 use App\Http\Controllers\Api\V1\KantongParkirController;
 use App\Http\Controllers\Api\V1\LaluLintasController;
 use App\Http\Controllers\Api\V1\LaporanController;
+use App\Http\Controllers\Api\V1\LayananController;
+use App\Http\Controllers\Api\V1\LogistikController;
 use App\Http\Controllers\Api\V1\PenugasanController;
 use App\Http\Controllers\Api\V1\PetaController;
 use App\Http\Controllers\Api\V1\PublikController;
@@ -19,6 +22,8 @@ use Illuminate\Support\Facades\Route;
  * Slice B2: sync/push, kantong-parkir (+mutasi), rekap-kendaraan, publik/snapshot.
  * Slice B3: relawan (+verifikasi, impor, kartu, dokumen), penugasan, checkin, laporan.
  * Slice B4: zona-stiker, persimpangan, jalur (+kondisi), rute (+urutan jalur).
+ * Slice B5a: barang, mutasi-logistik, dapur (+produksi), posko-kesehatan (+kunjungan),
+ *   penginapan, fasilitas-kebersihan.
  */
 Route::prefix('v1')->group(function () {
     Route::post('auth/login', [AuthController::class, 'login'])
@@ -74,6 +79,30 @@ Route::prefix('v1')->group(function () {
         Route::post('rute', [RuteController::class, 'store'])->name('rute.store');
         Route::patch('rute/{rute}', [RuteController::class, 'update'])->name('rute.update');
         Route::put('rute/{rute}/jalur', [RuteController::class, 'jalur'])->name('rute.jalur');
+
+        Route::get('barang', [LogistikController::class, 'index'])->name('barang.index');
+        Route::post('barang', [LogistikController::class, 'store'])->name('barang.store');
+        Route::patch('barang/{barang}', [LogistikController::class, 'update'])->name('barang.update');
+        Route::get('mutasi-logistik', [LogistikController::class, 'mutasiIndex'])->name('mutasi-logistik.index');
+        Route::post('mutasi-logistik', [LogistikController::class, 'mutasiStore'])->name('mutasi-logistik.store');
+
+        Route::get('dapur', [DapurController::class, 'index'])->name('dapur.index');
+        Route::post('dapur', [DapurController::class, 'store'])->name('dapur.store');
+        Route::patch('dapur/{dapur}', [DapurController::class, 'update'])->name('dapur.update');
+        Route::post('dapur/{dapur}/produksi', [DapurController::class, 'produksi'])->name('dapur.produksi');
+
+        Route::get('posko-kesehatan', [LayananController::class, 'kesehatanIndex'])->name('posko-kesehatan.index');
+        Route::post('posko-kesehatan', [LayananController::class, 'kesehatanStore'])->name('posko-kesehatan.store');
+        Route::patch('posko-kesehatan/{posko_kesehatan}', [LayananController::class, 'kesehatanUpdate'])->name('posko-kesehatan.update');
+        Route::post('posko-kesehatan/{posko_kesehatan}/kunjungan', [LayananController::class, 'kunjungan'])->name('posko-kesehatan.kunjungan');
+
+        Route::get('penginapan', [LayananController::class, 'penginapanIndex'])->name('penginapan.index');
+        Route::post('penginapan', [LayananController::class, 'penginapanStore'])->name('penginapan.store');
+        Route::patch('penginapan/{penginapan}', [LayananController::class, 'penginapanUpdate'])->name('penginapan.update');
+
+        Route::get('fasilitas-kebersihan', [LayananController::class, 'kebersihanIndex'])->name('fasilitas-kebersihan.index');
+        Route::post('fasilitas-kebersihan', [LayananController::class, 'kebersihanStore'])->name('fasilitas-kebersihan.store');
+        Route::patch('fasilitas-kebersihan/{fasilitas_kebersihan}', [LayananController::class, 'kebersihanUpdate'])->name('fasilitas-kebersihan.update');
 
         Route::get('peta', PetaController::class)->name('peta');
     });

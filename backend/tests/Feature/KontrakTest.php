@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Barang;
+use App\Models\Dapur;
 use App\Models\Haul;
 use App\Models\KantongParkir;
 use App\Models\ZonaStiker;
@@ -278,5 +280,84 @@ class KontrakTest extends TestCase
         $this->assertArrayHasKey('jenis_kelamin', $respons->json(),
             'field nullable dikirim sebagai null, bukan dihilangkan, sejak kontrak v0.1.3');
         $this->assertNull($respons->json('golongan_darah'));
+    }
+
+    public function test_daftar_layanan_sesuai_kontrak(): void
+    {
+        foreach (['barang', 'mutasi-logistik', 'dapur', 'posko-kesehatan', 'penginapan', 'fasilitas-kebersihan'] as $jalan) {
+            $this->getJson("/api/v1/{$jalan}", $this->masuk('admin'))->assertValidResponse(200);
+        }
+    }
+
+    public function test_mutasi_logistik_sesuai_kontrak(): void
+    {
+        $barang = Barang::create([
+            'haul_id' => Haul::aktif()->id,
+            'nama' => 'Beras Kontrak', 'satuan' => 'karung', 'ambang_min' => 2,
+        ]);
+
+        $this->postJson('/api/v1/mutasi-logistik', [
+            'barang_id' => $barang->id,
+            'arah' => 'masuk',
+            'jumlah' => 25,
+            'sumber_donatur' => 'Donatur Kontrak',
+            'client_uuid' => (string) Str::uuid(),
+            'waktu' => now()->toIso8601String(),
+        ], $this->masuk('admin'))->assertValidRequest()->assertValidResponse(201);
+    }
+
+    public function test_produksi_dapur_sesuai_kontrak(): void
+    {
+        $dapur = Dapur::create([
+            'haul_id' => Haul::aktif()->id,
+            'nama' => 'Dapur Kontrak', 'kapasitas_porsi' => 1000,
+            'geom' => Dapur::titikDariLatLng(-3.42, 114.86),
+        ]);
+
+        $this->postJson("/api/v1/dapur/{$dapur->id}/produksi", [
+            'porsi_masak' => 400,
+            'porsi_salur' => 350,
+            'client_uuid' => (string) Str::uuid(),
+            'waktu' => now()->toIso8601String(),
+        ], $this->masuk('admin'))->assertValidRequest()->assertValidResponse(201);
+    }
+
+    public function test_penginapan_dan_fasilitas_sesuai_kontrak(): void
+    {
+        $kepala = $this->masuk('admin');
+
+        $this->postJson('/api/v1/penginapan', [
+            'nama' => 'Penginapan Kontrak',
+            'geom' => ['type' => 'Point', 'coordinates' => [114.857, -3.425]],
+            'kapasitas' => 50,
+            'status' => 'tersedia',
+        ], $kepala)->assertValidRequest()->assertValidResponse(201);
+
+        $this->postJson('/api/v1/fasilitas-kebersihan', [
+            'jenis' => 'air_wudhu',
+            'nama' => 'Air Wudhu Kontrak',
+            'geom' => ['type' => 'Point', 'coordinates' => [114.855, -3.424]],
+            'kondisi' => 'baik',
+        ], $kepala)->assertValidRequest()->assertValidResponse(201);
+    }
+
+    public function test_push_layanan_dari_antrean_offline_sesuai_kontrak(): void
+    {
+        $dapur = Dapur::create([
+            'haul_id' => Haul::aktif()->id,
+            'nama' => 'Dapur Antrean', 'kapasitas_porsi' => 1000,
+            'geom' => Dapur::titikDariLatLng(-3.42, 114.86),
+        ]);
+
+        $this->postJson('/api/v1/sync/push', [
+            'perangkat_id' => 'hp-dapur',
+            'item' => [[
+                'client_uuid' => (string) Str::uuid(),
+                'jenis' => 'produksi_dapur',
+                'target_id' => $dapur->id,
+                'payload' => ['porsi_masak' => 120],
+                'waktu' => now()->toIso8601String(),
+            ]],
+        ], $this->masuk('dapur1'))->assertValidRequest()->assertValidResponse(200);
     }
 }

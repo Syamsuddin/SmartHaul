@@ -14,6 +14,14 @@ return [
     // Dokumen pribadi relawan (pas foto, foto KTP) — disk ini TIDAK boleh dilayani publik.
     'disk_dokumen' => env('DISK_DOKUMEN', 'local'),
 
+    // Notifikasi dorong (docs/09). Kunci TIDAK pernah ditulis di kode (docs/21).
+    'push' => [
+        'endpoint' => env('FCM_ENDPOINT', ''),
+        'kunci' => env('FCM_KUNCI', ''),
+        // Palsu dipakai saat tes dan pengembangan lokal; FCM sungguhan hanya bila diaktifkan.
+        'nyata' => (bool) env('PUSH_NYATA', false),
+    ],
+
     // Retensi data_anak pada laporan anak hilang setelah laporan selesai (docs/21).
     'retensi_data_anak_hari' => (int) env('RETENSI_DATA_ANAK_HARI', 30),
 ];

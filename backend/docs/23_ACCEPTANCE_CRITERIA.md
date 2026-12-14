@@ -31,6 +31,7 @@ Per fitur aktif (fitur yang diterima diarsipkan ke `docs/_archive/23-{fitur}.md`
 - Kesehatan: kunjungan jam 10:17 → tersimpan `jam=10:00`; `dasbor.kesehatan.kunjungan_hari_ini` bertambah.
 - Penginapan `PATCH status=penuh` → snapshot menampilkan `penuh`; kebersihan `PATCH kondisi` oleh relawan → `diperbarui_oleh` terisi, `kondisi_fasilitas` bertambah 1.
 - **Verifikasi:** `php artisan test --filter="Logistik|Dapur|Kesehatan|Penginapan|Kebersihan"`.
+- <!-- B5a (2026-12-14): seluruh butir blok ini sudah diterima KECUALI satu klausa pada butir kesehatan, yaitu `dasbor.kesehatan.kunjungan_hari_ini` bertambah — endpoint `/dasbor` baru dikerjakan pada B5b. Penggantinya untuk sementara: `GET /posko-kesehatan` memulangkan `kunjungan_hari_ini` dan `dirujuk_hari_ini` yang terbukti bertambah (KesehatanTest). Blok ini diarsipkan setelah B5b. -->
 
 ## F-11 F-18 Komando (`DasborTest`, `PengumumanTest`)
 - `GET /dasbor` koordinator zona A hanya menghitung laporan/relawan zona A; `median_menit_ke_tugas` dihitung dari `ditugaskan_at − dibuat_at`.

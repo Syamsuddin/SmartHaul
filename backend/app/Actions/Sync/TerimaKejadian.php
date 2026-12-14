@@ -2,17 +2,26 @@
 
 namespace App\Actions\Sync;
 
+use App\Actions\Dapur\CatatProduksiDapur;
+use App\Actions\Kesehatan\CatatKunjungan;
 use App\Actions\LaluLintas\CatatKondisiJalur;
 use App\Actions\Laporan\BuatLaporan;
+use App\Actions\Logistik\CatatMutasiLogistik;
 use App\Actions\Parkir\CatatMutasiParkir;
 use App\Actions\Penugasan\CatatCheckin;
 use App\Exceptions\GalatDomain;
+use App\Http\Requests\Dapur\ProduksiDapurRequest;
 use App\Http\Requests\LaluLintas\KondisiJalurRequest;
 use App\Http\Requests\Laporan\BuatLaporanRequest;
+use App\Http\Requests\Layanan\KunjunganRequest;
+use App\Http\Requests\Logistik\MutasiLogistikRequest;
 use App\Http\Requests\Penugasan\CheckinRequest;
+use App\Models\Barang;
+use App\Models\Dapur;
 use App\Models\Jalur;
 use App\Models\KantongParkir;
 use App\Models\Pengguna;
+use App\Models\PoskoKesehatan;
 use App\Models\SyncPenolakan;
 use App\Models\SyncPerangkat;
 use App\Support\Kejadian;
@@ -35,6 +44,9 @@ class TerimaKejadian
         private readonly BuatLaporan $buatLaporan,
         private readonly CatatCheckin $catatCheckin,
         private readonly CatatKondisiJalur $catatKondisiJalur,
+        private readonly CatatMutasiLogistik $catatMutasiLogistik,
+        private readonly CatatProduksiDapur $catatProduksiDapur,
+        private readonly CatatKunjungan $catatKunjungan,
     ) {}
 
     /**
@@ -90,7 +102,11 @@ class TerimaKejadian
             'laporan' => $this->laporan($pengguna, $satu),
             'checkin' => $this->checkin($satu),
             'kondisi_jalur' => $this->kondisiJalur($pengguna, $satu),
-            // Jenis lain menyusul pada slice berikutnya (docs/03 B5); sampai itu
+            'mutasi_logistik' => $this->mutasiLogistik($pengguna, $satu),
+            'produksi_dapur' => $this->produksiDapur($pengguna, $satu),
+            'kunjungan_kesehatan' => $this->kunjunganKesehatan($pengguna, $satu),
+            // kondisi_fasilitas memakai PATCH biasa, bukan tabel kejadian tersendiri di antrean.
+            // Jenis lain menyusul pada slice berikutnya; sampai itu
             // ditolak dengan jelas, bukan diterima diam-diam lalu hilang.
             default => throw GalatDomain::statusTidakSesuai(
                 'Jenis kejadian "'.$satu['jenis'].'" belum dilayani server ini.',
@@ -177,6 +193,72 @@ class TerimaKejadian
         $data = validator($data, (new KondisiJalurRequest)->rules())->validate();
 
         return ($this->catatKondisiJalur)($jalur, $data, $pengguna);
+    }
+
+    /**
+     * @param  array{client_uuid: string, payload: array<string, mixed>, waktu: string}  $satu
+     * @return array{status: string, model: Model|\stdClass}
+     */
+    private function mutasiLogistik(Pengguna $pengguna, array $satu): array
+    {
+        if (! $pengguna->punyaModul('logistik') && ! $pengguna->adalahAdmin()) {
+            throw GalatDomain::diLuarLingkup('modul logistik');
+        }
+
+        $data = $satu['payload'] + ['client_uuid' => $satu['client_uuid'], 'waktu' => $satu['waktu']];
+        /** @var array{barang_id: string, arah: string, jumlah: float|int, sumber_donatur?: string|null, tujuan?: string|null, client_uuid: string, waktu: string} $data */
+        $data = validator($data, (new MutasiLogistikRequest)->rules())->validate();
+
+        $barang = Barang::where('aktif', true)->find($data['barang_id']);
+        if ($barang === null) {
+            throw new NotFoundHttpException('Barang tidak ditemukan.');
+        }
+
+        return ($this->catatMutasiLogistik)($barang, $data, $pengguna);
+    }
+
+    /**
+     * @param  array{client_uuid: string, target_id?: string|null, payload: array<string, mixed>, waktu: string}  $satu
+     * @return array{status: string, model: Model|\stdClass}
+     */
+    private function produksiDapur(Pengguna $pengguna, array $satu): array
+    {
+        if (! $pengguna->punyaModul('dapur') && ! $pengguna->adalahAdmin()) {
+            throw GalatDomain::diLuarLingkup('modul dapur');
+        }
+
+        $dapur = Dapur::where('aktif', true)->find($satu['target_id'] ?? null);
+        if ($dapur === null) {
+            throw new NotFoundHttpException('Dapur tidak ditemukan.');
+        }
+
+        $data = $satu['payload'] + ['client_uuid' => $satu['client_uuid'], 'waktu' => $satu['waktu']];
+        /** @var array{porsi_masak?: int|null, porsi_salur?: int|null, client_uuid: string, waktu: string} $data */
+        $data = validator($data, (new ProduksiDapurRequest)->rules())->validate();
+
+        return ($this->catatProduksiDapur)($dapur, $data, $pengguna);
+    }
+
+    /**
+     * @param  array{client_uuid: string, target_id?: string|null, payload: array<string, mixed>, waktu: string}  $satu
+     * @return array{status: string, model: Model|\stdClass}
+     */
+    private function kunjunganKesehatan(Pengguna $pengguna, array $satu): array
+    {
+        if (! $pengguna->punyaModul('kesehatan') && ! $pengguna->adalahAdmin()) {
+            throw GalatDomain::diLuarLingkup('modul kesehatan');
+        }
+
+        $posko = PoskoKesehatan::where('aktif', true)->find($satu['target_id'] ?? null);
+        if ($posko === null) {
+            throw new NotFoundHttpException('Posko kesehatan tidak ditemukan.');
+        }
+
+        $data = $satu['payload'] + ['client_uuid' => $satu['client_uuid'], 'jam' => $satu['payload']['jam'] ?? $satu['waktu']];
+        /** @var array{jam: string, jumlah: int, kategori_keluhan?: string|null, dirujuk?: int|null, client_uuid: string} $data */
+        $data = validator($data, (new KunjunganRequest)->rules())->validate();
+
+        return ($this->catatKunjungan)($posko, $data, $pengguna);
     }
 
     /** @return array<string, mixed> */
