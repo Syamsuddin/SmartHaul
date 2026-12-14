@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Penugasan\CheckinRequest;
 use App\Http\Requests\Penugasan\SimpanPenugasanRequest;
 use App\Http\Resources\PenugasanResource;
+use App\Models\Haul;
 use App\Models\Penugasan;
 use App\Support\Kejadian;
 use Illuminate\Http\JsonResponse;
@@ -20,6 +21,7 @@ class PenugasanController extends Controller
         $this->authorize('viewAny', Penugasan::class);
 
         $data = $request->validate([
+            'haul_id' => ['nullable', 'uuid', 'exists:haul,id'],
             'relawan_id' => ['nullable', 'uuid'],
             'posko_id' => ['nullable', 'uuid'],
             'per_page' => ['nullable', 'integer', 'between:1,100'],
@@ -27,6 +29,7 @@ class PenugasanController extends Controller
 
         $penugasan = Penugasan::query()->dalamLingkup($request->user())
             ->with(['relawan', 'posko', 'subposko'])
+            ->where('haul_id', $data['haul_id'] ?? Haul::aktif()?->id)
             ->when($data['relawan_id'] ?? null, fn ($q, $r) => $q->where('relawan_id', $r))
             ->when($data['posko_id'] ?? null, fn ($q, $p) => $q->where('posko_id', $p))
             ->orderByDesc('created_at')
@@ -39,7 +42,7 @@ class PenugasanController extends Controller
     {
         $this->authorize('create', Penugasan::class);
 
-        $penugasan = $simpan($request->validated());
+        $penugasan = $simpan($request->validated(), null, $request->user());
 
         return response()->json(new PenugasanResource($penugasan->load(['relawan', 'posko', 'subposko'])), 201);
     }
@@ -48,7 +51,7 @@ class PenugasanController extends Controller
     {
         $this->authorize('update', $penugasan);
 
-        $diperbarui = $simpan($request->validated(), $penugasan);
+        $diperbarui = $simpan($request->validated(), $penugasan, $request->user());
 
         return response()->json(new PenugasanResource($diperbarui->load(['relawan', 'posko', 'subposko'])));
     }

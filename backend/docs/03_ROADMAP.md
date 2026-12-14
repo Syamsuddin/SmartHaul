@@ -95,3 +95,75 @@ di lingkungan nyata, baris lama perlu digeser atau data dimuat ulang sebelum dip
 
 Belum tuntas dari fitur yang disentuh:
 - Klausa `dasbor.kesehatan.kunjungan_hari_ini` pada kriteria F-07 menunggu `/dasbor` di B5b.
+
+## Perbaikan temuan review (2026-12-14)
+Review otomatis pada PR #4 dan #5 menghasilkan 50 temuan. Enam yang terberat diverifikasi langsung
+di kode sebelum disentuh, dan semuanya nyata. Yang diperbaiki pada slice ini, dengan tes regresi
+yang dibuktikan GAGAL sebelum perbaikan dan lulus sesudahnya:
+
+**Keamanan dan lingkup**
+- `relawan_id === relawan_id` membuat null sama dengan null: akun relawan tak tertaut (seperti
+  `relawan1` pada seeder) dianggap "yang ditugaskan" atas setiap laporan yang belum ditugaskan,
+  sehingga ia dapat membaca `pelapor_hp` dan `data_anak` serta mengubah status laporan.
+- `Laporan::dalamLingkup` dan `Penugasan::dalamLingkup` tidak punya cabang organisasi, sehingga
+  koordinator mitra jatuh ke kueri tanpa batas — bukan tanpa akses. Semua scope kini gagal-tertutup.
+- Relawan dikembalikan menjadi BACA-SAJA atas dirinya (docs/05 baris 20); swasunting akan membuat
+  NIK dan foto KTP terverifikasi bisa diganti tanpa tinjauan koordinator.
+- Koordinator tidak lagi bisa menugaskan relawan ke posko di luar zonanya.
+- Payload laporan yang ditolak diredaksi sebelum masuk `sync_penolakan`: sebelumnya foto dan
+  identitas anak tersimpan di sana, di luar jangkauan retensi.
+- FormRequest relawan kini mengotorisasi sebelum mencari NIK, menutup orakel status pendaftaran.
+
+**Idempotensi dan konkurensi**
+- Identitas kejadian diambil dari amplop, bukan payload (operator `+` PHP mempertahankan nilai kiri).
+- Pemeriksaan fase dan kapasitas pindah ke dalam transaksi berkunci, setelah duplikat disingkirkan.
+- Check-in mengunci baris penugasannya sendiri dan mempertahankan jam check-in pertama.
+- Verifikasi relawan, perubahan status laporan, dan retensi data anak kini atomik bersama auditnya.
+- Irisan tanggal penugasan diterjemahkan jadi 409, bukan 500.
+
+**Kontrak dan ketahanan**
+- `haul_id` yang tak dikenal ditolak 422, tidak lagi diam-diam berarti "haul aktif".
+- KP nonaktif menolak mutasi lewat REST, seperti jalur `/sync/push`.
+- Snapshot: `haul` jadi objek kosong, `jarak_km` dihilangkan saat kosong, pembangunan sinkron
+  dijaga kunci, dan ada salinan file sebagai degradasi tanpa Redis (docs/14).
+- Satu item cacat pada `/sync/push` tidak lagi menjatuhkan seluruh batch.
+- QR kartu ditanam sebagai data URI; dompdf tidak merender SVG sebaris.
+- Impor CSV memakai fgetcsv sehingga alamat berbaris banyak tidak terpecah.
+
+195 tes hijau (naik dari 172).
+
+**Belum dikerjakan, menunggu keputusan pengguna:** schema `Error` dipakai juga oleh
+`SyncPushResponse.hasil[].error`, sehingga kontrak sebenarnya meminta bentuk bersarang ganda
+`hasil[i].error.error.code`. Backend mengirim bentuk polos. Perbaikannya menyentuh kontrak lagi
+(gerbang manusia + bump versi), jadi ditahan sampai ada keputusan.
+
+## Perbaikan temuan review ronde 2 (2026-12-14)
+Gelombang kedua review (Copilot pada PR #6, CodeRabbit pada PR #4) menambah temuan di luar ronde 1.
+Yang diperbaiki, masing-masing dengan tes regresi yang dibuktikan gagal lebih dulu:
+
+- `Support\Kejadian`: `SELECT ... FOR UPDATE` hanya mengunci baris yang dikembalikannya, sehingga dua
+  penyisipan serentak dengan `client_uuid` sama sama-sama lolos dan yang kalah menerima 23505.
+  Pelanggaran unik pada `client_uuid` kini dijawab `duplikat`, bukan 500.
+- `/sync/push`: payload objek kosong kini sah (`present`, bukan `required`); kegagalan menulis jejak
+  penolakan tidak lagi menjatuhkan batch; byte NUL dibersihkan sebelum masuk jsonb.
+- **Keamanan**: jalur `kondisi_jalur` lewat `/sync/push` kini menegakkan policy `laporKondisi`.
+  Sebelumnya petugas bermodul parkir saja dapat menutup jalan lewat antrean offline, padahal
+  endpoint langsungnya menolaknya.
+- Penolakan `fase_tidak_aktif` kini ikut tercatat di `log_audit`, sebagaimana diminta docs/06 dan docs/14.
+- `HitungTerisiKp` mengunci baris KP sebelum menghitung, agar perintah hitung-ulang tidak menyimpan
+  total lama di atas total yang baru dikomit mutasi.
+- Rute: ruas nonaktif ditolak **422 validasi** dan masa berlaku yang beririsan ditolak **409**, persis
+  seperti docs/06 — bukan kode galat yang kebetulan mirip. Baris rute dikunci sebelum pivotnya diganti.
+- Sejumlah constraint basis data yang dulu muncul sebagai 500 kini dijawab 422: kode jalur dan kode
+  rute yang kembar, ruas yang sama dua kali dalam satu rute, `jalur` berbentuk objek berkunci,
+  koordinat berbentuk objek, serta `aktif`/`kp_tujuan` bernilai null pada kolom NOT NULL.
+- Ujung ruas yang sudah dipakai rute tidak bisa dipindah: rute tersimpan akan menjadi terputus tanpa
+  pernah divalidasi ulang, dan tetap tayang di snapshot.
+- Respons `POST /jalur/{id}/kondisi` mengembalikan kejadian yang baru dicatat, bukan kondisi terbaru.
+- `proyeksi:hitung-ulang` menolak bagian yang tak dikenal, dan kini benar-benar menghitung ulang stok.
+
+207 tes hijau (naik dari 195).
+
+Satu koreksi atas pekerjaan saya sendiri: tes "payload kosong" versi pertama lulus tanpa perbaikan,
+jadi ia tidak membuktikan apa pun. Tesnya diperbaiki agar menguji ALASAN penolakan, bukan sekadar
+bahwa item itu ditolak.

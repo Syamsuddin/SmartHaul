@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Buat laporan kejadian (docs/06 § Laporan). Idempoten per client_uuid: laporan
@@ -25,12 +26,15 @@ class BuatLaporan
     public function __invoke(array $data, Pengguna $pengguna): array
     {
         $haulId = $data['haul_id'] ?? Haul::aktif()?->id;
-        $dataAnak = $this->dataAnak($data);
 
         return Kejadian::catat(
             'laporan',
             $data['client_uuid'],
-            function () use ($data, $pengguna, $haulId, $dataAnak) {
+            function () use ($data, $pengguna, $haulId) {
+                // Foto ditulis DI DALAM cabang kejadian baru: menuliskannya lebih dulu
+                // membuat setiap kiriman ulang meninggalkan berkas bernama acak yang
+                // path-nya tak pernah tercatat, sehingga retensi tidak bisa menghapusnya.
+                $dataAnak = $this->dataAnak($data);
                 $laporan = Laporan::create(array_filter([
                     'id' => $data['client_uuid'],
                     'haul_id' => $haulId,
@@ -72,11 +76,32 @@ class BuatLaporan
         $base64 = $anak['foto_base64'] ?? null;
         unset($anak['foto_base64']);
 
-        if (is_string($base64) && $base64 !== '' && ($isi = base64_decode($base64, true)) !== false) {
-            $path = 'laporan_anak/'.$data['client_uuid'].'/'.Str::random(8).'.jpg';
-            Storage::disk((string) config('smarthaul.disk_dokumen'))->put($path, $isi);
-            $anak['foto_path'] = $path;
+        if (! is_string($base64) || $base64 === '') {
+            return $anak;
         }
+
+        $isi = base64_decode($base64, true);
+        if ($isi === false) {
+            throw ValidationException::withMessages([
+                'data_anak.foto_base64' => 'Isi base64 tidak dapat dibaca.',
+            ]);
+        }
+
+        $info = @getimagesizefromstring($isi);
+        if ($info === false || $info[2] !== IMAGETYPE_JPEG) {
+            throw ValidationException::withMessages([
+                'data_anak.foto_base64' => 'Foto anak harus berupa gambar JPEG.',
+            ]);
+        }
+
+        $path = 'laporan_anak/'.$data['client_uuid'].'/'.Str::random(8).'.jpg';
+        if (Storage::disk((string) config('smarthaul.disk_dokumen'))->put($path, $isi) === false) {
+            throw ValidationException::withMessages([
+                'data_anak.foto_base64' => 'Foto gagal disimpan ke penyimpanan privat; coba kirim ulang.',
+            ]);
+        }
+
+        $anak['foto_path'] = $path;
 
         return $anak;
     }

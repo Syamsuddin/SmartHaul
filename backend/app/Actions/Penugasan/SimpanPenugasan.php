@@ -4,8 +4,12 @@ namespace App\Actions\Penugasan;
 
 use App\Exceptions\GalatDomain;
 use App\Models\Haul;
+use App\Models\Pengguna;
 use App\Models\Penugasan;
+use App\Models\Posko;
 use App\Models\Relawan;
+use App\Models\Subposko;
+use Illuminate\Database\QueryException;
 
 /**
  * Tugaskan relawan ke posko/subposko (docs/06 § Relawan).
@@ -17,7 +21,7 @@ use App\Models\Relawan;
 class SimpanPenugasan
 {
     /** @param array<string, mixed> $data */
-    public function __invoke(array $data, ?Penugasan $penugasan = null): Penugasan
+    public function __invoke(array $data, ?Penugasan $penugasan = null, ?Pengguna $pengguna = null): Penugasan
     {
         $relawan = Relawan::findOrFail($data['relawan_id'] ?? ($penugasan === null ? null : $penugasan->relawan_id));
 
@@ -42,12 +46,66 @@ class SimpanPenugasan
             'status' => $data['status'] ?? null,
         ], fn ($nilai) => $nilai !== null);
 
-        if ($penugasan === null) {
-            return Penugasan::create($atribut);
+        if ($pengguna !== null) {
+            $this->pastikanDalamLingkup($relawan, $atribut, $pengguna);
         }
 
-        $penugasan->update($atribut);
+        try {
+            if ($penugasan === null) {
+                return Penugasan::create($atribut);
+            }
 
-        return $penugasan->refresh();
+            $penugasan->update($atribut);
+
+            return $penugasan->refresh();
+        } catch (QueryException $e) {
+            // 23P01 = exclusion_violation, dilempar constraint penugasan_tanpa_irisan.
+            // Tanpa terjemahan ini, irisan tanggal muncul sebagai 500, bukan 409 yang
+            // dijanjikan kontrak.
+            if ($e->getCode() === '23P01') {
+                throw GalatDomain::statusTidakSesuai(
+                    'Relawan ini sudah punya penugasan aktif pada rentang tanggal yang beririsan.',
+                    ['relawan_id' => $relawan->id],
+                );
+            }
+
+            throw $e;
+        }
+    }
+
+    /**
+     * Koordinator hanya boleh menugaskan relawan lingkupnya ke lokasi lingkupnya.
+     * Policy pada controller hanya memeriksa peran dan baris LAMA, sehingga tanpa
+     * pemeriksaan ini koordinator zona A dapat menempatkan relawan ke posko zona B.
+     *
+     * @param  array<string, mixed>  $atribut
+     */
+    private function pastikanDalamLingkup(Relawan $relawan, array $atribut, Pengguna $pengguna): void
+    {
+        if ($pengguna->adalahAdmin()) {
+            return;
+        }
+
+        if (! Relawan::query()->dalamLingkup($pengguna)->whereKey($relawan->id)->exists()) {
+            throw GalatDomain::diLuarLingkup('relawan di dalam lingkup Anda');
+        }
+
+        $zona = $pengguna->lingkupZonaId();
+        if ($zona === null) {
+            return;
+        }
+
+        $poskoId = $atribut['posko_id'] ?? null;
+        if ($poskoId !== null && ! Posko::where('id', $poskoId)->where('zona_koordinasi_id', $zona)->exists()) {
+            throw GalatDomain::diLuarLingkup('posko di dalam zona Anda');
+        }
+
+        $subposkoId = $atribut['subposko_id'] ?? null;
+        if ($subposkoId !== null && ! Subposko::where('subposko.id', $subposkoId)
+            ->whereExists(fn ($q) => $q->selectRaw('1')->from('posko')
+                ->whereColumn('posko.id', 'subposko.posko_id')
+                ->where('posko.zona_koordinasi_id', $zona))->exists()) {
+            throw GalatDomain::diLuarLingkup('subposko di dalam zona Anda');
+        }
     }
 }

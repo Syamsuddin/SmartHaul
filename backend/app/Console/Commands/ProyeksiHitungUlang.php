@@ -2,7 +2,9 @@
 
 namespace App\Console\Commands;
 
+use App\Actions\Logistik\HitungStokBarang;
 use App\Actions\Parkir\HitungTerisiKp;
+use App\Models\Barang;
 use App\Models\KantongParkir;
 use Illuminate\Console\Command;
 
@@ -16,9 +18,19 @@ class ProyeksiHitungUlang extends Command
 
     protected $description = 'Hitung ulang proyeksi (terisi KP, stok, porsi) dari tabel kejadian';
 
-    public function handle(HitungTerisiKp $hitungTerisi): int
+    public const BAGIAN = ['kp', 'stok', 'porsi', 'semua'];
+
+    public function handle(HitungTerisiKp $hitungTerisi, HitungStokBarang $hitungStok): int
     {
         $bagian = (string) $this->argument('bagian');
+
+        // Bagian yang tak dikenal dulu lolos tanpa menghitung apa pun dan tetap
+        // melaporkan SUKSES — kabar palsu justru pada saat pemulihan data.
+        if (! in_array($bagian, self::BAGIAN, true)) {
+            $this->error("Bagian '{$bagian}' tidak dikenal. Pilih: ".implode(', ', self::BAGIAN).'.');
+
+            return self::FAILURE;
+        }
 
         if (in_array($bagian, ['kp', 'semua'], true)) {
             $jumlah = 0;
@@ -29,9 +41,19 @@ class ProyeksiHitungUlang extends Command
             $this->info("Terisi kantong parkir dihitung ulang: {$jumlah} KP.");
         }
 
-        // stok (B5) dan porsi (B5) menyusul bersama modulnya.
-        if (in_array($bagian, ['stok', 'porsi'], true)) {
-            $this->warn("Proyeksi '{$bagian}' belum ada; modulnya dikerjakan pada slice B5.");
+        if (in_array($bagian, ['stok', 'semua'], true)) {
+            $jumlah = 0;
+            Barang::query()->each(function (Barang $barang) use ($hitungStok, &$jumlah) {
+                $hitungStok($barang);
+                $jumlah++;
+            });
+            $this->info("Stok barang dihitung ulang: {$jumlah} barang.");
+        }
+
+        // Porsi dapur dihitung saat dibaca, bukan disimpan sebagai kolom, jadi tak ada
+        // proyeksi yang perlu dibangun ulang untuknya (lihat HitungPorsiDapur).
+        if ($bagian === 'porsi') {
+            $this->warn('Porsi dapur dihitung saat dibaca; tidak ada cache yang perlu dihitung ulang.');
         }
 
         return self::SUCCESS;

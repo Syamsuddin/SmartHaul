@@ -124,7 +124,15 @@ class RelawanTest extends TestCase
         $html = app(TerbitkanKartu::class)->html($relawan);
 
         $this->assertStringContainsString($relawan->qr_token, $html);
-        $this->assertStringContainsString('<svg', $html, 'QR dirender sebagai SVG di kartu');
+
+        // QR ditanam sebagai data URI, bukan <svg> sebaris: dompdf tidak merender SVG
+        // sebaris (README § Limitations), jadi kartunya akan terbit tanpa QR tergambar.
+        $this->assertMatchesRegularExpression('#src="data:image/svg\+xml;base64,([A-Za-z0-9+/=]+)"#', $html);
+        preg_match('#src="data:image/svg\+xml;base64,([A-Za-z0-9+/=]+)"#', $html, $cocok);
+        $svg = (string) base64_decode($cocok[1], true);
+        $this->assertStringContainsString('<svg', $svg);
+        $this->assertStringNotContainsString('<svg', str_replace($cocok[0], '', $html),
+            'tidak boleh ada SVG sebaris yang tersisa di kartu');
         $this->assertStringNotContainsString('6303010101900009', $html, 'NIK utuh tidak boleh tercetak di kartu');
     }
 
@@ -282,5 +290,136 @@ class RelawanTest extends TestCase
     {
         $this->daftar([], 'parkir1')->assertForbidden();
         $this->assertSame(0, Relawan::count());
+    }
+
+    public function test_relawan_tidak_bisa_menyunting_datanya_sendiri(): void
+    {
+        $sendiri = $this->relawanAktif();
+        Pengguna::where('username', 'relawan1')->update(['relawan_id' => $sendiri->id]);
+
+        $this->patchJson("/api/v1/relawan/{$sendiri->id}", [
+            'nik' => '6303010101999999',
+        ], $this->masuk('relawan1'))->assertForbidden();
+
+        $this->assertSame(Nik::hash('6303010101900009'), $sendiri->refresh()->nik_hash,
+            'NIK terverifikasi tidak boleh diganti tanpa tinjauan koordinator');
+    }
+
+    public function test_koordinator_organisasi_tidak_melihat_relawan_organisasi_lain(): void
+    {
+        $this->relawanAktif();
+
+        $data = $this->getJson('/api/v1/relawan', $this->masuk('koordmitra'))->assertOk()->json('data');
+
+        $this->assertSame([], $data);
+    }
+
+    public function test_nik_pada_kolom_bytea_benar_benar_bukan_plaintext(): void
+    {
+        $this->daftar()->assertCreated();
+
+        // bytea dikembalikan PDO sebagai stream: meng-cast-nya ke string hanya
+        // menghasilkan "Resource id #n", sehingga asersi plaintext jadi hampa.
+        $mentah = DB::table('relawan')->value('nik');
+        $isi = is_resource($mentah) ? (string) stream_get_contents($mentah) : (string) $mentah;
+
+        $this->assertNotSame('', $isi);
+        $this->assertStringNotContainsString('6303010101900001', $isi);
+        $this->assertStringNotContainsString('Resource id', $isi);
+    }
+
+    public function test_koordinator_tidak_bisa_menugaskan_ke_posko_zona_lain(): void
+    {
+        $relawan = $this->relawanAktif('koord1');
+        $poskoZonaLain = $this->poskoZona('koord2');
+
+        $this->postJson('/api/v1/penugasan', [
+            'relawan_id' => $relawan->id,
+            'posko_id' => $poskoZonaLain->id,
+            'tanggal_mulai' => now()->addDays(10)->toDateString(),
+            'tanggal_selesai' => now()->addDays(11)->toDateString(),
+        ], $this->masuk('koord1'))
+            ->assertForbidden()
+            ->assertJsonPath('error.code', 'di_luar_lingkup');
+    }
+
+    public function test_penugasan_beririsan_ditolak_409_bukan_500(): void
+    {
+        $relawan = $this->relawanAktif('koord1');
+        $posko = $this->poskoZona('koord1')->id;
+
+        // relawanAktif() sudah membuat satu penugasan aktif tanpa batas tanggal,
+        // sehingga rentang apa pun beririsan dengannya.
+        $this->postJson('/api/v1/penugasan', [
+            'relawan_id' => $relawan->id,
+            'posko_id' => $posko,
+            'tanggal_mulai' => now()->toDateString(),
+            'tanggal_selesai' => now()->addDay()->toDateString(),
+        ], $this->masuk('admin'))
+            ->assertStatus(409)
+            ->assertJsonPath('error.code', 'status_tidak_sesuai');
+    }
+
+    public function test_checkin_dengan_penugasan_id_selesai_ditolak(): void
+    {
+        $relawan = $this->relawanAktif();
+        $penugasan = Penugasan::where('relawan_id', $relawan->id)->firstOrFail();
+        $penugasan->forceFill(['status' => 'selesai'])->save();
+
+        $this->postJson('/api/v1/checkin', [
+            'qr_token' => $relawan->qr_token,
+            'penugasan_id' => $penugasan->id,
+            'client_uuid' => (string) Str::uuid(),
+            'waktu' => now()->toIso8601String(),
+        ], $this->masuk('parkir1'))->assertStatus(409);
+
+        $this->assertNull($penugasan->refresh()->checkin_at);
+    }
+
+    public function test_pemindaian_kedua_dengan_uuid_berbeda_tidak_menggeser_jam_checkin(): void
+    {
+        $relawan = $this->relawanAktif();
+
+        $pertama = $this->postJson('/api/v1/checkin', [
+            'qr_token' => $relawan->qr_token,
+            'client_uuid' => (string) Str::uuid(),
+            'waktu' => now()->subMinutes(30)->toIso8601String(),
+        ], $this->masuk('parkir1'))->assertCreated();
+
+        $kedua = $this->postJson('/api/v1/checkin', [
+            'qr_token' => $relawan->qr_token,
+            'client_uuid' => (string) Str::uuid(),
+            'waktu' => now()->toIso8601String(),
+        ], $this->masuk('parkir1'))->assertOk();
+
+        $this->assertSame($pertama->json('checkin_at'), $kedua->json('checkin_at'),
+            'check-in pertama menang; pemindaian ulang tidak menimpa jamnya');
+    }
+
+    public function test_dokumen_bukan_jpeg_ditolak(): void
+    {
+        $this->daftar(['pas_foto_base64' => base64_encode('ini-bukan-gambar')])
+            ->assertStatus(422);
+
+        $this->assertSame(0, Relawan::count(), 'pendaftaran tidak boleh lolos dengan foto yang tak terpakai');
+    }
+
+    public function test_impor_menjaga_alamat_berbaris_banyak_di_dalam_tanda_kutip(): void
+    {
+        $csv = "nama_lengkap,nik,hp,alamat\n"
+            ."\"Relawan Berbaris\",6303010101900061,081200000061,\"Jalan Sekumpul No. 1\nRT 03 RW 02\"\n"
+            ."Relawan Biasa,6303010101900062,081200000062,Jalan Martapura\n";
+
+        $respons = $this->post('/api/v1/relawan/impor', [
+            'berkas' => UploadedFile::fake()->createWithContent('relawan.csv', $csv),
+        ], $this->masuk('admin'))->assertStatus(202);
+
+        // Pemotongan naif per baris memecah satu relawan jadi dua dan memunculkan
+        // baris tolak palsu; fgetcsv menjaga baris baru tetap di dalam fieldnya.
+        $this->assertSame(2, $respons->json('diterima'));
+        $this->assertSame(0, $respons->json('ditolak'));
+
+        $berbaris = Relawan::where('nik_hash', Nik::hash('6303010101900061'))->firstOrFail();
+        $this->assertStringContainsString('RT 03 RW 02', (string) $berbaris->alamat);
     }
 }

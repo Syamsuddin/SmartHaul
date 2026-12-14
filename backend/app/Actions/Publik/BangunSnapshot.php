@@ -14,6 +14,7 @@ use App\Models\Rute;
 use App\Models\Subposko;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
  * Bangun dokumen publik untuk jemaah (kontrak GET /publik/snapshot).
@@ -37,7 +38,10 @@ class BangunSnapshot
             'dibuat_at' => now()->toIso8601String(),
             // Tanggal puncak dan fase yang belum ditetapkan DIHILANGKAN, bukan dikirim
             // null: kontrak menyatakan keduanya bertipe string dan tidak mewajibkannya.
-            'haul' => $haul === null ? null : array_filter([
+            // Objek kosong, bukan null: schema SnapshotPublik mewajibkan `haul` ada,
+            // dan seluruh propertinya opsional — cabang "belum ada haul aktif" yang
+            // memang didukung tidak boleh menghasilkan respons publik yang tak sah.
+            'haul' => $haul === null ? (object) [] : array_filter([
                 'ke' => (int) $haul->ke,
                 'nama' => $haul->nama,
                 'tanggal_puncak' => $haul->tanggal_puncak?->toDateString(),
@@ -62,18 +66,83 @@ class BangunSnapshot
             ],
         ];
 
-        Cache::put(self::KUNCI_CACHE, $snapshot, now()->addMinutes(10));
+        $this->simpan($snapshot);
 
         return $snapshot;
     }
 
-    /** Snapshot terakhir; dibangun sinkron sekali bila cache kosong (docs/06). */
-    /** @return array<string, mixed> */
+    /**
+     * Snapshot terakhir untuk endpoint publik.
+     *
+     * Pembangunan sinkron dijaga KUNCI: tanpa itu, setelah penggelaran, kedaluwarsa,
+     * atau cache di-flush, setiap permintaan publik yang bersamaan sama-sama melihat
+     * cache kosong dan masing-masing menjalankan kueri 638 titik — basis data diserbu
+     * tepat pada saat paling ramai. Yang kalah menunggu sebentar lalu membaca hasilnya.
+     *
+     * Bila Redis tak tersedia, salinan file dipakai (docs/14 § Degradasi).
+     *
+     * @return array<string, mixed>
+     */
     public function terakhir(): array
     {
-        $tersimpan = Cache::get(self::KUNCI_CACHE);
+        $tersimpan = $this->baca();
+        if (is_array($tersimpan)) {
+            return $tersimpan;
+        }
 
-        return is_array($tersimpan) ? $tersimpan : $this();
+        try {
+            $kunci = Cache::lock(self::KUNCI_CACHE.':kunci', 30);
+        } catch (Throwable) {
+            return $this();
+        }
+
+        if (! $kunci->get()) {
+            // Tunggu pemenang kunci selesai, lalu baca hasilnya; bangun sendiri hanya
+            // bila penantian itu pun tidak membuahkan apa-apa.
+            $kunci->block(5, fn () => null);
+            $tersimpan = $this->baca();
+
+            return is_array($tersimpan) ? $tersimpan : $this();
+        }
+
+        try {
+            $tersimpan = $this->baca();
+
+            return is_array($tersimpan) ? $tersimpan : $this();
+        } finally {
+            $kunci->release();
+        }
+    }
+
+    /**
+     * Baca dari cache utama; bila penyimpanannya tak bisa dihubungi, jatuh ke salinan file.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function baca(): ?array
+    {
+        try {
+            $tersimpan = Cache::get(self::KUNCI_CACHE);
+        } catch (Throwable) {
+            // Redis mati melempar, bukan mengembalikan cache-miss: tanpa penjagaan ini
+            // endpoint publik membalas 500, padahal docs/14 menjanjikan degradasi.
+            $tersimpan = Cache::store('file')->get(self::KUNCI_CACHE);
+        }
+
+        return is_array($tersimpan) ? $tersimpan : null;
+    }
+
+    /** @param array<string, mixed> $snapshot */
+    private function simpan(array $snapshot): void
+    {
+        try {
+            Cache::put(self::KUNCI_CACHE, $snapshot, now()->addMinutes(10));
+        } catch (Throwable) {
+            // dibiarkan: salinan file di bawah tetap ditulis
+        }
+
+        // Salinan file selalu ditulis supaya degradasi punya sesuatu untuk dibaca.
+        Cache::store('file')->put(self::KUNCI_CACHE, $snapshot, now()->addMinutes(10));
     }
 
     /** @return list<array<string, mixed>> */
@@ -85,15 +154,17 @@ class BangunSnapshot
 
         return KantongParkir::query()->denganGeometri()
             ->where('haul_id', $haul->id)->where('aktif', true)->orderBy('kode')->get()
-            ->map(fn (KantongParkir $kp) => [
+            ->map(fn (KantongParkir $kp) => array_filter([
                 'kode' => $kp->kode,
                 'nama' => $kp->nama,
                 'zona_stiker_id' => $kp->zona_stiker_id,
                 'titik' => $kp->geometri('titik'),
+                // jarak_km boleh kosong di basis data, tetapi schema publik hanya
+                // menerima angka: dihilangkan saat belum diketahui, bukan dikirim null.
                 'jarak_km' => $kp->jarak_km,
                 'shuttle' => (bool) $kp->shuttle,
                 'status' => $kp->status(),
-            ])->all();
+            ], fn ($nilai) => $nilai !== null))->all();
     }
 
     /**

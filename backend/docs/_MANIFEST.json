@@ -566,7 +566,21 @@
     "Kolom bytea dibaca PDO pgsql sebagai stream yang hanya bisa dibaca sekali; tanpa rewind, pembacaan kedua (mis. setelah refresh()) menghasilkan potongan yang gagal didekripsi. Lihat App\\Casts\\NikTerenkripsi.",
     "Di OpenAPI 3.0 nullable: true hanya melonggarkan type, bukan enum: field enum+nullable tak pernah bisa bernilai null kecuali null ikut dicantumkan di dalam daftar enum. Ditemukan pada Relawan.jenis_kelamin dan Relawan.golongan_darah; diperbaiki di kontrak v0.1.3 atas persetujuan pengguna. Periksa pola ini setiap kali menambah enum nullable.",
     "Kolom jsonb dengan default basis data (rute.kp_tujuan) masih null pada model hasil create() sampai di-refresh; Resource harus menoleransi null.",
-    "Laravel menulis datetime sebagai string polos setelah mengonversinya ke zona aplikasi; PostgreSQL menafsirkan string polos itu memakai TimeZone sesi. Bila keduanya berbeda, SETIAP kolom timestamptz meleset sebesar beda zona (8 jam untuk WITA) dan tes round-trip tidak menangkapnya karena galatnya saling meniadakan. Zona sesi disamakan di config/database.php -> pgsql.timezone sejak B5a."
+    "Laravel menulis datetime sebagai string polos setelah mengonversinya ke zona aplikasi; PostgreSQL menafsirkan string polos itu memakai TimeZone sesi. Bila keduanya berbeda, SETIAP kolom timestamptz meleset sebesar beda zona (8 jam untuk WITA) dan tes round-trip tidak menangkapnya karena galatnya saling meniadakan. Zona sesi disamakan di config/database.php -> pgsql.timezone sejak B5a.",
+    "Operator + pada PHP mempertahankan nilai KIRI: `$payload + $amplop` membuat payload menimpa identitas kejadian. Amplop selalu ditaruh di kiri agar client_uuid dan waktu tetap milik server.",
+    "Perbandingan telanjang relawan_id === relawan_id membuat null sama dengan null: akun relawan tak tertaut dianggap 'yang ditugaskan' atas setiap laporan tak bertugas. Selalu syaratkan non-null lebih dulu.",
+    "scopeDalamLingkup tanpa cabang organisasi membuat koordinator mitra jatuh ke kueri TANPA BATAS, bukan tanpa akses. Setiap scope wajib gagal-tertutup untuk koordinator tanpa zona dan tanpa organisasi.",
+    "dompdf tidak merender <svg> sebaris (README Limitations, isu 320); pakai data URI. Kartu tetap terbit 200 tanpa QR tergambar, jadi cacatnya tak terlihat dari status respons.",
+    "Pemeriksaan keadaan yang dilakukan SEBELUM pemeriksaan duplikat membuat kiriman ulang ditolak oleh keadaan yang diubah kejadian aslinya; Support\\Kejadian menyediakan callback $periksa yang berjalan setelah duplikat disingkirkan.",
+    "Disk lokal dikonfigurasi throw=false, jadi Storage::put/delete mengembalikan false alih-alih melempar; hasilnya wajib diperiksa sebelum menyimpan path atau menandai retensi selesai.",
+    "Aturan per-item di FormRequest menjatuhkan seluruh batch /sync/push; validasi bentuk tiap item harus di dalam batas pemrosesan per-item (docs/14).",
+    "Base64 yang sah bukan bukti gambar: periksa isi dengan getimagesizefromstring sebelum menyimpan berkas identitas (docs/21).",
+    "SELECT ... FOR UPDATE hanya mengunci baris yang dikembalikannya: pada baris yang belum ada, dua penyisipan serentak dengan client_uuid sama sama-sama lolos dan yang kalah menerima 23505. Kejadian::catat menangkapnya sebagai duplikat.",
+    "Laravel mendekodekan payload objek kosong {} menjadi array kosong, yang GAGAL pada aturan 'required'; pakai 'present' bila kontrak mengizinkan objek kosong.",
+    "Byte NUL sah di JSON tetapi ditolak PostgreSQL pada jsonb maupun text; payload yang disimpan untuk audit harus dibersihkan, dan kegagalan menulis jejak tidak boleh menjatuhkan batch.",
+    "Jalur offline /sync/push melewati controller, jadi setiap policy yang ditegakkan endpoint langsung WAJIB ditegakkan ulang di TerimaKejadian.",
+    "Aturan 'nullable' pada kolom NOT NULL meloloskan null sampai ke basis data dan berakhir 500; pakai 'sometimes'.",
+    "Constraint UNIQUE dan EXCLUDE yang tidak punya padanan aturan validasi muncul sebagai 500, bukan 422/409: jalur.kode, rute(haul_id,kode), rute_jalur(rute_id,jalur_id), penugasan_tanpa_irisan."
   ],
   "assumptions": [
     "Haul ke-23 diperkirakan 2 Desember 2027 (5 Rajab 1449 H); belum ditetapkan resmi.",

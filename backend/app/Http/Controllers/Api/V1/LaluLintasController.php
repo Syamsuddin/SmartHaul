@@ -14,6 +14,7 @@ use App\Http\Resources\PersimpanganResource;
 use App\Http\Resources\ZonaStikerResource;
 use App\Models\Haul;
 use App\Models\Jalur;
+use App\Models\KondisiJalur;
 use App\Models\Persimpangan;
 use App\Models\ZonaStiker;
 use App\Support\Kejadian;
@@ -27,7 +28,7 @@ class LaluLintasController extends Controller
     {
         $this->authorize('viewAny', ZonaStiker::class);
 
-        $data = $request->validate(['haul_id' => ['nullable', 'uuid']]);
+        $data = $request->validate(['haul_id' => ['nullable', 'uuid', 'exists:haul,id']]);
         $haul = isset($data['haul_id']) ? Haul::find($data['haul_id']) : Haul::aktif();
 
         $zona = ZonaStiker::query()
@@ -112,7 +113,11 @@ class LaluLintasController extends Controller
         $this->authorize('laporKondisi', $jalur);
 
         $hasil = $catat($jalur, $request->validated(), $request->user());
-        $kondisi = $jalur->kondisiTerakhir()->first();
+
+        // Yang dikembalikan adalah kejadian yang baru saja dicatat, bukan kondisi
+        // TERBARU: laporan offline yang datang terlambat akan memulangkan kejadian
+        // orang lain, dan kiriman ulang UUID yang sama bisa memulangkan baris berbeda.
+        $kondisi = KondisiJalur::findOrFail($hasil['model']->id);
 
         return response()->json(
             new KondisiJalurResource($kondisi),

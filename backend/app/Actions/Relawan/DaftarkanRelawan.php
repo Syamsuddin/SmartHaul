@@ -5,6 +5,7 @@ namespace App\Actions\Relawan;
 use App\Models\Pengguna;
 use App\Models\Relawan;
 use App\Support\Nik;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -17,22 +18,30 @@ class DaftarkanRelawan
 {
     public function __construct(private readonly SimpanDokumenRelawan $dokumen) {}
 
-    /** @param array<string, mixed> $data */
+    /**
+     * Pendaftaran dan dokumennya satu transaksi: unggahan yang ditolak di tengah jalan
+     * dulu meninggalkan baris relawan yang sudah terlanjur tersimpan, padahal
+     * pemanggilnya menerima 422 — pendaftaran hantu yang memakai jatah NIK uniknya.
+     *
+     * @param  array<string, mixed>  $data
+     */
     public function __invoke(array $data, Pengguna $pengguna): Relawan
     {
         $nik = Nik::normalkan((string) $data['nik']);
 
-        $relawan = Relawan::create($this->atribut($data) + [
-            'nik' => $nik,
-            'nik_hash' => Nik::hash($nik),
-            'qr_token' => Str::random(32),
-            'status_keanggotaan' => 'calon',
-            'persetujuan_at' => ($data['persetujuan'] ?? false) ? now() : null,
-        ]);
+        return DB::transaction(function () use ($data, $nik) {
+            $relawan = Relawan::create($this->atribut($data) + [
+                'nik' => $nik,
+                'nik_hash' => Nik::hash($nik),
+                'qr_token' => Str::random(32),
+                'status_keanggotaan' => 'calon',
+                'persetujuan_at' => ($data['persetujuan'] ?? false) ? now() : null,
+            ]);
 
-        ($this->dokumen)($relawan, $data);
+            ($this->dokumen)($relawan, $data);
 
-        return $relawan->refresh();
+            return $relawan->refresh();
+        });
     }
 
     /**

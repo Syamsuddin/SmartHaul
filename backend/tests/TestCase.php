@@ -20,6 +20,19 @@ abstract class TestCase extends BaseTestCase
         return ['Authorization' => 'Bearer '.$token, 'Accept' => 'application/json'];
     }
 
+    /**
+     * JPEG 1x1 sungguhan untuk fixture unggahan. Sejak pemeriksaan berbasis isi
+     * (docs/21) diberlakukan, base64 dari teks sembarang ditolak — dan memang harus.
+     */
+    protected function jpegPalsu(): string
+    {
+        $gambar = imagecreatetruecolor(1, 1);
+        ob_start();
+        imagejpeg($gambar);
+
+        return base64_encode((string) ob_get_clean());
+    }
+
     protected function sandiDemo(): string
     {
         return DemoSeeder::SANDI;

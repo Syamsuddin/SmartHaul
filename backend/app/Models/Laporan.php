@@ -66,6 +66,21 @@ class Laporan extends Model implements BerGeometri
                 ->where('posko.zona_koordinasi_id', $zona));
         }
 
+        // Koordinator mitra/kontingen berlingkup ORGANISASI, bukan zona. Tanpa cabang ini
+        // lingkupZonaId() mereka null dan kuerinya lolos tanpa batas sama sekali — ia akan
+        // melihat seluruh laporan, termasuk pelapor_hp dan data_anak.
+        if ($org = $pengguna->lingkupOrganisasiId()) {
+            return $q->whereExists(fn ($sub) => $sub->selectRaw('1')
+                ->from('relawan')
+                ->whereColumn('relawan.id', 'laporan.relawan_id')
+                ->where('relawan.organisasi_id', $org));
+        }
+
+        // Gagal-tertutup: koordinator tanpa zona maupun organisasi tidak berlingkup apa pun.
+        if ($pengguna->peran === 'koordinator') {
+            return $q->whereRaw('false');
+        }
+
         return $q;
     }
 }

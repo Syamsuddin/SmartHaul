@@ -92,6 +92,10 @@ class Relawan extends Model
             return $q->where('relawan.organisasi_id', $org);
         }
 
+        if ($pengguna->peran === 'koordinator') {
+            return $q->whereRaw('false');
+        }
+
         return $q;
     }
 }

@@ -15,15 +15,15 @@ class PushRequest extends FormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
+        // HANYA amplop batch yang divalidasi di sini. Aturan per-item dulu ada di sini
+        // juga, dan akibatnya satu item cacat membuat SELURUH batch 422: saudara-saudara
+        // yang sah tidak diproses dan penolakannya pun tak tercatat — persis yang dilarang
+        // docs/14. Bentuk tiap item kini diperiksa di dalam TerimaKejadian, per item.
         return [
             'perangkat_id' => ['required', 'string', 'max:120'],
             // Batas 500 item per batch dikunci kontrak; lebih dari itu ditolak di gerbang.
             'item' => ['required', 'array', 'max:500'],
-            'item.*.client_uuid' => ['required', 'uuid'],
-            'item.*.jenis' => ['required', 'string', 'in:mutasi_parkir,mutasi_logistik,produksi_dapur,kunjungan,kondisi_jalur,kondisi_fasilitas,laporan,checkin'],
-            'item.*.target_id' => ['nullable', 'uuid'],
-            'item.*.payload' => ['required', 'array'],
-            'item.*.waktu' => ['required', 'date'],
+            'item.*' => ['array'],
         ];
     }
 }

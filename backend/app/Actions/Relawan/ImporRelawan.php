@@ -55,18 +55,29 @@ class ImporRelawan
         return ['diterima' => $diterima, 'ditolak' => count($galat), 'galat' => $galat];
     }
 
-    /** @return list<list<string|null>> */
+    /**
+     * Dibaca dengan fgetcsv dari aliran, bukan dipotong per baris lebih dulu: alamat
+     * relawan yang sah boleh memuat baris baru di dalam tanda kutip, dan pemotongan
+     * naif memecah satu relawan menjadi beberapa baris cacat — satu diterima tanpa
+     * alamat, satunya ditolak sebagai baris tolak palsu.
+     *
+     * @return list<list<string|null>>
+     */
     private function baca(UploadedFile $berkas): array
     {
-        $isi = (string) file_get_contents($berkas->getRealPath());
-        $baris = [];
-
-        foreach (preg_split('/\R/', $isi) ?: [] as $satu) {
-            if (trim($satu) === '') {
-                continue;
-            }
-            $baris[] = str_getcsv($satu, ',', '"', '\\');
+        $aliran = fopen($berkas->getRealPath(), 'rb');
+        if ($aliran === false) {
+            return [];
         }
+
+        $baris = [];
+        while (($kolom = fgetcsv($aliran, 0, ',', '"', '\\')) !== false) {
+            if ($kolom === [null]) {
+                continue; // baris kosong
+            }
+            $baris[] = $kolom;
+        }
+        fclose($aliran);
 
         return $baris;
     }

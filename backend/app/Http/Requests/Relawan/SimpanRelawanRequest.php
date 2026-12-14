@@ -10,9 +10,18 @@ use Illuminate\Foundation\Http\FormRequest;
 /** Schema RelawanInput pada ../kontrak/openapi.yaml. */
 class SimpanRelawanRequest extends FormRequest
 {
+    /**
+     * Validasi FormRequest berjalan SEBELUM otorisasi controller. Dengan authorize()
+     * selalu true, peran tanpa hak bisa membedakan NIK yang sudah terdaftar (422 dengan
+     * pesan duplikat) dari yang belum (403) — sebuah orakel status pendaftaran orang lain.
+     */
     public function authorize(): bool
     {
-        return true;
+        $relawan = $this->route('relawan');
+
+        return $relawan instanceof Relawan
+            ? $this->user()?->can('update', $relawan) ?? false
+            : $this->user()?->can('create', Relawan::class) ?? false;
     }
 
     /** @return array<string, mixed> */

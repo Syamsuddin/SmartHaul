@@ -17,11 +17,38 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class LaporanResource extends JsonResource
 {
+    /**
+     * Hak peran dihitung SEKALI per permintaan; hanya kasus yang benar-benar
+     * bergantung pada baris (relawan yang ditugaskan) yang diperiksa per laporan.
+     * Memanggil policy per baris menambah satu kueri exists untuk tiap laporan —
+     * satu halaman 100 laporan berarti 100 kueri tambahan.
+     */
+    private function bolehSensitif(Request $request): bool
+    {
+        $pengguna = $request->user();
+
+        if ($pengguna === null || $pengguna->peran === 'petugas') {
+            return false;
+        }
+
+        if ($pengguna->peran === 'relawan') {
+            return $pengguna->relawan_id !== null && $this->relawan_id === $pengguna->relawan_id;
+        }
+
+        if ($pengguna->adalahAdmin()) {
+            return true;
+        }
+
+        // Daftar sudah disaring scopeDalamLingkup dan endpoint satu baris sudah lewat
+        // authorize('view'), jadi baris yang sampai ke sini memang dalam lingkupnya.
+        return $pengguna->peran === 'koordinator'
+            && ($pengguna->lingkupZonaId() !== null || $pengguna->lingkupOrganisasiId() !== null);
+    }
+
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
-        $pengguna = $request->user();
-        $sensitif = $pengguna !== null && $pengguna->can('lihatDataSensitif', $this->resource);
+        $sensitif = $this->bolehSensitif($request);
 
         return array_merge([
             'id' => $this->id,

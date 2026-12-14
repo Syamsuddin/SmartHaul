@@ -13,9 +13,9 @@
     {
       "mulai": "2026-12-14T06:38:44+00:00",
       "selesai": null,
-      "step": 25,
-      "detik": 5950,
-      "tok_est": 189481
+      "step": 29,
+      "detik": 7304,
+      "tok_est": 297556
     }
   ],
   "step_berjalan": null,
@@ -875,13 +875,241 @@
         "Basis data yang sudah menulis timestamptz sebelum perbaikan menyimpan baris meleset 8 jam: perlu digeser sebelum penggelaran nyata"
       ],
       "selesai": "2026-12-14T10:58:44+00:00"
+    },
+    {
+      "fitur": "Perbaikan temuan review B2-B5a",
+      "rute": "Fitur baru (vertical slice)",
+      "mulai": "2026-12-14T11:01:49+00:00",
+      "rencana": [
+        "app/Policies/LaporanPolicy.php",
+        "app/Policies/RelawanPolicy.php",
+        "app/Policies/PenugasanPolicy.php",
+        "app/Models/Laporan.php",
+        "app/Models/Penugasan.php",
+        "app/Models/Relawan.php",
+        "app/Actions/Sync/TerimaKejadian.php",
+        "app/Actions/Parkir/CatatMutasiParkir.php",
+        "app/Actions/Penugasan/CatatCheckin.php",
+        "app/Actions/Penugasan/SimpanPenugasan.php",
+        "app/Actions/Relawan/VerifikasiRelawan.php",
+        "app/Actions/Relawan/SimpanDokumenRelawan.php",
+        "app/Actions/Relawan/ImporRelawan.php",
+        "app/Actions/Relawan/TerbitkanKartu.php",
+        "app/Actions/Laporan/BuatLaporan.php",
+        "app/Actions/Laporan/UbahLaporan.php",
+        "app/Actions/Laporan/TugaskanLaporan.php",
+        "app/Actions/Laporan/HapusDataAnak.php",
+        "app/Actions/Publik/BangunSnapshot.php",
+        "app/Http/Requests/Relawan/SimpanRelawanRequest.php",
+        "app/Http/Requests/Sync/PushRequest.php",
+        "app/Http/Requests/Parkir/SimpanKantongParkirRequest.php",
+        "app/Http/Controllers/Api/V1/KantongParkirController.php",
+        "app/Http/Controllers/Api/V1/PenugasanController.php",
+        "app/Http/Resources/LaporanResource.php",
+        "resources/views/kartu/relawan.blade.php",
+        "tests/Feature/RelawanTest.php",
+        "tests/Feature/LaporanTest.php",
+        "tests/Feature/ParkirTest.php",
+        "tests/Feature/SyncTest.php",
+        "tests/Feature/LingkupTest.php",
+        "tests/Feature/SnapshotTest.php",
+        "tests/Feature/KontrakTest.php",
+        "docs/_MANIFEST.json",
+        "docs/03_ROADMAP.md"
+      ],
+      "total_step": 0,
+      "step": [
+        {
+          "no": 1,
+          "nama": "Keamanan & lingkup peran",
+          "mulai": "2026-12-14T11:01:49+00:00",
+          "selesai": "2026-12-14T11:06:40+00:00",
+          "detik": 291,
+          "tok_est": 22975,
+          "muat": [
+            "app/Models/Laporan.php",
+            "app/Models/Penugasan.php",
+            "app/Models/Relawan.php",
+            "app/Policies/LaporanPolicy.php",
+            "app/Policies/RelawanPolicy.php",
+            "app/Support/Kejadian.php",
+            "app/Actions/Parkir/CatatMutasiParkir.php",
+            "app/Actions/Sync/TerimaKejadian.php",
+            "app/Actions/Laporan/TugaskanLaporan.php",
+            "tests/Feature/LaporanTest.php",
+            "tests/Feature/RelawanTest.php",
+            "tests/Feature/ParkirTest.php",
+            "tests/Feature/SyncTest.php"
+          ]
+        },
+        {
+          "no": 2,
+          "nama": "Konkurensi, berkas, dan kontrak",
+          "mulai": "2026-12-14T11:06:40+00:00",
+          "selesai": "2026-12-14T11:17:22+00:00",
+          "detik": 643,
+          "tok_est": 38970,
+          "muat": [
+            "app/Actions/Penugasan/CatatCheckin.php",
+            "app/Actions/Penugasan/SimpanPenugasan.php",
+            "app/Actions/Relawan/VerifikasiRelawan.php",
+            "app/Actions/Relawan/DaftarkanRelawan.php",
+            "app/Actions/Relawan/SimpanDokumenRelawan.php",
+            "app/Actions/Relawan/ImporRelawan.php",
+            "app/Actions/Relawan/TerbitkanKartu.php",
+            "app/Actions/Laporan/BuatLaporan.php",
+            "app/Actions/Laporan/UbahLaporan.php",
+            "app/Actions/Laporan/HapusDataAnak.php",
+            "app/Actions/Publik/BangunSnapshot.php",
+            "app/Actions/Sync/TerimaKejadian.php",
+            "app/Jobs/BangunSnapshotPublik.php",
+            "app/Http/Requests/Sync/PushRequest.php",
+            "app/Http/Requests/Parkir/SimpanKantongParkirRequest.php",
+            "app/Http/Requests/Relawan/SimpanRelawanRequest.php",
+            "app/Http/Controllers/Api/V1/KantongParkirController.php",
+            "app/Http/Controllers/Api/V1/PenugasanController.php",
+            "app/Http/Resources/LaporanResource.php",
+            "resources/views/kartu/relawan.blade.php",
+            "tests/TestCase.php",
+            "tests/Feature/RelawanTest.php",
+            "tests/Feature/LaporanTest.php",
+            "tests/Feature/ParkirTest.php",
+            "tests/Feature/SyncTest.php",
+            "docs/14_ERROR_HANDLING.md"
+          ]
+        },
+        {
+          "no": 3,
+          "nama": "Gerbang",
+          "mulai": "2026-12-14T11:17:22+00:00",
+          "selesai": "2026-12-14T11:18:10+00:00",
+          "detik": 48,
+          "tok_est": 9636,
+          "muat": [
+            "docs/_MANIFEST.json",
+            "docs/03_ROADMAP.md"
+          ]
+        }
+      ],
+      "detik": 982,
+      "tok_est": 71581,
+      "deviasi": [
+        "Slice ini memang menyentuh banyak berkas lintas B2-B5a: itulah lingkup temuannya. Tidak ada berkas di luar rencana selain yang muncul sebagai artefak awalan path"
+      ],
+      "warn_dilewati": [
+        "S1 tidak berlaku: slice perbaikan, bukan fitur baru; buktinya 23 tes regresi baru",
+        "S6 manual: tak ada validasi/otorisasi yang dilonggarkan — seluruh perubahan memperketat",
+        "S2 & S8 SKIP seperti biasa"
+      ],
+      "asumsi": [
+        "Enam temuan terberat diverifikasi langsung di kode sebelum disentuh; sisanya diperbaiki bila pembacaan kode membenarkannya"
+      ],
+      "dokumen_diperbarui": [
+        "docs/_MANIFEST.json (8 landmine baru)",
+        "docs/03_ROADMAP.md (catatan perbaikan review)"
+      ],
+      "landmine_tersentuh": [
+        "Operator + PHP mempertahankan nilai kiri",
+        "null === null pada perbandingan kepemilikan",
+        "scope tanpa cabang organisasi gagal-terbuka",
+        "dompdf tak merender SVG sebaris",
+        "pemeriksaan keadaan sebelum pemeriksaan duplikat",
+        "Storage throw=false mengembalikan false"
+      ],
+      "ditunda": [
+        "Bentuk hasil[].error pada /sync/push: kontrak meminta bersarang ganda; menunggu keputusan pengguna"
+      ],
+      "selesai": "2026-12-14T11:18:10+00:00"
+    },
+    {
+      "fitur": "Perbaikan review ronde 2",
+      "rute": "Fitur baru (vertical slice)",
+      "mulai": "2026-12-14T11:24:19+00:00",
+      "rencana": [
+        "app/Support/Kejadian.php",
+        "app/Actions/Parkir/CatatMutasiParkir.php",
+        "app/Actions/Parkir/HitungTerisiKp.php",
+        "app/Actions/Sync/TerimaKejadian.php",
+        "app/Actions/LaluLintas/SusunJalurRute.php",
+        "app/Console/Commands/ProyeksiHitungUlang.php",
+        "app/Http/Controllers/Api/V1/LaluLintasController.php",
+        "app/Http/Controllers/Api/V1/RuteController.php",
+        "app/Http/Requests/LaluLintas/SimpanJalurRequest.php",
+        "app/Http/Requests/LaluLintas/SimpanRuteRequest.php",
+        "app/Http/Requests/LaluLintas/SusunJalurRuteRequest.php",
+        "tests/Feature/ParkirTest.php",
+        "tests/Feature/SyncTest.php",
+        "tests/Feature/RuteTest.php",
+        "tests/Feature/SnapshotTest.php",
+        "docs/_MANIFEST.json",
+        "docs/03_ROADMAP.md"
+      ],
+      "total_step": 0,
+      "step": [
+        {
+          "no": 1,
+          "nama": "Kejadian, batch, dan audit",
+          "mulai": "2026-12-14T11:24:19+00:00",
+          "selesai": "2026-12-14T11:30:30+00:00",
+          "detik": 372,
+          "tok_est": 36494,
+          "muat": [
+            "app/Support/Kejadian.php",
+            "app/Actions/Parkir/CatatMutasiParkir.php",
+            "app/Actions/Parkir/HitungTerisiKp.php",
+            "app/Actions/Sync/TerimaKejadian.php",
+            "app/Actions/LaluLintas/SusunJalurRute.php",
+            "app/Actions/LaluLintas/PastikanRuteTakBeririsan.php",
+            "app/Console/Commands/ProyeksiHitungUlang.php",
+            "app/Http/Controllers/Api/V1/LaluLintasController.php",
+            "app/Http/Controllers/Api/V1/RuteController.php",
+            "app/Http/Requests/LaluLintas/SimpanJalurRequest.php",
+            "app/Http/Requests/LaluLintas/SimpanRuteRequest.php",
+            "app/Http/Requests/LaluLintas/SusunJalurRuteRequest.php",
+            "tests/Feature/RuteTest.php",
+            "tests/Feature/ParkirTest.php",
+            "tests/Feature/SnapshotTest.php",
+            "docs/06_BUSINESS_PROCESS.md",
+            "docs/14_ERROR_HANDLING.md",
+            "docs/_MANIFEST.json",
+            "docs/03_ROADMAP.md"
+          ]
+        }
+      ],
+      "detik": 372,
+      "tok_est": 36494,
+      "deviasi": [
+        "app/Actions/LaluLintas/PastikanRuteTakBeririsan.php: berkas baru di luar rencana; docs/06 meminta 409 untuk rute beririsan, dan FormRequest hanya bisa menjawab 422"
+      ],
+      "warn_dilewati": [
+        "S1 tidak berlaku (slice perbaikan); S6 manual: seluruh perubahan memperketat"
+      ],
+      "asumsi": [
+        "Ujung ruas yang sudah dipakai rute ditolak dipindah, alih-alih memvalidasi ulang seluruh rute terdampak: menolak lebih murah dan tak pernah menayangkan rute terputus"
+      ],
+      "dokumen_diperbarui": [
+        "docs/_MANIFEST.json (6 landmine)",
+        "docs/03_ROADMAP.md (catatan ronde 2)"
+      ],
+      "landmine_tersentuh": [
+        "SELECT FOR UPDATE tak mengunci baris yang belum ada",
+        "payload {} gagal pada required",
+        "byte NUL ditolak jsonb",
+        "policy wajib ditegakkan ulang di jalur offline",
+        "nullable pada kolom NOT NULL",
+        "constraint tanpa padanan validasi muncul sebagai 500"
+      ],
+      "ditunda": [
+        "Bentuk hasil[].error pada /sync/push: menunggu keputusan pengguna"
+      ],
+      "selesai": "2026-12-14T11:30:30+00:00"
     }
   ],
   "akumulasi": {
-    "detik": 5950,
-    "tok_est": 189481,
+    "detik": 7304,
+    "tok_est": 297556,
     "tok_terukur": 0,
-    "step": 25,
-    "fitur": 5
+    "step": 29,
+    "fitur": 7
   }
 }

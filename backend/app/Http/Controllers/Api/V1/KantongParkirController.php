@@ -12,6 +12,7 @@ use App\Models\Haul;
 use App\Models\KantongParkir;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class KantongParkirController extends Controller
 {
@@ -20,13 +21,16 @@ class KantongParkirController extends Controller
         $this->authorize('viewAny', KantongParkir::class);
 
         $data = $request->validate([
-            'haul_id' => ['nullable', 'uuid'],
+            // exists: haul yang tak dikenal dulu menjadi null, dan when() lalu MEMBUANG
+            // penyaringnya — permintaan untuk satu haul memulangkan KP seluruh haul.
+            'haul_id' => ['nullable', 'uuid', 'exists:haul,id'],
             'zona_stiker_id' => ['nullable', 'uuid'],
         ]);
         $haul = isset($data['haul_id']) ? Haul::find($data['haul_id']) : Haul::aktif();
 
         $kp = KantongParkir::query()->denganGeometri()
-            ->when($haul, fn ($q) => $q->where('haul_id', $haul->id))
+            // Tetap berlingkup haul meski tak ada haul aktif: tanpa haul, jawabannya kosong.
+            ->where('haul_id', $haul?->id)
             ->when($data['zona_stiker_id'] ?? null, fn ($q, $z) => $q->where('zona_stiker_id', $z))
             ->orderBy('kode')->get();
 
@@ -55,6 +59,12 @@ class KantongParkirController extends Controller
     {
         $this->authorize('catatMutasi', $kantong_parkir);
 
+        // KP yang sudah dinonaktifkan tidak lagi menerima mutasi — sama seperti jalur
+        // /sync/push, dan sesuai docs/06 yang meminta 404 untuk KP nonaktif.
+        if (! $kantong_parkir->aktif) {
+            throw new NotFoundHttpException('Kantong parkir sudah tidak aktif.');
+        }
+
         $hasil = $catat($kantong_parkir, $request->validated(), $request->user());
 
         return response()->json(
@@ -68,7 +78,7 @@ class KantongParkirController extends Controller
         $this->authorize('rekap', KantongParkir::class);
 
         $data = $request->validate([
-            'haul_id' => ['nullable', 'uuid'],
+            'haul_id' => ['nullable', 'uuid', 'exists:haul,id'],
             'fase' => ['nullable', 'in:kedatangan,kepulangan'],
             'kelompok' => ['nullable', 'in:zona_stiker,kantong_parkir,jam'],
         ]);
@@ -91,6 +101,10 @@ class KantongParkirController extends Controller
 
         if (isset($data['titik'])) {
             $data['titik'] = KantongParkir::dariGeoJson($data['titik']);
+        }
+
+        if (isset($data['geom'])) {
+            $data['geom'] = KantongParkir::dariGeoJson($data['geom']);
         }
 
         return $data + array_filter([

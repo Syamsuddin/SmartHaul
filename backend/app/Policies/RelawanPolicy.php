@@ -27,12 +27,13 @@ class RelawanPolicy
         return in_array($pengguna->peran, ['admin', 'koordinator'], true);
     }
 
+    /**
+     * Relawan BACA-SAJA atas datanya sendiri (docs/05 baris 20: "B (diri)").
+     * Mengizinkan swasunting berarti NIK dan foto KTP yang sudah diverifikasi bisa
+     * diganti tanpa ditinjau koordinator (docs/21); koreksi identitas lewat koordinator.
+     */
     public function update(Pengguna $pengguna, Relawan $relawan): bool
     {
-        if ($pengguna->peran === 'relawan') {
-            return $pengguna->relawan_id === $relawan->id;
-        }
-
         return $this->create($pengguna) && $this->dalamLingkup($pengguna, $relawan);
     }
 
