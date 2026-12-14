@@ -432,15 +432,27 @@ cd backend && php artisan test
 | `SeederTest` | 638 titik acuan termuat utuh |
 | `SyncTest` | `/sync/pull` dan perilaku delta |
 
-**Alur otomatis — belum aktif.** Empat berkas workflow ada di `backend/.github/workflows/` (`tests.yml`, `pull-requests.yml`, `issues.yml`, `update-changelog.yml`), tetapi GitHub Actions hanya membaca `.github/workflows/` di **akar repositori**. Selama berkas itu berada di dalam `backend/`, tidak ada satu pun yang dijalankan — PR di repo ini memang tampil tanpa check run.
+**Alur otomatis** — [`.github/workflows/ci.yml`](.github/workflows/ci.yml), berjalan pada setiap `pull_request`, pada `push` ke `main`, dan pada tag rilis `v*`. CI adalah gerbang langkah 1 `docs/25_RELEASE_CHECKLIST.md`: semuanya harus hijau sebelum merge ke `main`.
 
-> [!NOTE]
-> Untuk mengaktifkannya: pindahkan folder itu ke akar repo, lalu sesuaikan `working-directory: backend` pada langkah-langkahnya. Perlu juga mengubah pemicu `push` di `tests.yml` dari `master` ke `main` — berkas itu masih bawaan skeleton Laravel, dan branch utama repo ini bernama `main`.
+| Job | Langkah |
+|---|---|
+| **Backend (PHP 8.3 + PostGIS)** | `composer install` · `php artisan migrate` di atas layanan `postgis/postgis:16-3.4` · `php artisan test` (termasuk Kontrak dan AntiBocor) · `vendor/bin/pint --test` · `vendor/bin/phpstan analyse` level 6 |
+| **Konsistensi blueprint** | validator paket backend, validator paket frontend, dan gerbang lintas-paket pin versi kontrak |
 
-**Validator paket** — jalankan sebelum mengajukan perubahan:
+**Validator paket** — jalankan sebelum mengajukan perubahan. Dua yang pertama **harus dijalankan dari dalam foldernya** (sama seperti `working-directory: backend` di CI); dijalankan dari akar, keduanya gagal mencari `CLAUDE.md`:
 
 ```bash
-bash backend/scripts/validate.sh && bash frontend/scripts/validate.sh && bash kontrak/scripts/validate-kontrak.sh
+(cd backend && bash scripts/validate.sh)
+```
+
+```bash
+(cd frontend && bash scripts/validate.sh)
+```
+
+Gerbang lintas-paket justru sebaliknya — dijalankan dari akar monorepo:
+
+```bash
+bash kontrak/scripts/validate-kontrak.sh
 ```
 
 Status terakhir (2026-12-14): **backend 11/11 PASS · frontend 11/11 PASS · kontrak 8/8 PASS**.
