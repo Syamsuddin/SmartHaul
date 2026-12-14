@@ -4,9 +4,14 @@ namespace Tests\Feature;
 
 use App\Models\Haul;
 use App\Models\KantongParkir;
+use App\Models\Laporan;
 use App\Models\MutasiParkir;
+use App\Models\Penugasan;
+use App\Models\Posko;
+use App\Models\Relawan;
 use App\Models\SyncPenolakan;
 use App\Models\SyncPerangkat;
+use App\Support\Nik;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -189,5 +194,74 @@ class SyncTest extends TestCase
         $this->assertGreaterThan(100, $kp['titik']['coordinates'][0], 'bujur Kalsel ~114');
         $this->assertLessThan(0, $kp['titik']['coordinates'][1], 'lintang selatan negatif');
         $this->assertSame(['bus' => 0, 'r4' => 0, 'r2' => 0], $kp['terisi'], 'proyeksi awal nol');
+    }
+
+    public function test_push_laporan_membuat_laporan_dan_idempoten(): void
+    {
+        $uuid = (string) Str::uuid();
+        $item = [[
+            'client_uuid' => $uuid,
+            'jenis' => 'laporan',
+            'payload' => ['jenis' => 'kemacetan', 'deskripsi' => 'Antrean panjang di simpang pasar.'],
+            'waktu' => now()->toIso8601String(),
+        ]];
+
+        $pertama = $this->push($item, 'parkir1');
+        $this->assertSame('diterima', $pertama['hasil'][0]['status']);
+        $this->assertSame(1, Laporan::count());
+
+        $kedua = $this->push($item, 'parkir1');
+        $this->assertSame('duplikat', $kedua['hasil'][0]['status']);
+        $this->assertSame(1, Laporan::count());
+    }
+
+    public function test_push_checkin_mengisi_checkin_at(): void
+    {
+        $relawan = Relawan::create([
+            'nama_lengkap' => 'Relawan Sinkron',
+            'nik' => '6303010101900041',
+            'nik_hash' => Nik::hash('6303010101900041'),
+            'qr_token' => Str::random(32),
+            'status_keanggotaan' => 'aktif',
+        ]);
+        Penugasan::create([
+            'relawan_id' => $relawan->id,
+            'haul_id' => Haul::aktif()->id,
+            'posko_id' => Posko::value('id'),
+            'status' => 'aktif',
+        ]);
+
+        $hasil = $this->push([[
+            'client_uuid' => (string) Str::uuid(),
+            'jenis' => 'checkin',
+            'payload' => ['qr_token' => $relawan->qr_token],
+            'waktu' => now()->toIso8601String(),
+        ]], 'parkir1');
+
+        $this->assertSame('diterima', $hasil['hasil'][0]['status']);
+        $this->assertNotNull(Penugasan::where('relawan_id', $relawan->id)->value('checkin_at'));
+    }
+
+    public function test_push_laporan_dengan_payload_cacat_ditolak_tanpa_menjatuhkan_batch(): void
+    {
+        $hasil = $this->push([
+            [
+                'client_uuid' => (string) Str::uuid(),
+                'jenis' => 'laporan',
+                'payload' => ['jenis' => 'bukan_jenis', 'deskripsi' => 'Salah jenis.'],
+                'waktu' => now()->toIso8601String(),
+            ],
+            [
+                'client_uuid' => (string) Str::uuid(),
+                'jenis' => 'laporan',
+                'payload' => ['jenis' => 'medis', 'deskripsi' => 'Jemaah pingsan di shaf depan.'],
+                'waktu' => now()->toIso8601String(),
+            ],
+        ], 'parkir1');
+
+        $this->assertSame('ditolak', $hasil['hasil'][0]['status']);
+        $this->assertSame('validasi', $hasil['hasil'][0]['error']['code']);
+        $this->assertSame('diterima', $hasil['hasil'][1]['status']);
+        $this->assertSame(1, Laporan::count());
     }
 }

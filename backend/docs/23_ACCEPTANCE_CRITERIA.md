@@ -29,13 +29,7 @@ Per fitur aktif (fitur yang diterima diarsipkan ke `docs/_archive/23-{fitur}.md`
 - Given laporan selesai 30 hari lalu dengan `data_anak` dan foto, When `HapusDataAnak` jalan, Then `data_anak=null`, file hilang, `data_anak_dihapus_at` terisi; 29 hari → utuh.
 - Given `ClaudeFake` melempar limit, Then pesan tetap `baru`, tidak ada exception ke webhook.
 - **Verifikasi:** `php artisan test --filter="Laporan|Wa"`.
-
-## F-01 Relawan (`RelawanTest`)
-- Given NIK 16 digit valid, When `POST /relawan`, Then kolom `nik` bytea ≠ plaintext, `nik_hash` unik; NIK sama kedua kali → 422 `validasi.nik`.
-- Given relawan `calon`, When `GET /relawan/{id}/kartu` → 409; When diverifikasi `aktif` lalu kartu → 200 PDF berisi QR `qr_token`; When `POST /checkin` dengan QR itu + penugasan aktif → `checkin_at` terisi; kedua kali `client_uuid` sama → `duplikat`.
-- Given peran petugas, When `GET /relawan`, Then JSON tanpa kunci `nik`, `alamat`, `tanggal_lahir` (bukan null).
-- Given koordinator zona A membuka dokumen relawan zona A, Then 200 + `log_audit(lihat_dokumen)`; zona B → 403.
-- **Verifikasi:** `php artisan test --filter=Relawan`.
+- <!-- B3 (2026-12-14): butir `tugaskan` + 409 status mundur dan butir retensi `data_anak` sudah diterima (`tests/Feature/LaporanTest.php`). Sisa pada blok ini seluruhnya jalur WA/AI (F-12) dan dikerjakan di B7: webhook bertanda tangan, draf `ClaudeFake`, `jadikan-laporan`, serta perilaku saat limit AI. -->
 
 ## F-02 F-04 F-07 F-08 F-09 Layanan (`LogistikTest`, `DapurTest`, `KesehatanTest`, `PenginapanTest`, `KebersihanTest`)
 - Logistik: stok 10, ambang 5, keluar 6 → `stok=4`, `di_bawah_ambang=true`, `KirimPush` dipanggil sekali; keluar 6 lagi (stok 4) → 422.

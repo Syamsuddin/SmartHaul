@@ -13,9 +13,9 @@
     {
       "mulai": "2026-12-14T06:38:44+00:00",
       "selesai": null,
-      "step": 12,
-      "detik": 3953,
-      "tok_est": 60552
+      "step": 19,
+      "detik": 4882,
+      "tok_est": 119028
     }
   ],
   "step_berjalan": null,
@@ -362,13 +362,240 @@
         "Uji beban k6 (B6)"
       ],
       "selesai": "2026-12-14T10:05:26+00:00"
+    },
+    {
+      "fitur": "B3 Laporan & relawan",
+      "rute": "Fitur baru (vertical slice)",
+      "mulai": "2026-12-14T10:13:18+00:00",
+      "rencana": [
+        "app/Support/Nik.php",
+        "app/Models/Relawan.php",
+        "app/Models/Penugasan.php",
+        "app/Models/Laporan.php",
+        "app/Actions/Relawan/DaftarkanRelawan.php",
+        "app/Actions/Relawan/UbahRelawan.php",
+        "app/Actions/Relawan/VerifikasiRelawan.php",
+        "app/Actions/Relawan/ImporRelawan.php",
+        "app/Actions/Relawan/TerbitkanKartu.php",
+        "app/Actions/Relawan/AmbilDokumen.php",
+        "app/Actions/Penugasan/SimpanPenugasan.php",
+        "app/Actions/Penugasan/CatatCheckin.php",
+        "app/Actions/Laporan/BuatLaporan.php",
+        "app/Actions/Laporan/UbahLaporan.php",
+        "app/Actions/Laporan/TugaskanLaporan.php",
+        "app/Actions/Laporan/HapusDataAnak.php",
+        "app/Http/Requests/Relawan/SimpanRelawanRequest.php",
+        "app/Http/Requests/Relawan/VerifikasiRelawanRequest.php",
+        "app/Http/Requests/Relawan/ImporRelawanRequest.php",
+        "app/Http/Requests/Penugasan/SimpanPenugasanRequest.php",
+        "app/Http/Requests/Penugasan/CheckinRequest.php",
+        "app/Http/Requests/Laporan/BuatLaporanRequest.php",
+        "app/Http/Requests/Laporan/UbahLaporanRequest.php",
+        "app/Http/Requests/Laporan/TugaskanLaporanRequest.php",
+        "app/Http/Controllers/Api/V1/RelawanController.php",
+        "app/Http/Controllers/Api/V1/PenugasanController.php",
+        "app/Http/Controllers/Api/V1/LaporanController.php",
+        "app/Policies/RelawanPolicy.php",
+        "app/Policies/PenugasanPolicy.php",
+        "app/Policies/LaporanPolicy.php",
+        "app/Http/Resources/RelawanResource.php",
+        "app/Http/Resources/LaporanResource.php",
+        "app/Console/Commands/HapusDataAnakKedaluwarsa.php",
+        "resources/views/kartu/relawan.blade.php",
+        "config/smarthaul.php",
+        "routes/api.php",
+        "routes/console.php",
+        "app/Actions/Sync/TerimaKejadian.php",
+        "composer.json",
+        "composer.lock",
+        "tests/Feature/RelawanTest.php",
+        "tests/Feature/LaporanTest.php",
+        "tests/Feature/KontrakTest.php",
+        "tests/Feature/AntiBocorTest.php"
+      ],
+      "total_step": 0,
+      "step": [
+        {
+          "no": 1,
+          "nama": "Skema/migrasi (dilewati: tabel sudah ada)",
+          "mulai": "2026-12-14T10:13:24+00:00",
+          "selesai": "2026-12-14T10:13:24+00:00",
+          "detik": 1,
+          "tok_est": 4059,
+          "muat": [
+            "database/migrations/2026_12_14_000002_create_relawan_tables.php",
+            "database/migrations/2026_12_14_000005_create_laporan_ai_sync_tables.php"
+          ]
+        },
+        {
+          "no": 2,
+          "nama": "Model/akses data",
+          "mulai": "2026-12-14T10:13:25+00:00",
+          "selesai": "2026-12-14T10:14:10+00:00",
+          "detik": 46,
+          "tok_est": 4066,
+          "muat": [
+            "app/Support/Nik.php",
+            "app/Models/Relawan.php",
+            "app/Models/Penugasan.php",
+            "app/Models/Laporan.php",
+            "config/smarthaul.php",
+            "config/filesystems.php",
+            "docs/05_USER_ROLE.md"
+          ]
+        },
+        {
+          "no": 3,
+          "nama": "Service/logika domain",
+          "mulai": "2026-12-14T10:14:10+00:00",
+          "selesai": "2026-12-14T10:16:44+00:00",
+          "detik": 155,
+          "tok_est": 9499,
+          "muat": [
+            "app/Actions/Relawan/DaftarkanRelawan.php",
+            "app/Actions/Relawan/SimpanDokumenRelawan.php",
+            "app/Actions/Relawan/UbahRelawan.php",
+            "app/Actions/Relawan/VerifikasiRelawan.php",
+            "app/Actions/Relawan/TerbitkanKartu.php",
+            "app/Actions/Relawan/AmbilDokumen.php",
+            "app/Actions/Relawan/ImporRelawan.php",
+            "app/Actions/Penugasan/SimpanPenugasan.php",
+            "app/Actions/Penugasan/CatatCheckin.php",
+            "app/Actions/Laporan/BuatLaporan.php",
+            "app/Actions/Laporan/UbahLaporan.php",
+            "app/Actions/Laporan/TugaskanLaporan.php",
+            "app/Actions/Laporan/HapusDataAnak.php",
+            "app/Models/Concerns/PunyaGeometri.php",
+            "app/Exceptions/GalatDomain.php",
+            "docs/06_BUSINESS_PROCESS.md"
+          ]
+        },
+        {
+          "no": 4,
+          "nama": "Endpoint/controller/rute",
+          "mulai": "2026-12-14T10:16:44+00:00",
+          "selesai": "2026-12-14T10:20:00+00:00",
+          "detik": 197,
+          "tok_est": 12705,
+          "muat": [
+            "app/Http/Requests/Relawan/SimpanRelawanRequest.php",
+            "app/Http/Requests/Relawan/VerifikasiRelawanRequest.php",
+            "app/Http/Requests/Relawan/ImporRelawanRequest.php",
+            "app/Http/Requests/Penugasan/SimpanPenugasanRequest.php",
+            "app/Http/Requests/Penugasan/CheckinRequest.php",
+            "app/Http/Requests/Laporan/BuatLaporanRequest.php",
+            "app/Http/Requests/Laporan/UbahLaporanRequest.php",
+            "app/Http/Requests/Laporan/TugaskanLaporanRequest.php",
+            "app/Policies/RelawanPolicy.php",
+            "app/Policies/PenugasanPolicy.php",
+            "app/Policies/LaporanPolicy.php",
+            "app/Http/Resources/RelawanResource.php",
+            "app/Http/Resources/LaporanResource.php",
+            "app/Http/Controllers/Controller.php",
+            "app/Http/Controllers/Api/V1/RelawanController.php",
+            "app/Http/Controllers/Api/V1/PenugasanController.php",
+            "app/Http/Controllers/Api/V1/LaporanController.php",
+            "app/Console/Commands/HapusDataAnakKedaluwarsa.php",
+            "resources/views/kartu/relawan.blade.php",
+            "routes/api.php",
+            "routes/console.php",
+            "app/Actions/Sync/TerimaKejadian.php",
+            "kontrak/openapi.yaml"
+          ]
+        },
+        {
+          "no": 5,
+          "nama": "UI (dilewati: paket backend; satu-satunya view adalah kartu PDF)",
+          "mulai": "2026-12-14T10:20:00+00:00",
+          "selesai": "2026-12-14T10:20:00+00:00",
+          "detik": 1,
+          "tok_est": 741,
+          "muat": [
+            "resources/views/kartu/relawan.blade.php"
+          ]
+        },
+        {
+          "no": 6,
+          "nama": "Tes",
+          "mulai": "2026-12-14T10:20:00+00:00",
+          "selesai": "2026-12-14T10:27:34+00:00",
+          "detik": 455,
+          "tok_est": 17691,
+          "muat": [
+            "tests/Feature/RelawanTest.php",
+            "tests/Feature/LaporanTest.php",
+            "tests/Feature/KontrakTest.php",
+            "tests/Feature/AntiBocorTest.php",
+            "tests/Feature/SyncTest.php",
+            "tests/TestCase.php",
+            "app/Casts/NikTerenkripsi.php",
+            "app/Support/Nik.php",
+            "app/Http/Resources/RelawanResource.php",
+            "app/Models/Relawan.php",
+            "docs/23_ACCEPTANCE_CRITERIA.md",
+            "docs/13_TESTING.md"
+          ]
+        },
+        {
+          "no": 7,
+          "nama": "Gerbang fitur",
+          "mulai": "2026-12-14T10:27:34+00:00",
+          "selesai": "2026-12-14T10:28:47+00:00",
+          "detik": 74,
+          "tok_est": 9715,
+          "muat": [
+            "docs/23_ACCEPTANCE_CRITERIA.md",
+            "docs/_archive/23-F-01-relawan.md",
+            "docs/03_ROADMAP.md",
+            "docs/_MANIFEST.json",
+            "docs/24_DEFINITION_OF_DONE.md"
+          ]
+        }
+      ],
+      "detik": 929,
+      "tok_est": 58476,
+      "deviasi": [
+        "app/Actions/Relawan/SimpanDokumenRelawan.php: dipecah dari DaftarkanRelawan agar penulisan pas foto/foto KTP ke disk privat punya satu rumah (dipakai juga oleh UbahRelawan dan AmbilDokumen)",
+        "app/Casts/NikTerenkripsi.php: cast bawaan 'encrypted' gagal pada kolom bytea PostgreSQL; cast ini mengembalikan bentuk escape \\\\x... ke teks sebelum mendekripsi",
+        "app/Http/Controllers/Controller.php: tambah helper halaman() agar amplop paginasi sama persis dengan schema Paginated kontrak (meta.page, bukan current_page)",
+        "app/Models/Relawan.php, config/smarthaul.php, routes/api.php, routes/console.php, app/Actions/Sync/TerimaKejadian.php: memang di dalam rencana; muncul di S7 hanya karena rencana ditulis relatif terhadap backend/ sedangkan akar git ada di atasnya",
+        "app/Actions/Relawan/TerbitkanKartu.php: ditambah method html() agar isi kartu (QR + NIK tersamar) bisa diuji; aliran PDF terkompresi tidak bisa dibaca ulang oleh tes"
+      ],
+      "warn_dilewati": [
+        "S1 dibuktikan manual: 26 tes bernama di RelawanTest + LaporanTest dipetakan ke tiap butir kriteria F-01 dan dua butir F-06",
+        "S6 dibuktikan manual: metode controller terpanjang 16 baris (SyncController::pull, warisan B1), seluruh logika domain di app/Actions/*, authorize() di tiap aksi, 0 tes di-skip",
+        "S7: dua berkas benar-benar di luar rencana (SimpanDokumenRelawan, NikTerenkripsi), sisanya artefak awalan path",
+        "S2 SKIP: perintah.test_satu tak diisi di ledger, verifikasi lewat S3",
+        "S8 SKIP: paket backend tanpa dokumen 26"
+      ],
+      "asumsi": [
+        "Relawan tidak menerima NIK/alamat/tanggal lahirnya sendiri: docs/05 menyebut field sensitif hanya untuk admin dan koordinator lingkup, tanpa pengecualian pemilik data",
+        "Check-in boleh dicatat peran mana pun yang memegang pemindai; keabsahan dibuktikan oleh QR, bukan oleh peran",
+        "Impor CSV menandai persetujuan = true karena berkasnya berasal dari formulir kertas bertanda tangan"
+      ],
+      "dokumen_diperbarui": [
+        "docs/23_ACCEPTANCE_CRITERIA.md (F-01 diarsipkan, butir ketiga dikoreksi perannya; F-06 dianotasi)",
+        "docs/_archive/23-F-01-relawan.md (baru)",
+        "docs/03_ROADMAP.md (B3 selesai + catatan)",
+        "docs/_MANIFEST.json (3 landmine)"
+      ],
+      "landmine_tersentuh": [
+        "PostgreSQL tidak punya max(uuid): latestOfMany/ofMany pada model berkunci UUID gagal saat dijalankan",
+        "Kolom bytea dibaca sebagai stream sekali pakai; perlu rewind sebelum dekripsi",
+        "OpenAPI 3.0 nullable: true tidak melonggarkan enum, sehingga field enum+nullable tak pernah bisa null"
+      ],
+      "ditunda": [
+        "Seluruh jalur WA/AI pada F-06 (webhook, draf AI, jadikan-laporan) ke B7",
+        "Perbaikan kontrak untuk enum+nullable pada Relawan: gerbang manusia + bump versi"
+      ],
+      "selesai": "2026-12-14T10:28:47+00:00"
     }
   ],
   "akumulasi": {
-    "detik": 3953,
-    "tok_est": 60552,
+    "detik": 4882,
+    "tok_est": 119028,
     "tok_terukur": 0,
-    "step": 12,
-    "fitur": 2
+    "step": 19,
+    "fitur": 3
   }
 }

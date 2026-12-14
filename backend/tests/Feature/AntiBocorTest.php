@@ -2,8 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Relawan\TerbitkanKartu;
+use App\Models\Pengguna;
 use App\Models\Relawan;
+use App\Support\Nik;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
@@ -114,5 +118,58 @@ class AntiBocorTest extends TestCase
         $this->assertStringNotContainsString('SQLSTATE', $isi);
         $this->assertStringNotContainsString('vendor/', $isi);
         $this->assertStringNotContainsString('Exception', $isi);
+    }
+
+    public function test_daftar_relawan_untuk_relawan_bersih(): void
+    {
+        $relawan = Relawan::create([
+            'nama_lengkap' => 'Relawan Bocor',
+            'nik' => '6303010101900051',
+            'nik_hash' => Nik::hash('6303010101900051'),
+            'alamat' => 'Jalan Rahasia',
+            'qr_token' => Str::random(32),
+            'status_keanggotaan' => 'aktif',
+        ]);
+        Pengguna::where('username', 'relawan1')->update(['relawan_id' => $relawan->id]);
+
+        $respons = $this->getJson('/api/v1/relawan', $this->masuk('relawan1'))->assertOk();
+
+        $this->assertSame([], $this->pindai($respons->json()), 'relawan tidak menerima field pribadi');
+        $this->assertStringNotContainsString('6303010101900051', $respons->getContent(),
+            'NIK utuh tidak boleh muncul di badan respons dalam bentuk apa pun');
+    }
+
+    public function test_laporan_untuk_petugas_tanpa_pelapor_hp_dan_data_anak(): void
+    {
+        $this->postJson('/api/v1/laporan', [
+            'jenis' => 'anak_hilang',
+            'deskripsi' => 'Anak terpisah di gerbang utara.',
+            'pelapor_hp' => '081299999999',
+            'data_anak' => ['nama' => 'Anak', 'usia' => 5],
+            'client_uuid' => (string) Str::uuid(),
+            'waktu' => now()->toIso8601String(),
+        ], $this->masuk('parkir1'))->assertCreated();
+
+        $respons = $this->getJson('/api/v1/laporan', $this->masuk('parkir1'))->assertOk();
+
+        $this->assertSame([], $this->pindai($respons->json()),
+            'petugas melihat laporannya sendiri tanpa nomor pelapor dan data anak');
+        $this->assertStringNotContainsString('081299999999', $respons->getContent());
+    }
+
+    public function test_kartu_relawan_tidak_memuat_nik_utuh(): void
+    {
+        $relawan = Relawan::create([
+            'nama_lengkap' => 'Relawan Kartu',
+            'nik' => '6303010101900052',
+            'nik_hash' => Nik::hash('6303010101900052'),
+            'qr_token' => Str::random(32),
+            'status_keanggotaan' => 'aktif',
+        ]);
+
+        $html = app(TerbitkanKartu::class)->html($relawan);
+
+        $this->assertStringNotContainsString('6303010101900052', $html);
+        $this->assertStringContainsString('****0052', $html);
     }
 }
