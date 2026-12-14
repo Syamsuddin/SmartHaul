@@ -1,0 +1,38 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\BerkunciUuid;
+use App\Models\Concerns\PunyaGeometri;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/** Ruas antara dua persimpangan; arah tidak melekat pada jalur (docs/04). */
+class Jalur extends Model
+{
+    use BerkunciUuid, PunyaGeometri;
+
+    protected $table = 'jalur';
+
+    protected $guarded = ['id'];
+
+    protected function casts(): array
+    {
+        return ['aktif' => 'boolean'];
+    }
+
+    public function kolomGeometri(): array
+    {
+        return ['geom'];
+    }
+
+    public function pAwal(): BelongsTo
+    {
+        return $this->belongsTo(Persimpangan::class, 'p_awal_id');
+    }
+
+    public function pAkhir(): BelongsTo
+    {
+        return $this->belongsTo(Persimpangan::class, 'p_akhir_id');
+    }
+}

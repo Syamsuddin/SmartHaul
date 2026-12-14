@@ -1,0 +1,425 @@
+{
+  "app": {
+    "name": "SmartHaul (frontend)",
+    "description": "Aplikasi Flutter (Android, iOS, Web) untuk petugas lapangan, relawan, koordinator, dan admin Tim Induk Sekumpul: offline-first, satu kode untuk aplikasi HP dan dasbor web. Halaman publik jemaah (landing + peta) bukan bagian paket ini (milik backend, Blade ringan). Mengonsumsi kontrak kontrak/openapi.yaml.",
+    "type": "greenfield"
+  },
+  "confirmed_at": "2026-12-14T07:00:00+08:00",
+  "requirements": {
+    "goal": "Petugas di tengah keramaian tanpa sinyal tetap dapat mencatat kendaraan, porsi, stok, kondisi, dan laporan dengan satu-dua ketukan, lalu semuanya tersinkron otomatis; koordinator dan admin melihat satu dasbor dan peta yang sama.",
+    "success_metric": "Layar pencatat gerbang KP, produksi dapur, mutasi logistik, kunjungan, buat laporan, check-in, dan tugas saya berfungsi penuh dalam mode pesawat dan tersinkron tanpa duplikasi; relawan melihat ≤ 5 menu; waktu buka aplikasi ke layar kerja ≤ 3 detik di Android kelas menengah.",
+    "features": [
+      {
+        "id": "F-01",
+        "name": "Relawan: daftar & verifikasi, shift & penugasan, kartu identitas, check-in QR, tugas saya",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-02",
+        "name": "Logistik: stok barang, mutasi (offline)",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-03",
+        "name": "Parkir: kantong parkir, pencatat gerbang KP Bus/R4/R2 per stiker (offline), rekap kendaraan",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-04",
+        "name": "Dapur: dapur umum, produksi & penyaluran (offline)",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-05",
+        "name": "Lalu lintas: jaringan J & P (peta), rute resmi, susun rute, zona & stiker",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-06",
+        "name": "Laporan: daftar, detail, buat laporan (offline)",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-07",
+        "name": "Kesehatan: posko kesehatan, catat kunjungan (offline)",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-08",
+        "name": "Penginapan",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-09",
+        "name": "Fasilitas kebersihan (offline)",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-11",
+        "name": "Dasbor komando, peta operasi, rekap & laporan",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-12",
+        "name": "Kotak masuk WA & verifikasi draf AI",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-13",
+        "name": "Ringkasan AI",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-14",
+        "name": "Prediksi kebutuhan, periode haul & data historis",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-16",
+        "name": "Masuk, struktur lapangan (zona koordinasi, posko & subposko), organisasi mitra, pengguna, master wilayah",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-17",
+        "name": "Offline-first: basis data lokal, antrean kejadian, status sinkronisasi",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-18",
+        "name": "Pengumuman & notifikasi push",
+        "priority": "mvp"
+      }
+    ],
+    "out_of_scope": [
+      "Halaman publik jemaah (landing, peta publik, chatbot): milik backend sebagai Blade ringan (F-10, F-15).",
+      "Logika otorisasi: FE hanya menyembunyikan menu; penegakan di backend.",
+      "Menghitung stok/terisi di klien sebagai sumber kebenaran: FE menampilkan angka server + antrean lokal yang belum terkirim, berlabel.",
+      "Pemanggilan Claude API atau WhatsApp API dari aplikasi.",
+      "Peta offline penuh (tile dipaketkan): tile OSM di-cache terbatas; tanpa sinyal, peta menampilkan titik di atas tile yang sudah ter-cache saja.",
+      "Mode gelap kustom di luar skema Material 3 bawaan."
+    ],
+    "roles": [
+      {
+        "name": "admin",
+        "visible_menus": [
+          "semua 13 menu admin"
+        ],
+        "note": "visibilitas saja; penegakan di BE"
+      },
+      {
+        "name": "koordinator",
+        "visible_menus": [
+          "Dasbor organisasi/zona",
+          "Relawan",
+          "Laporan",
+          "Logistik",
+          "Dapur",
+          "Pengumuman internal",
+          "Ringkasan AI"
+        ]
+      },
+      {
+        "name": "petugas",
+        "visible_menus": [
+          "modul[] miliknya",
+          "Buat laporan",
+          "Status sinkronisasi"
+        ]
+      },
+      {
+        "name": "relawan",
+        "visible_menus": [
+          "Tugas saya",
+          "Check-in QR",
+          "Buat laporan",
+          "Pengumuman",
+          "Status sinkronisasi"
+        ]
+      }
+    ],
+    "processes": [
+      {
+        "name": "Pencatat gerbang KP offline",
+        "happy_path": "Buka layar KP → grid tombol jenis × stiker → tiap ketukan menulis baris kejadian di drift (client_uuid) → badge 'belum terkirim' naik → SyncWorker push batch 500 → hasil per item → baris ditandai terkirim/duplikat",
+        "failure": "Server 409 fase_tidak_aktif → item ditandai ditolak dengan alasan, tidak diulang; 422 kapasitas → ditolak + tampil di Status sinkronisasi; tanpa sinyal → antre"
+      },
+      {
+        "name": "Buat laporan offline",
+        "happy_path": "Formulir → simpan lokal → kirim saat sinyal → detail laporan tampil status baru",
+        "failure": "Foto > batas → kompres di klien; gagal kirim 5× → tetap antre, tampil peringatan"
+      },
+      {
+        "name": "Masuk & muat data",
+        "happy_path": "Login → simpan token aman → sync/pull penuh → layar sesuai peran",
+        "failure": "Token kedaluwarsa saat offline → tetap bisa mencatat; login ulang saat sinyal kembali tanpa kehilangan antrean"
+      }
+    ],
+    "entities": [
+      {
+        "name": "lihat kontrak/openapi.yaml dan 07 backend",
+        "key_attrs": [],
+        "relations": []
+      }
+    ],
+    "sensitive_data": [
+      "Token Sanctum di flutter_secure_storage.",
+      "Basis data drift terenkripsi (SQLCipher) karena memuat nama relawan, laporan, dan nomor HP pelapor.",
+      "Foto KTP tidak pernah disimpan di cache lokal; ditampilkan dari endpoint dokumen lalu dibuang."
+    ],
+    "stack": {
+      "backend": "lihat paket backend",
+      "frontend": "Flutter 3.27+ / Dart 3.6+; Riverpod 2; go_router; drift (SQLite, SQLCipher); dio + api_client hasil codegen; flutter_map 7 + OSM; mobile_scanner (QR); firebase_messaging; flutter_secure_storage; workmanager/background_fetch untuk sync",
+      "db": "drift (lokal)",
+      "versions": {
+        "flutter": ">=3.27",
+        "dart": ">=3.6",
+        "riverpod": "^2.6",
+        "go_router": "^14",
+        "drift": "^2.22",
+        "dio": "^5.7",
+        "flutter_map": "^7",
+        "mobile_scanner": "^6",
+        "firebase_messaging": "^15"
+      },
+      "forbidden": [
+        "Mengetik nama field atau path API manual: semua lewat api_client hasil codegen dari kontrak.",
+        "Menghitung stok/terisi di klien sebagai kebenaran.",
+        "Nilai warna/ukuran di luar tabel token 26.",
+        "setState untuk state lintas layar (pakai Riverpod).",
+        "Menyimpan token atau foto KTP di SharedPreferences/cache.",
+        "Paket UI baru tanpa lewat 22."
+      ],
+      "framework": {
+        "backend": "laravel",
+        "frontend": "flutter"
+      }
+    },
+    "ui": {
+      "enabled": true,
+      "anchor": "Material 3 standar (ColorScheme.fromSeed #00695C), Roboto, mobile-first untuk petugas/relawan, layout adaptif ≥ 840 dp untuk dasbor"
+    },
+    "split": {
+      "enabled": true,
+      "role": "frontend",
+      "contract_path": "../kontrak/openapi.yaml",
+      "contract_version": "0.1.2"
+    },
+    "architecture": {
+      "pattern": "Feature-first (lib/features/<modul>/{data,domain,presentation}); lapisan data = repository di atas drift (sumber tampilan) + api_client (sinkron); SyncWorker tunggal memproses antrean kejadian; Riverpod untuk state; go_router dengan guard peran.",
+      "integrations": [
+        "api SmartHaul (kontrak)",
+        "Prism mock saat BE belum ada",
+        "FCM",
+        "OSM tile",
+        "kamera/QR"
+      ]
+    },
+    "environment": {
+      "os": "Android 8+, iOS 15+, Web (dasbor saja, Chrome/Edge terbaru)",
+      "services": [
+        "Prism mock :4010",
+        "Firebase project (FCM)"
+      ],
+      "commands": {
+        "run": "flutter run --dart-define=API_BASE=http://localhost:4010",
+        "test": "flutter test",
+        "analyze": "flutter analyze",
+        "codegen_api": "lihat kontrak/KONTRAK.md",
+        "codegen_drift": "dart run build_runner build --delete-conflicting-outputs",
+        "mock": "npx @stoplight/prism-cli@5 mock ../kontrak/openapi.yaml -p 4010",
+        "build_android": "flutter build apk --release --dart-define=API_BASE=https://api.smarthaul.timinduksekumpul.com/api/v1",
+        "build_web": "flutter build web --release"
+      }
+    },
+    "testing": "Unit test repository & SyncWorker (idempotensi, urutan, penanganan hasil per item); widget test empat state tiap halaman ber-data; integration test alur pencatat KP dalam mode offline (dio palsu) lalu online; golden test komponen inti; analyze bersih.",
+    "security": [
+      "Token di secure storage; drift dengan SQLCipher; logout menghapus DB lokal.",
+      "Field sensitif ditampilkan hanya bila ada di respons (kontrak: tidak dikirim bagi peran lain).",
+      "Dialog konfirmasi untuk terbitkan pengumuman, nonaktifkan data induk, batalkan penugasan.",
+      "Sertifikat pinning [TERBUKA] pasca-MVP."
+    ],
+    "acceptance": "Per fitur: Given/When/Then + `flutter test --name <Fitur>`; empat state tampil; layak di 360 dp; offline ↔ online tanpa duplikasi.",
+    "definition_of_done": "Kriteria 23 terpenuhi · flutter test & analyze hijau · empat state · nilai UI hanya dari token 26 · tidak ada field API yang diketik manual · sinkron offline teruji.",
+    "change_policy": {
+      "git": "Branch per fitur, PR ke main; regen api_client hanya setelah kontrak di-bump.",
+      "irreversible_ops": [
+        "migrasi skema drift (butuh jalur migrasi, data lokal petugas tidak boleh hilang)",
+        "rilis store pada pekan haul",
+        "mengubah key secure storage"
+      ],
+      "release_steps": [
+        "test & analyze hijau",
+        "integration test offline",
+        "build release ke internal testing",
+        "uji di 3 perangkat Android kelas bawah-menengah",
+        "rilis bertahap",
+        "rollback: tahan rilis store, versi lama tetap kompatibel kontrak minor"
+      ]
+    },
+    "blueprint_map": {
+      "budget": {
+        "peran": 5,
+        "menu": 32,
+        "submenu": 41,
+        "halaman": 40,
+        "rute": 97,
+        "tabel": 34
+      },
+      "catatan": "Peta Rancangan v3 disetujui 2026-12-14. Menu & halaman → 26 paket ini; rute → kontrak; tabel → 07 backend.",
+      "source_html": "../_PETA_RANCANGAN.html"
+    }
+  },
+  "canonical_owners": {
+    "product_value": "00/01",
+    "features": "01",
+    "scope": "02",
+    "roadmap": "03",
+    "domain_terms": "04",
+    "roles": "05",
+    "business_process": "06",
+    "schema": "07",
+    "architecture": "08",
+    "stack": "09",
+    "dev_env": "10",
+    "commands": "11",
+    "project_structure": "12",
+    "testing": "13",
+    "error_handling": "14",
+    "observability": "15",
+    "landmines": "16",
+    "repair_rules": "18",
+    "guardrails": "20",
+    "security": "21",
+    "change_policy": "22",
+    "definition_of_done": "24",
+    "ui": "26",
+    "api_contract_rules": "27"
+  },
+  "referenced_by": {
+    "01": [
+      "02",
+      "03",
+      "23"
+    ],
+    "02": [
+      "03",
+      "17",
+      "22",
+      "23",
+      "CLAUDE"
+    ],
+    "03": [],
+    "04": [
+      "06"
+    ],
+    "05": [
+      "06",
+      "23",
+      "26"
+    ],
+    "06": [
+      "23"
+    ],
+    "07": [],
+    "08": [
+      "12"
+    ],
+    "09": [
+      "08",
+      "10",
+      "CLAUDE"
+    ],
+    "10": [],
+    "11": [
+      "10",
+      "13",
+      "16",
+      "23",
+      "25",
+      "CLAUDE"
+    ],
+    "12": [
+      "26",
+      "CLAUDE"
+    ],
+    "13": [
+      "23",
+      "24"
+    ],
+    "14": [
+      "16"
+    ],
+    "15": [
+      "16"
+    ],
+    "16": [
+      "18"
+    ],
+    "18": [
+      "17"
+    ],
+    "20": [
+      "24",
+      "CLAUDE"
+    ],
+    "21": [
+      "20",
+      "22",
+      "23"
+    ],
+    "22": [
+      "25",
+      "CLAUDE"
+    ],
+    "24": [
+      "23",
+      "25"
+    ],
+    "26": [
+      "23",
+      "CLAUDE"
+    ],
+    "27": [
+      "08",
+      "13",
+      "23",
+      "CLAUDE"
+    ],
+    "KONTRAK": [
+      "04",
+      "05",
+      "08",
+      "13",
+      "14",
+      "23",
+      "27"
+    ]
+  },
+  "collapsed": [
+    "07",
+    "15",
+    "17",
+    "19"
+  ],
+  "landmines": [
+    "Dua makna 'zona' (koordinasi vs stiker): dua model, dua warna label di UI; jangan satu dropdown 'Zona'.",
+    "GeoJSON [lng, lat] dari API; flutter_map memakai LatLng(lat, lng). Konversi di satu helper, bukan di tiap layar.",
+    "client_uuid dibuat di klien SEBELUM baris disimpan; mengirim ulang item yang sama harus memakai uuid yang sama, bukan uuid baru.",
+    "Angka terisi/stok di layar = angka server terakhir + penjumlahan antrean lokal belum terkirim; tampilkan keduanya terpisah agar petugas tahu mana yang belum sampai.",
+    "Field sensitif bisa tidak ada di JSON (bukan null): model harus nullable dan tampilan tidak boleh crash.",
+    "Flutter Web tidak menjalankan drift SQLCipher: dasbor web berjalan online-only, sembunyikan layar pencatat offline di web.",
+    "Token kedaluwarsa saat offline: jangan hapus antrean lokal; minta login ulang hanya ketika online.",
+    "WhatsApp 'Kotak masuk' dan ringkasan AI adalah online-only; tampilkan state kosong 'butuh sinyal' bukan spinner tanpa akhir (batas 10 detik)."
+  ],
+  "assumptions": [
+    "Seed warna #00695C, Roboto; token lengkap di 26.",
+    "Tombol R2 +5 per ketukan, Bus/R4 +1; dapat diubah di pengaturan lokal 1–10.",
+    "Perangkat petugas minimal Android 8, RAM 3 GB.",
+    "Sync berjalan tiap 2 menit saat ada sinyal, dan segera saat konektivitas kembali."
+  ],
+  "open_questions": [
+    "[ISI:] Format kartu identitas resmi (PDF dirender BE; FE hanya menampilkan/berbagi).",
+    "[TERBUKA] Ikon aplikasi & nama paket (id.or.timinduksekumpul.smarthaul?) menunggu Tim Induk.",
+    "[TERBUKA] Apakah dasbor web dipakai di layar posko (TV)? Bila ya, mode tampilan besar pasca-MVP."
+  ]
+}

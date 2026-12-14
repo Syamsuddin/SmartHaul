@@ -1,0 +1,25 @@
+# Dependensi (dipasang ulang lewat composer/pub; 8,6 GB di backend)
+/backend/vendor/
+/frontend/.dart_tool/
+node_modules/
+
+# Rahasia — JANGAN pernah ter-commit (docs/21)
+.env
+.env.*
+!.env.example
+
+# Keluaran build & runtime
+/backend/storage/logs/*
+!/backend/storage/logs/.gitignore
+/backend/storage/framework/cache/data/*
+/backend/public/build/
+/backend/public/storage
+/backend/.phpunit.cache/
+/backend/.phpunit.result.cache
+
+# Arsip & berkas kerja sementara
+smarthaul-blueprint.zip
+*.bak
+
+# Tangkapan layar kerja
+peta.png

@@ -1,0 +1,30 @@
+{
+  "meta": {
+    "created": "2026-12-14T06:23:34+00:00",
+    "unit": "token",
+    "cpt_default": 3.5
+  },
+  "est_entries": [
+    {
+      "ts": "2026-12-14T06:23:34+00:00",
+      "type": "genesis",
+      "task": "paket lahir (scaffold)",
+      "route": "-",
+      "files": 29,
+      "chars": 11283,
+      "cpt": 3.5,
+      "est_tokens": 3224
+    },
+    {
+      "ts": "2026-12-14T07:42:55+00:00",
+      "type": "task",
+      "task": "B1 Fondasi",
+      "route": "Fitur baru (vertical slice)",
+      "files": 8,
+      "chars": 32589,
+      "cpt": 3.5,
+      "est_tokens": 9311
+    }
+  ],
+  "measured_sessions": {}
+}

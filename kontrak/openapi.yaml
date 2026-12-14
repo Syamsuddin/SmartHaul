@@ -1,0 +1,828 @@
+openapi: "3.0.3"
+# RUMAH TUNGGAL endpoint + payload SmartHaul (Hukum 2 lintas-paket). Kedua paket merujuk, tidak menyalin.
+# Ubah file ini = gerbang manusia + bump info.version (SemVer: additive=minor, breaking=major).
+# Asal tiap path dicatat di x-asal (F-nn Peta Rancangan v3). Path di luar peta dilarang tanpa Mode Pembaruan.
+# 0.1.2 (2026-12-14): 8 field nullable diubah dari allOf+nullable menjadi oneOf dengan cabang
+#   { type: "null" }. Validator OpenAPI 3.0 menolak pola lama di kedua arah. Field tetap nullable
+#   dan menunjuk schema yang sama; hanya ekspresinya yang berubah.
+# 0.1.1 (2026-12-14): perbaikan sintaks saja — summary ber-koma di dalam flow mapping kini dikutip.
+#   Parser ketat sebelumnya menolak berkas ini dan parser longgar salah urai. Endpoint, parameter,
+#   requestBody, responses, dan schema TIDAK berubah (dibuktikan dengan perbandingan hasil parse).
+info:
+  title: "SmartHaul API"
+  version: "0.1.2"
+  description: >
+    API penyelenggaraan Haul Abah Guru Sekumpul untuk Tim Induk Sekumpul. Pengembangan resmi
+    dari mHaul (Sistem Informasi Manajemen Relawan Sekumpul). Konvensi payload: KONTRAK.md.
+servers:
+  - url: "http://localhost:8000/api/v1"
+    description: dev lokal
+  - url: "https://api.smarthaul.timinduksekumpul.com/api/v1"
+    description: "produksi [ASUMSI: domain ditetapkan Tim Induk]"
+security:
+  - bearerAuth: []
+tags:
+  - { name: auth, description: "F-16 autentikasi" }
+  - { name: struktur, description: "F-16 haul, organisasi mitra, zona koordinasi, posko, subposko, wilayah, pengguna" }
+  - { name: relawan, description: "F-01 relawan, penugasan, check-in, kartu" }
+  - { name: logistik, description: "F-02" }
+  - { name: lalu-lintas, description: "F-03 F-05 zona stiker, persimpangan, jalur, rute, kantong parkir" }
+  - { name: dapur, description: "F-04" }
+  - { name: laporan, description: "F-06 F-12 laporan kejadian, pesan WA" }
+  - { name: layanan, description: "F-07 F-08 F-09 kesehatan, penginapan, kebersihan" }
+  - { name: komando, description: "F-11 F-13 F-14 F-18 dasbor, peta, pengumuman, AI, prediksi, rekap" }
+  - { name: sync, description: "F-17 offline" }
+  - { name: publik, description: "F-10 F-15 tanpa token" }
+
+paths:
+  # ---------- auth (F-16) ----------
+  /auth/login:
+    post:
+      tags: [auth]
+      x-asal: F-16
+      security: []
+      summary: Masuk, terbitkan token Sanctum
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/LoginRequest" } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/LoginResponse" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { $ref: "#/components/responses/TooMany" }
+  /auth/logout:
+    post:
+      tags: [auth]
+      x-asal: F-16
+      summary: Cabut token aktif
+      responses: { "204": { description: "Dicabut" } }
+  /me:
+    get:
+      tags: [auth]
+      x-asal: F-16
+      summary: Profil, peran, modul, lingkup zona koordinasi
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Pengguna" } } } }
+
+  # ---------- struktur (F-16, F-14) ----------
+  /organisasi:
+    get:  { tags: [struktur], x-asal: F-16, summary: "Daftar organisasi mitra", parameters: [ { $ref: "#/components/parameters/page" }, { $ref: "#/components/parameters/per_page" }, { $ref: "#/components/parameters/q" } ], responses: { "200": { $ref: "#/components/responses/OrganisasiList" } } }
+    post: { tags: [struktur], x-asal: F-16, summary: "Tambah organisasi mitra (admin)", requestBody: { $ref: "#/components/requestBodies/Organisasi" }, responses: { "201": { $ref: "#/components/responses/OrganisasiOne" }, "422": { $ref: "#/components/responses/Validation" } } }
+  /organisasi/{id}:
+    parameters: [ { $ref: "#/components/parameters/id" } ]
+    patch: { tags: [struktur], x-asal: F-16, summary: "Ubah / nonaktifkan organisasi", requestBody: { $ref: "#/components/requestBodies/Organisasi" }, responses: { "200": { $ref: "#/components/responses/OrganisasiOne" }, "422": { $ref: "#/components/responses/Validation" } } }
+  /pengguna:
+    get:  { tags: [struktur], x-asal: F-16, summary: "Daftar akun (admin semua; koord zonanya)", parameters: [ { $ref: "#/components/parameters/page" }, { $ref: "#/components/parameters/per_page" }, { $ref: "#/components/parameters/q" } ], responses: { "200": { $ref: "#/components/responses/PenggunaList" } } }
+    post: { tags: [struktur], x-asal: F-16, summary: "Buat akun & peran", requestBody: { $ref: "#/components/requestBodies/Pengguna" }, responses: { "201": { $ref: "#/components/responses/PenggunaOne" }, "422": { $ref: "#/components/responses/Validation" } } }
+  /pengguna/{id}:
+    parameters: [ { $ref: "#/components/parameters/id" } ]
+    patch: { tags: [struktur], x-asal: F-16, summary: "Ubah peran / modul / aktif", requestBody: { $ref: "#/components/requestBodies/Pengguna" }, responses: { "200": { $ref: "#/components/responses/PenggunaOne" } } }
+  /haul:
+    get:  { tags: [struktur], x-asal: "F-14 F-16", summary: "Daftar periode haul (pelaksanaan)", responses: { "200": { description: "OK", content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/Haul" } } } } } } } } }
+    post: { tags: [struktur], x-asal: "F-14 F-16", summary: "Buat periode haul (admin)", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/HaulInput" } } } }, responses: { "201": { description: "Dibuat", content: { application/json: { schema: { $ref: "#/components/schemas/Haul" } } } } } }
+  /haul/{id}:
+    parameters: [ { $ref: "#/components/parameters/id" } ]
+    patch: { tags: [struktur], x-asal: "F-14 F-16", summary: "Ubah periode haul / tetapkan aktif", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/HaulInput" } } } }, responses: { "200": { description: "OK", content: { application/json: { schema: { $ref: "#/components/schemas/Haul" } } } } } }
+  /data-historis:
+    get:  { tags: [struktur], x-asal: F-14, summary: "Angka haul sebelumnya per metrik", parameters: [ { $ref: "#/components/parameters/haul_id" } ], responses: { "200": { description: "OK", content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/DataHistoris" } } } } } } } } }
+    post: { tags: [struktur], x-asal: F-14, summary: "Tambah angka historis (admin)", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/DataHistorisInput" } } } }, responses: { "201": { description: "Dibuat" } } }
+  /data-historis/{id}:
+    parameters: [ { $ref: "#/components/parameters/id" } ]
+    patch: { tags: [struktur], x-asal: F-14, summary: "Koreksi angka historis", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/DataHistorisInput" } } } }, responses: { "200": { description: "OK" } } }
+  /zona-koordinasi:
+    get:  { tags: [struktur], x-asal: F-16, summary: "Zona koordinasi (nomor, frekuensi, area) per haul", parameters: [ { $ref: "#/components/parameters/haul_id" } ], responses: { "200": { description: "OK", content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/ZonaKoordinasi" } } } } } } } } }
+    post: { tags: [struktur], x-asal: F-16, summary: "Tambah zona koordinasi (admin)", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ZonaKoordinasiInput" } } } }, responses: { "201": { description: "Dibuat", content: { application/json: { schema: { $ref: "#/components/schemas/ZonaKoordinasi" } } } }, "422": { $ref: "#/components/responses/Validation" } } }
+  /zona-koordinasi/{id}:
+    parameters: [ { $ref: "#/components/parameters/id" } ]
+    patch: { tags: [struktur], x-asal: F-16, summary: "Ubah zona koordinasi", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ZonaKoordinasiInput" } } } }, responses: { "200": { description: "OK", content: { application/json: { schema: { $ref: "#/components/schemas/ZonaKoordinasi" } } } } } }
+  /posko:
+    get:  { tags: [struktur], x-asal: F-16, summary: "Posko per zona koordinasi", parameters: [ { $ref: "#/components/parameters/haul_id" }, { name: zona_koordinasi_id, in: query, schema: { type: string, format: uuid } }, { $ref: "#/components/parameters/q" }, { $ref: "#/components/parameters/page" }, { $ref: "#/components/parameters/per_page" } ], responses: { "200": { description: "OK", content: { application/json: { schema: { allOf: [ { $ref: "#/components/schemas/Paginated" }, { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/Posko" } } } } ] } } } } } }
+    post: { tags: [struktur], x-asal: F-16, summary: "Tambah posko (admin, koord zonanya)", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/PoskoInput" } } } }, responses: { "201": { description: "Dibuat", content: { application/json: { schema: { $ref: "#/components/schemas/Posko" } } } }, "422": { $ref: "#/components/responses/Validation" } } }
+  /posko/{id}:
+    parameters: [ { $ref: "#/components/parameters/id" } ]
+    patch: { tags: [struktur], x-asal: F-16, summary: "Ubah / nonaktifkan posko", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/PoskoInput" } } } }, responses: { "200": { description: "OK", content: { application/json: { schema: { $ref: "#/components/schemas/Posko" } } } } } }
+  /subposko:
+    get:  { tags: [struktur], x-asal: F-16, summary: "Subposko di bawah posko", parameters: [ { name: posko_id, in: query, schema: { type: string, format: uuid } }, { $ref: "#/components/parameters/q" }, { $ref: "#/components/parameters/page" }, { $ref: "#/components/parameters/per_page" } ], responses: { "200": { description: "OK", content: { application/json: { schema: { allOf: [ { $ref: "#/components/schemas/Paginated" }, { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/Subposko" } } } } ] } } } } } }
+    post: { tags: [struktur], x-asal: F-16, summary: "Tambah subposko (admin, koord zonanya)", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/SubposkoInput" } } } }, responses: { "201": { description: "Dibuat", content: { application/json: { schema: { $ref: "#/components/schemas/Subposko" } } } }, "422": { $ref: "#/components/responses/Validation" } } }
+  /subposko/{id}:
+    parameters: [ { $ref: "#/components/parameters/id" } ]
+    patch: { tags: [struktur], x-asal: F-16, summary: "Ubah / nonaktifkan subposko", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/SubposkoInput" } } } }, responses: { "200": { description: "OK", content: { application/json: { schema: { $ref: "#/components/schemas/Subposko" } } } } } }
+  /wilayah:
+    get:
+      tags: [struktur]
+      x-asal: F-16
+      summary: Master kecamatan dan desa/kelurahan
+      parameters: [ { name: kecamatan_id, in: query, schema: { type: string, format: uuid } }, { $ref: "#/components/parameters/q" } ]
+      responses: { "200": { description: "OK", content: { application/json: { schema: { type: object, properties: { kecamatan: { type: array, items: { $ref: "#/components/schemas/Wilayah" } }, desa: { type: array, items: { $ref: "#/components/schemas/Wilayah" } } } } } } } }
+
+  # ---------- relawan (F-01) ----------
+  /relawan:
+    get:  { tags: [relawan], x-asal: F-01, summary: "Daftar relawan (lingkup peran)", parameters: [ { $ref: "#/components/parameters/haul_id" }, { name: status_keanggotaan, in: query, schema: { $ref: "#/components/schemas/StatusKeanggotaan" } }, { name: posko_id, in: query, schema: { type: string, format: uuid } }, { $ref: "#/components/parameters/q" }, { $ref: "#/components/parameters/page" }, { $ref: "#/components/parameters/per_page" } ], responses: { "200": { description: "OK", content: { application/json: { schema: { allOf: [ { $ref: "#/components/schemas/Paginated" }, { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/Relawan" } } } } ] } } } } } }
+    post: { tags: [relawan], x-asal: F-01, summary: "Daftarkan relawan (status calon)", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/RelawanInput" } } } }, responses: { "201": { description: "Dibuat", content: { application/json: { schema: { $ref: "#/components/schemas/Relawan" } } } }, "422": { $ref: "#/components/responses/Validation" } } }
+  /relawan/{id}:
+    parameters: [ { $ref: "#/components/parameters/id" } ]
+    patch: { tags: [relawan], x-asal: F-01, summary: "Ubah data relawan", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/RelawanInput" } } } }, responses: { "200": { description: "OK", content: { application/json: { schema: { $ref: "#/components/schemas/Relawan" } } } } } }
+  /relawan/impor:
+    post:
+      tags: [relawan]
+      x-asal: F-01
+      summary: Impor massal CSV (admin, koord)
+      requestBody: { required: true, content: { multipart/form-data: { schema: { type: object, required: [berkas], properties: { berkas: { type: string, format: binary }, haul_id: { type: string, format: uuid } } } } } }
+      responses: { "202": { description: "Diterima", content: { application/json: { schema: { type: object, properties: { diterima: { type: integer }, ditolak: { type: integer }, galat: { type: array, items: { type: object, properties: { baris: { type: integer }, pesan: { type: string } } } } } } } } }, "422": { $ref: "#/components/responses/Validation" } }
+  /relawan/{id}/verifikasi:
+    post:
+      tags: [relawan]
+      x-asal: F-01
+      summary: "calon → aktif atau ditolak (admin, koord zonanya)"
+      parameters: [ { $ref: "#/components/parameters/id" } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [keputusan], properties: { keputusan: { type: string, enum: [aktif, ditolak] }, catatan: { type: string } } } } } }
+      responses: { "200": { description: "OK", content: { application/json: { schema: { $ref: "#/components/schemas/Relawan" } } } }, "409": { $ref: "#/components/responses/Conflict" } }
+  /relawan/{id}/kartu:
+    get:
+      tags: [relawan]
+      x-asal: F-01
+      summary: Kartu identitas PDF (admin, koord, relawan miliknya; hanya status aktif)
+      parameters: [ { $ref: "#/components/parameters/id" } ]
+      responses: { "200": { description: "PDF", content: { application/pdf: { schema: { type: string, format: binary } } } }, "409": { $ref: "#/components/responses/Conflict" } }
+  /relawan/{id}/dokumen/{jenis}:
+    get:
+      tags: [relawan]
+      x-asal: F-01
+      summary: Foto KTP / pas foto dari penyimpanan privat; setiap akses dicatat di log_audit
+      parameters: [ { $ref: "#/components/parameters/id" }, { name: jenis, in: path, required: true, schema: { type: string, enum: [pas_foto, foto_ktp] } } ]
+      responses: { "200": { description: "Gambar", content: { image/jpeg: { schema: { type: string, format: binary } } } }, "403": { $ref: "#/components/responses/Forbidden" } }
+  /penugasan:
+    get:  { tags: [relawan], x-asal: F-01, summary: "Shift & tugas (relawan hanya miliknya)", parameters: [ { $ref: "#/components/parameters/haul_id" }, { name: relawan_id, in: query, schema: { type: string, format: uuid } }, { name: posko_id, in: query, schema: { type: string, format: uuid } }, { $ref: "#/components/parameters/page" }, { $ref: "#/components/parameters/per_page" } ], responses: { "200": { description: "OK", content: { application/json: { schema: { allOf: [ { $ref: "#/components/schemas/Paginated" }, { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/Penugasan" } } } } ] } } } } } }
+    post: { tags: [relawan], x-asal: F-01, summary: "Tugaskan relawan aktif ke posko/subposko", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/PenugasanInput" } } } }, responses: { "201": { description: "Dibuat", content: { application/json: { schema: { $ref: "#/components/schemas/Penugasan" } } } }, "409": { $ref: "#/components/responses/Conflict" }, "422": { $ref: "#/components/responses/Validation" } } }
+  /penugasan/{id}:
+    parameters: [ { $ref: "#/components/parameters/id" } ]
+    patch: { tags: [relawan], x-asal: F-01, summary: "Ubah shift / status penugasan", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/PenugasanInput" } } } }, responses: { "200": { description: "OK", content: { application/json: { schema: { $ref: "#/components/schemas/Penugasan" } } } } } }
+  /checkin:
+    post:
+      tags: [relawan]
+      x-asal: F-01
+      summary: Check-in dari QR kartu (idempoten per client_uuid)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [qr_token, client_uuid, waktu], properties: { qr_token: { type: string }, penugasan_id: { type: string, format: uuid }, client_uuid: { type: string, format: uuid }, waktu: { type: string, format: date-time }, lat: { type: number }, lng: { type: number } } } } } }
+      responses: { "201": { description: "Tercatat", content: { application/json: { schema: { $ref: "#/components/schemas/Penugasan" } } } }, "404": { $ref: "#/components/responses/NotFound" } }
+
+  # ---------- logistik (F-02) ----------
+  /barang:
+    get:  { tags: [logistik], x-asal: F-02, summary: "Barang, ambang, stok turunan", parameters: [ { $ref: "#/components/parameters/haul_id" }, { name: organisasi_id, in: query, schema: { type: string, format: uuid } }, { $ref: "#/components/parameters/q" }, { $ref: "#/components/parameters/page" }, { $ref: "#/components/parameters/per_page" } ], responses: { "200": { description: "OK", content: { application/json: { schema: { allOf: [ { $ref: "#/components/schemas/Paginated" }, { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/Barang" } } } } ] } } } } } }
+    post: { tags: [logistik], x-asal: F-02, summary: "Tambah barang", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/BarangInput" } } } }, responses: { "201": { description: "Dibuat", content: { application/json: { schema: { $ref: "#/components/schemas/Barang" } } } }, "422": { $ref: "#/components/responses/Validation" } } }
+  /barang/{id}:
+    parameters: [ { $ref: "#/components/parameters/id" } ]
+    patch: { tags: [logistik], x-asal: F-02, summary: "Ubah barang / ambang / nonaktifkan", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/BarangInput" } } } }, responses: { "200": { description: "OK", content: { application/json: { schema: { $ref: "#/components/schemas/Barang" } } } } } }
+  /mutasi-logistik:
+    get:  { tags: [logistik], x-asal: F-02, summary: "Riwayat masuk/keluar", parameters: [ { name: barang_id, in: query, schema: { type: string, format: uuid } }, { $ref: "#/components/parameters/page" }, { $ref: "#/components/parameters/per_page" } ], responses: { "200": { description: "OK", content: { application/json: { schema: { allOf: [ { $ref: "#/components/schemas/Paginated" }, { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/MutasiLogistik" } } } } ] } } } } } }
+    post: { tags: [logistik], x-asal: F-02, summary: "Catat barang masuk/keluar (idempoten per client_uuid)", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/MutasiLogistikInput" } } } }, responses: { "201": { description: "Tercatat", content: { application/json: { schema: { $ref: "#/components/schemas/MutasiLogistik" } } } }, "422": { $ref: "#/components/responses/Validation" } } }
+
+  # ---------- lalu lintas (F-03, F-05) ----------
+  /zona-stiker:
+    get:  { tags: [lalu-lintas], x-asal: "F-03 F-05", summary: "Warna stiker & cakupan asal per haul", parameters: [ { $ref: "#/components/parameters/haul_id" } ], responses: { "200": { description: "OK", content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/ZonaStiker" } } } } } } } } }
+    post: { tags: [lalu-lintas], x-asal: "F-03 F-05", summary: "Tambah zona stiker (admin)", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ZonaStikerInput" } } } }, responses: { "201": { description: "Dibuat", content: { application/json: { schema: { $ref: "#/components/schemas/ZonaStiker" } } } } } }
+  /zona-stiker/{id}:
+    parameters: [ { $ref: "#/components/parameters/id" } ]
+    patch: { tags: [lalu-lintas], x-asal: "F-03 F-05", summary: "Ubah cakupan zona stiker", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ZonaStikerInput" } } } }, responses: { "200": { description: "OK", content: { application/json: { schema: { $ref: "#/components/schemas/ZonaStiker" } } } } } }
+  /persimpangan:
+    get:  { tags: [lalu-lintas], x-asal: F-05, summary: "Titik sambung jalur utama (GeoJSON Point)", responses: { "200": { description: "OK", content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/Persimpangan" } } } } } } } } }
+    post: { tags: [lalu-lintas], x-asal: F-05, summary: "Tambah persimpangan (admin)", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/PersimpanganInput" } } } }, responses: { "201": { description: "Dibuat", content: { application/json: { schema: { $ref: "#/components/schemas/Persimpangan" } } } } } }
+  /persimpangan/{id}:
+    parameters: [ { $ref: "#/components/parameters/id" } ]
+    patch: { tags: [lalu-lintas], x-asal: F-05, summary: "Ubah persimpangan", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/PersimpanganInput" } } } }, responses: { "200": { description: "OK", content: { application/json: { schema: { $ref: "#/components/schemas/Persimpangan" } } } } } }
+  /jalur:
+    get:  { tags: [lalu-lintas], x-asal: F-05, summary: "Ruas antara dua P (GeoJSON LineString) + kondisi terakhir", responses: { "200": { description: "OK", content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/Jalur" } } } } } } } } }
+    post: { tags: [lalu-lintas], x-asal: F-05, summary: "Tambah jalur (admin)", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/JalurInput" } } } }, responses: { "201": { description: "Dibuat", content: { application/json: { schema: { $ref: "#/components/schemas/Jalur" } } } }, "422": { $ref: "#/components/responses/Validation" } } }
+  /jalur/{id}:
+    parameters: [ { $ref: "#/components/parameters/id" } ]
+    patch: { tags: [lalu-lintas], x-asal: F-05, summary: "Ubah jalur", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/JalurInput" } } } }, responses: { "200": { description: "OK", content: { application/json: { schema: { $ref: "#/components/schemas/Jalur" } } } } } }
+  /jalur/{id}/kondisi:
+    post:
+      tags: [lalu-lintas]
+      x-asal: "F-05 F-17"
+      summary: Lapor kondisi jalur (petugas, relawan, koord; idempoten per client_uuid)
+      parameters: [ { $ref: "#/components/parameters/id" } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/KondisiJalurInput" } } } }
+      responses: { "201": { description: "Tercatat", content: { application/json: { schema: { $ref: "#/components/schemas/KondisiJalur" } } } } }
+  /rute:
+    get:  { tags: [lalu-lintas], x-asal: F-05, summary: "Rute resmi per fase & zona stiker", parameters: [ { $ref: "#/components/parameters/haul_id" }, { name: fase, in: query, schema: { $ref: "#/components/schemas/Fase" } }, { name: zona_stiker_id, in: query, schema: { type: string, format: uuid } } ], responses: { "200": { description: "OK", content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/Rute" } } } } } } } } }
+    post: { tags: [lalu-lintas], x-asal: F-05, summary: "Buat rute resmi dengan dasar surat (admin)", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/RuteInput" } } } }, responses: { "201": { description: "Dibuat", content: { application/json: { schema: { $ref: "#/components/schemas/Rute" } } } } } }
+  /rute/{id}:
+    parameters: [ { $ref: "#/components/parameters/id" } ]
+    patch: { tags: [lalu-lintas], x-asal: F-05, summary: "Ubah rute / masa berlaku", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/RuteInput" } } } }, responses: { "200": { description: "OK", content: { application/json: { schema: { $ref: "#/components/schemas/Rute" } } } } } }
+  /rute/{id}/jalur:
+    put:
+      tags: [lalu-lintas]
+      x-asal: F-05
+      summary: Simpan urutan jalur rute; server menolak bila ruas tidak bersambung
+      parameters: [ { $ref: "#/components/parameters/id" } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [jalur], properties: { jalur: { type: array, items: { type: object, required: [jalur_id, arah], properties: { jalur_id: { type: string, format: uuid }, arah: { type: string, enum: [searah, berlawanan] } } } } } } } } }
+      responses: { "200": { description: "OK", content: { application/json: { schema: { $ref: "#/components/schemas/Rute" } } } }, "422": { description: "Tidak bersambung: error.code=rute_tidak_bersambung, details.putus_setelah_urutan", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } } }
+  /kantong-parkir:
+    get:  { tags: [lalu-lintas], x-asal: F-03, summary: "Data KP, kapasitas Bus/R4/R2, terisi turunan", parameters: [ { $ref: "#/components/parameters/haul_id" }, { name: zona_stiker_id, in: query, schema: { type: string, format: uuid } } ], responses: { "200": { description: "OK", content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/KantongParkir" } } } } } } } } }
+    post: { tags: [lalu-lintas], x-asal: F-03, summary: "Tambah KP (admin)", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/KantongParkirInput" } } } }, responses: { "201": { description: "Dibuat", content: { application/json: { schema: { $ref: "#/components/schemas/KantongParkir" } } } } } }
+  /kantong-parkir/{id}:
+    parameters: [ { $ref: "#/components/parameters/id" } ]
+    patch: { tags: [lalu-lintas], x-asal: F-03, summary: "Ubah KP / kapasitas / nonaktifkan", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/KantongParkirInput" } } } }, responses: { "200": { description: "OK", content: { application/json: { schema: { $ref: "#/components/schemas/KantongParkir" } } } } } }
+  /kantong-parkir/{id}/mutasi:
+    post:
+      tags: [lalu-lintas]
+      x-asal: "F-03 F-17"
+      summary: Kendaraan masuk/keluar per jenis & stiker terlihat (idempoten per client_uuid)
+      parameters: [ { $ref: "#/components/parameters/id" } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/MutasiParkirInput" } } } }
+      responses: { "201": { description: "Tercatat", content: { application/json: { schema: { $ref: "#/components/schemas/KantongParkir" } } } }, "422": { $ref: "#/components/responses/Validation" } }
+  /rekap-kendaraan:
+    get:
+      tags: [lalu-lintas]
+      x-asal: "F-03 F-14"
+      summary: Bus/R4/R2 per zona stiker, per KP, per fase
+      parameters: [ { $ref: "#/components/parameters/haul_id" }, { name: fase, in: query, schema: { $ref: "#/components/schemas/Fase" } }, { name: kelompok, in: query, schema: { type: string, enum: [zona_stiker, kantong_parkir, jam] } } ]
+      responses: { "200": { description: "OK", content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/RekapKendaraan" } } } } } } } }
+
+  # ---------- dapur (F-04) ----------
+  /dapur:
+    get:  { tags: [dapur], x-asal: F-04, summary: "Dapur umum per organisasi", parameters: [ { $ref: "#/components/parameters/haul_id" } ], responses: { "200": { description: "OK", content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/Dapur" } } } } } } } } }
+    post: { tags: [dapur], x-asal: F-04, summary: "Tambah dapur", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/DapurInput" } } } }, responses: { "201": { description: "Dibuat", content: { application/json: { schema: { $ref: "#/components/schemas/Dapur" } } } } } }
+  /dapur/{id}:
+    parameters: [ { $ref: "#/components/parameters/id" } ]
+    patch: { tags: [dapur], x-asal: F-04, summary: "Ubah dapur", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/DapurInput" } } } }, responses: { "200": { description: "OK", content: { application/json: { schema: { $ref: "#/components/schemas/Dapur" } } } } } }
+  /dapur/{id}/produksi:
+    post:
+      tags: [dapur]
+      x-asal: "F-04 F-17"
+      summary: Porsi dimasak & disalurkan (idempoten per client_uuid)
+      parameters: [ { $ref: "#/components/parameters/id" } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ProduksiDapurInput" } } } }
+      responses: { "201": { description: "Tercatat", content: { application/json: { schema: { $ref: "#/components/schemas/Dapur" } } } } }
+
+  # ---------- laporan (F-06, F-12) ----------
+  /laporan:
+    get:  { tags: [laporan], x-asal: F-06, summary: "Laporan kejadian (lingkup peran)", parameters: [ { $ref: "#/components/parameters/haul_id" }, { name: jenis, in: query, schema: { $ref: "#/components/schemas/JenisLaporan" } }, { name: status, in: query, schema: { $ref: "#/components/schemas/StatusLaporan" } }, { $ref: "#/components/parameters/page" }, { $ref: "#/components/parameters/per_page" } ], responses: { "200": { description: "OK", content: { application/json: { schema: { allOf: [ { $ref: "#/components/schemas/Paginated" }, { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/Laporan" } } } } ] } } } } } }
+    post: { tags: [laporan], x-asal: "F-06 F-17", summary: "Buat laporan (idempoten per client_uuid)", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/LaporanInput" } } } }, responses: { "201": { description: "Dibuat", content: { application/json: { schema: { $ref: "#/components/schemas/Laporan" } } } }, "422": { $ref: "#/components/responses/Validation" } } }
+  /laporan/{id}:
+    parameters: [ { $ref: "#/components/parameters/id" } ]
+    patch: { tags: [laporan], x-asal: F-06, summary: "Ubah status / prioritas / catatan", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/LaporanPatch" } } } }, responses: { "200": { description: "OK", content: { application/json: { schema: { $ref: "#/components/schemas/Laporan" } } } }, "409": { $ref: "#/components/responses/Conflict" } } }
+  /laporan/{id}/tugaskan:
+    post:
+      tags: [laporan]
+      x-asal: F-06
+      summary: Tugaskan relawan; status menjadi ditugaskan
+      parameters: [ { $ref: "#/components/parameters/id" } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [relawan_id], properties: { relawan_id: { type: string, format: uuid }, catatan: { type: string } } } } } }
+      responses: { "200": { description: "OK", content: { application/json: { schema: { $ref: "#/components/schemas/Laporan" } } } } }
+  /webhook/wa:
+    get:
+      tags: [laporan]
+      x-asal: F-12
+      security: []
+      summary: Verifikasi webhook Meta (hub.challenge)
+      parameters: [ { name: hub.mode, in: query, schema: { type: string } }, { name: hub.verify_token, in: query, schema: { type: string } }, { name: hub.challenge, in: query, schema: { type: string } } ]
+      responses: { "200": { description: "Echo challenge", content: { text/plain: { schema: { type: string } } } }, "403": { $ref: "#/components/responses/Forbidden" } }
+    post:
+      tags: [laporan]
+      x-asal: "F-12 F-15"
+      security: []
+      summary: "Terima pesan WA → antrean AI (tanda tangan X-Hub-Signature-256 wajib)"
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+      responses: { "200": { description: "Diterima" } }
+  /pesan-wa:
+    get:  { tags: [laporan], x-asal: F-12, summary: "Kotak masuk + draf AI", parameters: [ { name: status, in: query, schema: { $ref: "#/components/schemas/StatusPesanWa" } }, { $ref: "#/components/parameters/page" }, { $ref: "#/components/parameters/per_page" } ], responses: { "200": { description: "OK", content: { application/json: { schema: { allOf: [ { $ref: "#/components/schemas/Paginated" }, { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/PesanWa" } } } } ] } } } } } }
+  /pesan-wa/{id}/jadikan-laporan:
+    post:
+      tags: [laporan]
+      x-asal: F-12
+      summary: Petugas memverifikasi draf AI menjadi laporan (boleh mengoreksi isi draf)
+      parameters: [ { $ref: "#/components/parameters/id" } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/LaporanInput" } } } }
+      responses: { "201": { description: "Laporan dibuat", content: { application/json: { schema: { $ref: "#/components/schemas/Laporan" } } } }, "409": { $ref: "#/components/responses/Conflict" } }
+
+  # ---------- layanan (F-07, F-08, F-09) ----------
+  /posko-kesehatan:
+    get:  { tags: [layanan], x-asal: F-07, summary: "Posko kesehatan, nakes, ambulans", parameters: [ { $ref: "#/components/parameters/haul_id" } ], responses: { "200": { description: "OK", content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/PoskoKesehatan" } } } } } } } } }
+    post: { tags: [layanan], x-asal: F-07, summary: "Tambah posko kesehatan", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/PoskoKesehatanInput" } } } }, responses: { "201": { description: "Dibuat", content: { application/json: { schema: { $ref: "#/components/schemas/PoskoKesehatan" } } } } } }
+  /posko-kesehatan/{id}:
+    parameters: [ { $ref: "#/components/parameters/id" } ]
+    patch: { tags: [layanan], x-asal: F-07, summary: "Ubah posko kesehatan", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/PoskoKesehatanInput" } } } }, responses: { "200": { description: "OK", content: { application/json: { schema: { $ref: "#/components/schemas/PoskoKesehatan" } } } } } }
+  /posko-kesehatan/{id}/kunjungan:
+    post:
+      tags: [layanan]
+      x-asal: "F-07 F-17"
+      summary: Kunjungan agregat per jam (tanpa nama pasien; idempoten per client_uuid)
+      parameters: [ { $ref: "#/components/parameters/id" } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/KunjunganInput" } } } }
+      responses: { "201": { description: "Tercatat" } }
+  /penginapan:
+    get:  { tags: [layanan], x-asal: F-08, summary: "Penginapan & status", parameters: [ { $ref: "#/components/parameters/haul_id" } ], responses: { "200": { description: "OK", content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/Penginapan" } } } } } } } } }
+    post: { tags: [layanan], x-asal: F-08, summary: "Tambah penginapan", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/PenginapanInput" } } } }, responses: { "201": { description: "Dibuat", content: { application/json: { schema: { $ref: "#/components/schemas/Penginapan" } } } } } }
+  /penginapan/{id}:
+    parameters: [ { $ref: "#/components/parameters/id" } ]
+    patch: { tags: [layanan], x-asal: F-08, summary: "Ubah penginapan / status tersedia-penuh", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/PenginapanInput" } } } }, responses: { "200": { description: "OK", content: { application/json: { schema: { $ref: "#/components/schemas/Penginapan" } } } } } }
+  /fasilitas-kebersihan:
+    get:  { tags: [layanan], x-asal: F-09, summary: "Toilet, air wudhu, TPS + kondisi", parameters: [ { $ref: "#/components/parameters/haul_id" }, { name: jenis, in: query, schema: { $ref: "#/components/schemas/JenisFasilitas" } } ], responses: { "200": { description: "OK", content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/FasilitasKebersihan" } } } } } } } } }
+    post: { tags: [layanan], x-asal: F-09, summary: "Tambah fasilitas", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/FasilitasKebersihanInput" } } } }, responses: { "201": { description: "Dibuat", content: { application/json: { schema: { $ref: "#/components/schemas/FasilitasKebersihan" } } } } } }
+  /fasilitas-kebersihan/{id}:
+    parameters: [ { $ref: "#/components/parameters/id" } ]
+    patch: { tags: [layanan], x-asal: "F-09 F-17", summary: "Ubah kondisi (petugas, relawan) atau data (admin)", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/FasilitasKebersihanInput" } } } }, responses: { "200": { description: "OK", content: { application/json: { schema: { $ref: "#/components/schemas/FasilitasKebersihan" } } } } } }
+
+  # ---------- komando (F-11, F-13, F-14, F-18) ----------
+  /pengumuman:
+    get:  { tags: [komando], x-asal: F-18, summary: "Pengumuman (draf & terbit) sesuai lingkup", parameters: [ { name: status, in: query, schema: { type: string, enum: [draf, terbit, dicabut] } }, { $ref: "#/components/parameters/page" }, { $ref: "#/components/parameters/per_page" } ], responses: { "200": { description: "OK", content: { application/json: { schema: { allOf: [ { $ref: "#/components/schemas/Paginated" }, { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/Pengumuman" } } } } ] } } } } } }
+    post: { tags: [komando], x-asal: F-18, summary: "Buat draf pengumuman", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/PengumumanInput" } } } }, responses: { "201": { description: "Dibuat", content: { application/json: { schema: { $ref: "#/components/schemas/Pengumuman" } } } } } }
+  /pengumuman/{id}:
+    parameters: [ { $ref: "#/components/parameters/id" } ]
+    patch: { tags: [komando], x-asal: F-18, summary: "Ubah draf / cabut", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/PengumumanInput" } } } }, responses: { "200": { description: "OK", content: { application/json: { schema: { $ref: "#/components/schemas/Pengumuman" } } } } } }
+  /pengumuman/{id}/terbitkan:
+    post:
+      tags: [komando]
+      x-asal: F-18
+      summary: "Terbitkan + push FCM. Sasaran publik: admin saja (gerbang manusia: konfirmasi ulang)"
+      parameters: [ { $ref: "#/components/parameters/id" } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [konfirmasi], properties: { konfirmasi: { type: boolean, description: "Harus true; FE menampilkan dialog konfirmasi" } } } } } }
+      responses: { "200": { description: "Terbit", content: { application/json: { schema: { $ref: "#/components/schemas/Pengumuman" } } } }, "403": { $ref: "#/components/responses/Forbidden" } }
+  /dasbor:
+    get:
+      tags: [komando]
+      x-asal: F-11
+      summary: Ringkasan semua modul untuk lingkup pengguna
+      parameters: [ { $ref: "#/components/parameters/haul_id" } ]
+      responses: { "200": { description: "OK", content: { application/json: { schema: { $ref: "#/components/schemas/Dasbor" } } } } }
+  /peta:
+    get:
+      tags: [komando]
+      x-asal: F-11
+      summary: Lapisan GeoJSON internal (posko, subposko, KP, jalur, persimpangan, posko kesehatan, dapur, penginapan, fasilitas, laporan aktif)
+      parameters: [ { $ref: "#/components/parameters/haul_id" }, { name: lapisan, in: query, style: form, explode: false, schema: { type: array, items: { type: string, enum: [posko, subposko, kantong_parkir, jalur, persimpangan, posko_kesehatan, dapur, penginapan, fasilitas_kebersihan, laporan] } } } ]
+      responses: { "200": { description: "FeatureCollection", content: { application/geo+json: { schema: { $ref: "#/components/schemas/FeatureCollection" } } } } }
+  /ai/ringkasan:
+    get:  { tags: [komando], x-asal: F-13, summary: "Ringkasan AI tersimpan (terbaru dulu)", parameters: [ { $ref: "#/components/parameters/haul_id" }, { $ref: "#/components/parameters/page" } ], responses: { "200": { description: "OK", content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/RingkasanAi" } } } } } } } } }
+    post: { tags: [komando], x-asal: F-13, summary: "Minta ringkasan baru (antrean; 202 lalu poll GET)", requestBody: { content: { application/json: { schema: { type: object, properties: { lingkup: { type: string, enum: [semua, zona_koordinasi, organisasi] }, lingkup_id: { type: string, format: uuid } } } } } }, responses: { "202": { description: "Dijadwalkan", content: { application/json: { schema: { type: object, properties: { id: { type: string, format: uuid } } } } } }, "429": { $ref: "#/components/responses/TooMany" }, "503": { description: "AI tidak tersedia atau batas biaya harian tercapai (error.code=ai_tidak_tersedia)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } } } }
+  /prediksi:
+    get:  { tags: [komando], x-asal: F-14, summary: "Prediksi tersimpan per objek", parameters: [ { $ref: "#/components/parameters/haul_id" } ], responses: { "200": { description: "OK", content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/Prediksi" } } } } } } } } }
+    post: { tags: [komando], x-asal: F-14, summary: "Hitung ulang prediksi dari data historis (admin; antrean)", responses: { "202": { description: "Dijadwalkan" }, "409": { description: "Data historis kurang dari 1 haul (error.code=data_historis_kurang)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } } } }
+  /laporan/rekap:
+    get:
+      tags: [komando]
+      x-asal: F-11
+      summary: Rekap relawan, posko, logistik, dapur per zona koordinasi / posko / haul; format json atau xlsx
+      parameters: [ { $ref: "#/components/parameters/haul_id" }, { name: kelompok, in: query, schema: { type: string, enum: [zona_koordinasi, posko, organisasi] } }, { name: format, in: query, schema: { type: string, enum: [json, xlsx], default: json } } ]
+      responses: { "200": { description: "OK", content: { application/json: { schema: { $ref: "#/components/schemas/Rekap" } }, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } } } } }
+
+  # ---------- sync (F-17) ----------
+  /sync/push:
+    post:
+      tags: [sync]
+      x-asal: F-17
+      summary: Kirim antrean kejadian offline; tiap item idempoten per client_uuid
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/SyncPushRequest" } } } }
+      responses: { "200": { description: "Hasil per item", content: { application/json: { schema: { $ref: "#/components/schemas/SyncPushResponse" } } } } }
+  /sync/pull:
+    get:
+      tags: [sync]
+      x-asal: F-17
+      summary: Perubahan data acuan & penugasan sejak waktu x, untuk lingkup pengguna
+      parameters: [ { name: sejak, in: query, required: true, schema: { type: string, format: date-time } }, { $ref: "#/components/parameters/haul_id" } ]
+      responses: { "200": { description: "OK", content: { application/json: { schema: { $ref: "#/components/schemas/SyncPullResponse" } } } } }
+
+  # ---------- publik (F-10, F-15) ----------
+  /publik/snapshot:
+    get:
+      tags: [publik]
+      x-asal: F-10
+      security: []
+      summary: "JSON publik ber-cache 30–60 detik: KP tersedia per zona stiker, rute per stiker, posko/subposko/penginapan/posko kesehatan (kolom tampilan saja), pengumuman terbit"
+      responses:
+        "200":
+          description: OK
+          headers: { Cache-Control: { schema: { type: string }, description: "public, max-age=30, s-maxage=60" } }
+          content: { application/json: { schema: { $ref: "#/components/schemas/SnapshotPublik" } } }
+  /publik/chat:
+    post:
+      tags: [publik]
+      x-asal: F-15
+      security: []
+      summary: Chatbot jemaah; rate limit per IP; jawaban hanya dari snapshot & FAQ resmi
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [pesan], properties: { pesan: { type: string, maxLength: 500 }, sesi: { type: string, maxLength: 64 } } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [jawaban], properties: { jawaban: { type: string }, sumber: { type: array, items: { type: string } }, arahkan_ke_posko: { type: boolean } } } } } }
+        "429": { $ref: "#/components/responses/TooMany" }
+        "503": { description: AI tidak tersedia; FE menampilkan FAQ statis, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, description: "Token Sanctum; peran & lingkup ditegakkan server (05 backend)" }
+  parameters:
+    id:       { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    page:     { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+    per_page: { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+    q:        { name: q, in: query, schema: { type: string }, description: "pencarian teks" }
+    haul_id:  { name: haul_id, in: query, schema: { type: string, format: uuid }, description: "default = haul aktif" }
+  responses:
+    Unauthorized: { description: "Token tidak sah", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Forbidden:    { description: "Di luar peran atau lingkup", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    NotFound:     { description: "Tidak ditemukan", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Conflict:     { description: "Status tidak mengizinkan (error.code=status_tidak_sesuai)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Validation:   { description: "Validasi gagal (error.code=validasi; details per field)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    TooMany:      { description: "Rate limit", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    OrganisasiList: { description: "OK", content: { application/json: { schema: { allOf: [ { $ref: "#/components/schemas/Paginated" }, { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/Organisasi" } } } } ] } } } }
+    OrganisasiOne:  { description: "OK", content: { application/json: { schema: { $ref: "#/components/schemas/Organisasi" } } } }
+    PenggunaList:   { description: "OK", content: { application/json: { schema: { allOf: [ { $ref: "#/components/schemas/Paginated" }, { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/Pengguna" } } } } ] } } } }
+    PenggunaOne:    { description: "OK", content: { application/json: { schema: { $ref: "#/components/schemas/Pengguna" } } } }
+  requestBodies:
+    Organisasi: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/OrganisasiInput" } } } }
+    Pengguna:   { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/PenggunaInput" } } } }
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string, description: "Kode domain; daftar di KONTRAK.md" }
+            message: { type: string }
+            details: { type: object, additionalProperties: true }
+    Paginated:
+      type: object
+      properties:
+        meta: { type: object, properties: { page: { type: integer }, per_page: { type: integer }, total: { type: integer } } }
+    Point:
+      type: object
+      required: [type, coordinates]
+      properties: { type: { type: string, enum: [Point] }, coordinates: { type: array, minItems: 2, maxItems: 2, items: { type: number }, description: "[lng, lat]" } }
+    LineString:
+      type: object
+      required: [type, coordinates]
+      properties: { type: { type: string, enum: [LineString] }, coordinates: { type: array, items: { type: array, items: { type: number } } } }
+    Polygon:
+      type: object
+      required: [type, coordinates]
+      properties: { type: { type: string, enum: [Polygon] }, coordinates: { type: array, items: { type: array, items: { type: array, items: { type: number } } } } }
+    FeatureCollection:
+      type: object
+      properties: { type: { type: string, enum: [FeatureCollection] }, features: { type: array, items: { type: object, properties: { type: { type: string }, geometry: { type: object }, properties: { type: object, additionalProperties: true } } } } }
+
+    Peran: { type: string, enum: [admin, koordinator, petugas, relawan] }
+    Modul: { type: string, enum: [parkir, dapur, kesehatan, logistik, persimpangan] }
+    Fase:  { type: string, enum: [kedatangan, kepulangan] }
+    JenisKendaraan: { type: string, enum: [bus, r4, r2] }
+    StatusKeanggotaan: { type: string, enum: [calon, aktif, nonaktif, ditolak] }
+    JenisLaporan: { type: string, enum: [anak_hilang, barang_hilang, medis, insiden, kemacetan, lainnya] }
+    StatusLaporan: { type: string, enum: [baru, ditugaskan, ditangani, selesai, diarsipkan] }
+    Prioritas: { type: string, enum: [darurat, tinggi, normal, rendah] }
+    StatusPesanWa: { type: string, enum: [baru, draf_siap, dijadikan_laporan, diarsipkan, tanya_dijawab] }
+    JenisFasilitas: { type: string, enum: [toilet, air_wudhu, tps] }
+    KondisiFasilitas: { type: string, enum: [baik, perlu_perhatian, rusak, penuh] }
+    StatusJalur: { type: string, enum: [lancar, padat, macet, ditutup] }
+
+    LoginRequest:
+      type: object
+      required: [login, password, perangkat]
+      properties: { login: { type: string, description: "username atau email" }, password: { type: string, format: password }, perangkat: { type: string, maxLength: 80 }, captcha: { type: string, description: "wajib di dasbor web; opsional di aplikasi" } }
+    LoginResponse:
+      type: object
+      required: [token, pengguna]
+      properties: { token: { type: string }, pengguna: { $ref: "#/components/schemas/Pengguna" } }
+    Pengguna:
+      type: object
+      required: [id, nama, username, peran, aktif]
+      properties:
+        id: { type: string, format: uuid }
+        nama: { type: string }
+        username: { type: string }
+        hp: { type: string, nullable: true }
+        peran: { $ref: "#/components/schemas/Peran" }
+        modul: { type: array, items: { $ref: "#/components/schemas/Modul" } }
+        organisasi_id: { type: string, format: uuid, nullable: true }
+        zona_koordinasi_id: { type: string, format: uuid, nullable: true, description: "lingkup koordinator" }
+        relawan_id: { type: string, format: uuid, nullable: true }
+        aktif: { type: boolean }
+        last_login_at: { type: string, format: date-time, nullable: true }
+    PenggunaInput:
+      type: object
+      required: [nama, username, peran]
+      properties: { nama: { type: string }, username: { type: string }, hp: { type: string }, password: { type: string, format: password, minLength: 10 }, peran: { $ref: "#/components/schemas/Peran" }, modul: { type: array, items: { $ref: "#/components/schemas/Modul" } }, organisasi_id: { type: string, format: uuid }, zona_koordinasi_id: { type: string, format: uuid }, relawan_id: { type: string, format: uuid }, aktif: { type: boolean } }
+    Organisasi:
+      type: object
+      required: [id, nama, jenis, aktif]
+      properties: { id: { type: string, format: uuid }, nama: { type: string }, jenis: { type: string, enum: [mitra, kontingen] }, kontak_hp: { type: string, nullable: true }, aktif: { type: boolean } }
+    OrganisasiInput:
+      type: object
+      required: [nama, jenis]
+      properties: { nama: { type: string }, jenis: { type: string, enum: [mitra, kontingen] }, kontak_hp: { type: string }, aktif: { type: boolean } }
+    Haul:
+      type: object
+      required: [id, ke, nama, status]
+      properties: { id: { type: string, format: uuid }, ke: { type: integer }, nama: { type: string }, tanggal_puncak: { type: string, format: date, nullable: true }, status: { type: string, enum: [persiapan, aktif, selesai] }, fase_aktif: { oneOf: [ { $ref: "#/components/schemas/Fase" }, { type: "null" } ] } }
+    HaulInput:
+      type: object
+      properties: { ke: { type: integer }, nama: { type: string }, tanggal_puncak: { type: string, format: date }, status: { type: string, enum: [persiapan, aktif, selesai] }, fase_aktif: { $ref: "#/components/schemas/Fase" } }
+    DataHistoris:
+      type: object
+      properties: { id: { type: string, format: uuid }, haul_id: { type: string, format: uuid }, metrik: { type: string }, objek_id: { type: string, format: uuid, nullable: true }, nilai: { type: number }, sumber: { type: string } }
+    DataHistorisInput:
+      type: object
+      required: [haul_id, metrik, nilai]
+      properties: { haul_id: { type: string, format: uuid }, metrik: { type: string }, objek_id: { type: string, format: uuid }, nilai: { type: number }, sumber: { type: string } }
+    ZonaKoordinasi:
+      type: object
+      required: [id, haul_id, nomor, nama]
+      properties: { id: { type: string, format: uuid }, haul_id: { type: string, format: uuid }, nomor: { type: integer }, nama: { type: string }, frekuensi_radio: { type: string, nullable: true }, area: { type: string, nullable: true }, keterangan: { type: string, nullable: true }, jumlah_posko: { type: integer } }
+    ZonaKoordinasiInput:
+      type: object
+      required: [haul_id, nomor, nama]
+      properties: { haul_id: { type: string, format: uuid }, nomor: { type: integer }, nama: { type: string }, frekuensi_radio: { type: string }, area: { type: string }, keterangan: { type: string } }
+    Posko:
+      type: object
+      required: [id, zona_koordinasi_id, nama, geom, aktif]
+      properties: { id: { type: string, format: uuid }, zona_koordinasi_id: { type: string, format: uuid }, nomor: { type: integer, nullable: true }, nama: { type: string }, geom: { $ref: "#/components/schemas/Point" }, frekuensi_radio: { type: string, nullable: true }, aktif: { type: boolean }, jumlah_subposko: { type: integer }, jumlah_relawan_aktif: { type: integer } }
+    PoskoInput:
+      type: object
+      required: [zona_koordinasi_id, nama, geom]
+      properties: { zona_koordinasi_id: { type: string, format: uuid }, nomor: { type: integer }, nama: { type: string }, geom: { $ref: "#/components/schemas/Point" }, frekuensi_radio: { type: string }, aktif: { type: boolean } }
+    Subposko:
+      type: object
+      required: [id, posko_id, nama, aktif]
+      properties: { id: { type: string, format: uuid }, posko_id: { type: string, format: uuid }, zona_koordinasi_id: { type: string, format: uuid, nullable: true }, nomor: { type: integer, nullable: true }, nama: { type: string }, lokasi: { type: string, nullable: true }, geom: { oneOf: [ { $ref: "#/components/schemas/Point" }, { type: "null" } ] }, frekuensi_radio: { type: string, nullable: true }, lingkup: { type: string, nullable: true }, luar_daerah: { type: boolean }, is_posko_terluar: { type: boolean }, boleh_perempuan: { type: boolean }, kecamatan_id: { type: string, format: uuid, nullable: true }, desa_id: { type: string, format: uuid, nullable: true }, keterangan: { type: string, nullable: true }, aktif: { type: boolean } }
+    SubposkoInput:
+      type: object
+      required: [posko_id, nama]
+      properties: { posko_id: { type: string, format: uuid }, nomor: { type: integer }, nama: { type: string }, lokasi: { type: string }, geom: { $ref: "#/components/schemas/Point" }, frekuensi_radio: { type: string }, lingkup: { type: string }, luar_daerah: { type: boolean }, is_posko_terluar: { type: boolean }, boleh_perempuan: { type: boolean }, kecamatan_id: { type: string, format: uuid }, desa_id: { type: string, format: uuid }, keterangan: { type: string }, aktif: { type: boolean } }
+    Wilayah:
+      type: object
+      properties: { id: { type: string, format: uuid }, kode: { type: string }, nama: { type: string }, kecamatan_id: { type: string, format: uuid, nullable: true } }
+    Relawan:
+      type: object
+      description: "nik, alamat, tanggal_lahir hanya dikirim ke admin & koordinator lingkupnya; untuk peran lain field tersebut tidak ada (bukan null)"
+      required: [id, nama_lengkap, status_keanggotaan]
+      properties:
+        id: { type: string, format: uuid }
+        nama_lengkap: { type: string }
+        nik_tersamar: { type: string, description: "4 digit terakhir, mis. ****1234" }
+        nik: { type: string, description: "hanya admin/koord lingkup; didekripsi saat dikirim" }
+        tempat_lahir: { type: string, nullable: true }
+        tanggal_lahir: { type: string, format: date, nullable: true }
+        jenis_kelamin: { type: string, enum: [L, P], nullable: true }
+        golongan_darah: { type: string, enum: [A, B, AB, O, "-"], nullable: true }
+        alamat: { type: string, nullable: true }
+        hp: { type: string, nullable: true }
+        pekerjaan: { type: string, nullable: true }
+        kecamatan_id: { type: string, format: uuid, nullable: true }
+        desa_id: { type: string, format: uuid, nullable: true }
+        divisi: { type: string, nullable: true }
+        keahlian: { type: array, items: { type: string } }
+        organisasi_id: { type: string, format: uuid, nullable: true }
+        pengguna_id: { type: string, format: uuid, nullable: true }
+        ada_pas_foto: { type: boolean }
+        ada_foto_ktp: { type: boolean }
+        status_keanggotaan: { $ref: "#/components/schemas/StatusKeanggotaan" }
+        penugasan_aktif: { oneOf: [ { $ref: "#/components/schemas/Penugasan" }, { type: "null" } ] }
+    RelawanInput:
+      type: object
+      required: [nama_lengkap, nik, hp, persetujuan]
+      properties: { nama_lengkap: { type: string }, nik: { type: string, pattern: "^[0-9]{16}$" }, tempat_lahir: { type: string }, tanggal_lahir: { type: string, format: date }, jenis_kelamin: { type: string, enum: [L, P] }, golongan_darah: { type: string, enum: [A, B, AB, O, "-"] }, alamat: { type: string }, hp: { type: string }, pekerjaan: { type: string }, kecamatan_id: { type: string, format: uuid }, desa_id: { type: string, format: uuid }, divisi: { type: string }, keahlian: { type: array, items: { type: string } }, organisasi_id: { type: string, format: uuid }, pas_foto_base64: { type: string, description: "JPEG ≤ 1 MB" }, foto_ktp_base64: { type: string, description: "JPEG ≤ 2 MB" }, persetujuan: { type: boolean, description: "persetujuan pemrosesan data pribadi" } }
+    Penugasan:
+      type: object
+      required: [id, relawan_id, haul_id, status]
+      properties: { id: { type: string, format: uuid }, relawan_id: { type: string, format: uuid }, relawan_nama: { type: string }, haul_id: { type: string, format: uuid }, posko_id: { type: string, format: uuid, nullable: true }, subposko_id: { type: string, format: uuid, nullable: true }, lokasi_nama: { type: string }, peran_lapangan: { type: string, nullable: true }, tugas: { type: string, nullable: true }, shift_mulai: { type: string, format: date-time, nullable: true }, shift_selesai: { type: string, format: date-time, nullable: true }, tanggal_mulai: { type: string, format: date, nullable: true }, tanggal_selesai: { type: string, format: date, nullable: true }, status: { type: string, enum: [aktif, selesai, dibatalkan] }, checkin_at: { type: string, format: date-time, nullable: true }, laporan_id: { type: string, format: uuid, nullable: true } }
+    PenugasanInput:
+      type: object
+      required: [relawan_id]
+      properties: { relawan_id: { type: string, format: uuid }, haul_id: { type: string, format: uuid }, posko_id: { type: string, format: uuid }, subposko_id: { type: string, format: uuid }, peran_lapangan: { type: string }, tugas: { type: string }, shift_mulai: { type: string, format: date-time }, shift_selesai: { type: string, format: date-time }, tanggal_mulai: { type: string, format: date }, tanggal_selesai: { type: string, format: date }, status: { type: string, enum: [aktif, selesai, dibatalkan] } }
+    Barang:
+      type: object
+      required: [id, nama, satuan, stok]
+      properties: { id: { type: string, format: uuid }, haul_id: { type: string, format: uuid }, organisasi_id: { type: string, format: uuid, nullable: true }, nama: { type: string }, kategori: { type: string, nullable: true }, satuan: { type: string }, kebutuhan: { type: number, nullable: true }, ambang_min: { type: number, nullable: true }, stok: { type: number, description: "turunan dari mutasi" }, di_bawah_ambang: { type: boolean }, aktif: { type: boolean } }
+    BarangInput:
+      type: object
+      required: [nama, satuan]
+      properties: { haul_id: { type: string, format: uuid }, organisasi_id: { type: string, format: uuid }, nama: { type: string }, kategori: { type: string }, satuan: { type: string }, kebutuhan: { type: number }, ambang_min: { type: number }, aktif: { type: boolean } }
+    MutasiLogistik:
+      type: object
+      properties: { id: { type: string, format: uuid }, barang_id: { type: string, format: uuid }, arah: { type: string, enum: [masuk, keluar] }, jumlah: { type: number }, sumber_donatur: { type: string, nullable: true }, tujuan: { type: string, nullable: true }, client_uuid: { type: string, format: uuid }, waktu: { type: string, format: date-time }, pengguna_id: { type: string, format: uuid } }
+    MutasiLogistikInput:
+      type: object
+      required: [barang_id, arah, jumlah, client_uuid, waktu]
+      properties: { barang_id: { type: string, format: uuid }, arah: { type: string, enum: [masuk, keluar] }, jumlah: { type: number, exclusiveMinimum: 0 }, sumber_donatur: { type: string }, tujuan: { type: string }, client_uuid: { type: string, format: uuid }, waktu: { type: string, format: date-time } }
+    ZonaStiker:
+      type: object
+      required: [id, haul_id, warna, nama]
+      properties: { id: { type: string, format: uuid }, haul_id: { type: string, format: uuid }, warna: { type: string, enum: [biru, merah, kuning, hijau, putih, lainnya] }, nama: { type: string }, cakupan_asal: { type: array, items: { type: string } }, dasar_resmi: { type: string, nullable: true } }
+    ZonaStikerInput:
+      type: object
+      required: [haul_id, warna, nama]
+      properties: { haul_id: { type: string, format: uuid }, warna: { type: string, enum: [biru, merah, kuning, hijau, putih, lainnya] }, nama: { type: string }, cakupan_asal: { type: array, items: { type: string } }, dasar_resmi: { type: string } }
+    Persimpangan:
+      type: object
+      required: [id, kode, nama, geom]
+      properties: { id: { type: string, format: uuid }, kode: { type: string, example: P-04 }, nama: { type: string }, geom: { $ref: "#/components/schemas/Point" }, gerbang_wilayah: { type: boolean }, aktif: { type: boolean } }
+    PersimpanganInput:
+      type: object
+      required: [kode, nama, geom]
+      properties: { kode: { type: string }, nama: { type: string }, geom: { $ref: "#/components/schemas/Point" }, gerbang_wilayah: { type: boolean }, aktif: { type: boolean } }
+    Jalur:
+      type: object
+      required: [id, kode, nama, p_awal_id, p_akhir_id, geom]
+      properties: { id: { type: string, format: uuid }, kode: { type: string, example: J-12 }, nama: { type: string }, p_awal_id: { type: string, format: uuid }, p_akhir_id: { type: string, format: uuid }, geom: { $ref: "#/components/schemas/LineString" }, panjang_m: { type: integer, nullable: true }, lajur: { type: integer, nullable: true }, kondisi_terakhir: { oneOf: [ { $ref: "#/components/schemas/KondisiJalur" }, { type: "null" } ] }, aktif: { type: boolean } }
+    JalurInput:
+      type: object
+      required: [kode, nama, p_awal_id, p_akhir_id, geom]
+      properties: { kode: { type: string }, nama: { type: string }, p_awal_id: { type: string, format: uuid }, p_akhir_id: { type: string, format: uuid }, geom: { $ref: "#/components/schemas/LineString" }, panjang_m: { type: integer }, lajur: { type: integer }, aktif: { type: boolean } }
+    KondisiJalur:
+      type: object
+      properties: { id: { type: string, format: uuid }, jalur_id: { type: string, format: uuid }, status: { $ref: "#/components/schemas/StatusJalur" }, catatan: { type: string, nullable: true }, waktu: { type: string, format: date-time }, pengguna_id: { type: string, format: uuid } }
+    KondisiJalurInput:
+      type: object
+      required: [status, client_uuid, waktu]
+      properties: { status: { $ref: "#/components/schemas/StatusJalur" }, catatan: { type: string }, client_uuid: { type: string, format: uuid }, waktu: { type: string, format: date-time } }
+    Rute:
+      type: object
+      required: [id, haul_id, kode, nama, fase, zona_stiker_id]
+      properties: { id: { type: string, format: uuid }, haul_id: { type: string, format: uuid }, kode: { type: string }, nama: { type: string }, fase: { $ref: "#/components/schemas/Fase" }, zona_stiker_id: { type: string, format: uuid }, dasar_resmi: { type: string, nullable: true }, berlaku_mulai: { type: string, format: date-time, nullable: true }, berlaku_selesai: { type: string, format: date-time, nullable: true }, jalur: { type: array, items: { type: object, properties: { urutan: { type: integer }, jalur_id: { type: string, format: uuid }, kode: { type: string }, arah: { type: string, enum: [searah, berlawanan] } } } }, kp_tujuan: { type: array, items: { type: string, format: uuid } } }
+    RuteInput:
+      type: object
+      required: [haul_id, kode, nama, fase, zona_stiker_id]
+      properties: { haul_id: { type: string, format: uuid }, kode: { type: string }, nama: { type: string }, fase: { $ref: "#/components/schemas/Fase" }, zona_stiker_id: { type: string, format: uuid }, dasar_resmi: { type: string }, berlaku_mulai: { type: string, format: date-time }, berlaku_selesai: { type: string, format: date-time }, kp_tujuan: { type: array, items: { type: string, format: uuid } } }
+    KantongParkir:
+      type: object
+      required: [id, haul_id, kode, nama, zona_stiker_id, kapasitas, terisi]
+      properties:
+        id: { type: string, format: uuid }
+        haul_id: { type: string, format: uuid }
+        kode: { type: string, example: KP-07 }
+        nama: { type: string }
+        zona_stiker_id: { type: string, format: uuid }
+        persimpangan_akses_id: { type: string, format: uuid, nullable: true }
+        geom: { oneOf: [ { $ref: "#/components/schemas/Polygon" }, { type: "null" } ] }
+        titik: { $ref: "#/components/schemas/Point" }
+        jarak_km: { type: number, nullable: true }
+        shuttle: { type: boolean }
+        id_tim_induk: { type: string, nullable: true, description: "id posko parkir di portal lama" }
+        kapasitas: { type: object, properties: { bus: { type: integer }, r4: { type: integer }, r2: { type: integer } } }
+        terisi: { type: object, properties: { bus: { type: integer }, r4: { type: integer }, r2: { type: integer } } }
+        persen_terisi: { type: integer }
+        aktif: { type: boolean }
+    KantongParkirInput:
+      type: object
+      required: [haul_id, kode, nama, zona_stiker_id, titik, kapasitas]
+      properties: { haul_id: { type: string, format: uuid }, kode: { type: string }, nama: { type: string }, zona_stiker_id: { type: string, format: uuid }, persimpangan_akses_id: { type: string, format: uuid }, geom: { $ref: "#/components/schemas/Polygon" }, titik: { $ref: "#/components/schemas/Point" }, jarak_km: { type: number }, shuttle: { type: boolean }, id_tim_induk: { type: string }, kapasitas: { type: object, properties: { bus: { type: integer }, r4: { type: integer }, r2: { type: integer } } }, aktif: { type: boolean } }
+    MutasiParkirInput:
+      type: object
+      required: [arah, jenis, jumlah, client_uuid, waktu]
+      properties: { arah: { type: string, enum: [masuk, keluar] }, jenis: { $ref: "#/components/schemas/JenisKendaraan" }, jumlah: { type: integer, minimum: 1, maximum: 50 }, zona_stiker_id: { type: string, format: uuid, nullable: true, description: "stiker yang terlihat; null = tanpa stiker" }, client_uuid: { type: string, format: uuid }, waktu: { type: string, format: date-time } }
+    RekapKendaraan:
+      type: object
+      properties: { kunci: { type: string, description: "id zona/KP atau jam ISO" }, label: { type: string }, fase: { $ref: "#/components/schemas/Fase" }, bus: { type: integer }, r4: { type: integer }, r2: { type: integer }, tanpa_stiker: { type: integer } }
+    Dapur:
+      type: object
+      required: [id, nama, kapasitas_porsi]
+      properties: { id: { type: string, format: uuid }, haul_id: { type: string, format: uuid }, organisasi_id: { type: string, format: uuid, nullable: true }, nama: { type: string }, geom: { oneOf: [ { $ref: "#/components/schemas/Point" }, { type: "null" } ] }, kapasitas_porsi: { type: integer }, jam_buka: { type: string, nullable: true }, porsi_masak_hari_ini: { type: integer }, porsi_salur_hari_ini: { type: integer }, aktif: { type: boolean } }
+    DapurInput:
+      type: object
+      required: [nama, kapasitas_porsi]
+      properties: { haul_id: { type: string, format: uuid }, organisasi_id: { type: string, format: uuid }, nama: { type: string }, geom: { $ref: "#/components/schemas/Point" }, kapasitas_porsi: { type: integer }, jam_buka: { type: string }, aktif: { type: boolean } }
+    ProduksiDapurInput:
+      type: object
+      required: [client_uuid, waktu]
+      properties: { porsi_masak: { type: integer, minimum: 0 }, porsi_salur: { type: integer, minimum: 0 }, client_uuid: { type: string, format: uuid }, waktu: { type: string, format: date-time } }
+    Laporan:
+      type: object
+      required: [id, jenis, prioritas, status, dibuat_at]
+      properties:
+        id: { type: string, format: uuid }
+        haul_id: { type: string, format: uuid }
+        jenis: { $ref: "#/components/schemas/JenisLaporan" }
+        prioritas: { $ref: "#/components/schemas/Prioritas" }
+        status: { $ref: "#/components/schemas/StatusLaporan" }
+        lokasi_teks: { type: string, nullable: true }
+        geom: { oneOf: [ { $ref: "#/components/schemas/Point" }, { type: "null" } ] }
+        posko_id: { type: string, format: uuid, nullable: true }
+        deskripsi: { type: string }
+        sumber: { type: string, enum: [aplikasi, wa, telepon, langsung] }
+        pelapor_nama: { type: string, nullable: true }
+        pelapor_hp: { type: string, nullable: true, description: "hanya admin/koord/relawan yang ditugaskan" }
+        data_anak: { type: object, nullable: true, description: "hanya jenis anak_hilang; dihapus 30 hari setelah selesai", properties: { nama: { type: string }, usia: { type: integer }, ciri: { type: string }, foto_url: { type: string } } }
+        relawan_id: { type: string, format: uuid, nullable: true }
+        pesan_wa_id: { type: string, format: uuid, nullable: true }
+        dibuat_at: { type: string, format: date-time }
+        ditugaskan_at: { type: string, format: date-time, nullable: true }
+        selesai_at: { type: string, format: date-time, nullable: true }
+        catatan: { type: string, nullable: true }
+    LaporanInput:
+      type: object
+      required: [jenis, deskripsi, client_uuid, waktu]
+      properties: { haul_id: { type: string, format: uuid }, jenis: { $ref: "#/components/schemas/JenisLaporan" }, prioritas: { $ref: "#/components/schemas/Prioritas" }, lokasi_teks: { type: string }, geom: { $ref: "#/components/schemas/Point" }, posko_id: { type: string, format: uuid }, deskripsi: { type: string }, sumber: { type: string, enum: [aplikasi, wa, telepon, langsung] }, pelapor_nama: { type: string }, pelapor_hp: { type: string }, data_anak: { type: object, properties: { nama: { type: string }, usia: { type: integer }, ciri: { type: string }, foto_base64: { type: string } } }, client_uuid: { type: string, format: uuid }, waktu: { type: string, format: date-time } }
+    LaporanPatch:
+      type: object
+      properties: { status: { $ref: "#/components/schemas/StatusLaporan" }, prioritas: { $ref: "#/components/schemas/Prioritas" }, catatan: { type: string }, lokasi_teks: { type: string }, geom: { $ref: "#/components/schemas/Point" } }
+    PesanWa:
+      type: object
+      properties: { id: { type: string, format: uuid }, wa_msg_id: { type: string }, dari_hp_tersamar: { type: string }, isi: { type: string }, diterima_at: { type: string, format: date-time }, jenis: { type: string, enum: [laporan, tanya, lainnya] }, draf_ai: { oneOf: [ { $ref: "#/components/schemas/LaporanInput" }, { type: "null" } ] }, keyakinan_ai: { type: number, nullable: true }, status: { $ref: "#/components/schemas/StatusPesanWa" }, laporan_id: { type: string, format: uuid, nullable: true } }
+    PoskoKesehatan:
+      type: object
+      required: [id, nama, geom]
+      properties: { id: { type: string, format: uuid }, haul_id: { type: string, format: uuid }, organisasi_id: { type: string, format: uuid, nullable: true }, nama: { type: string }, geom: { $ref: "#/components/schemas/Point" }, nakes: { type: integer }, ambulans: { type: integer }, kunjungan_hari_ini: { type: integer }, dirujuk_hari_ini: { type: integer }, id_tim_induk: { type: string, nullable: true }, aktif: { type: boolean } }
+    PoskoKesehatanInput:
+      type: object
+      required: [nama, geom]
+      properties: { haul_id: { type: string, format: uuid }, organisasi_id: { type: string, format: uuid }, nama: { type: string }, geom: { $ref: "#/components/schemas/Point" }, nakes: { type: integer }, ambulans: { type: integer }, id_tim_induk: { type: string }, aktif: { type: boolean } }
+    KunjunganInput:
+      type: object
+      required: [jam, jumlah, client_uuid]
+      properties: { jam: { type: string, format: date-time, description: "dibulatkan ke jam" }, jumlah: { type: integer, minimum: 0 }, kategori_keluhan: { type: string }, dirujuk: { type: integer, minimum: 0 }, client_uuid: { type: string, format: uuid } }
+    Penginapan:
+      type: object
+      required: [id, nama, geom, status]
+      properties: { id: { type: string, format: uuid }, haul_id: { type: string, format: uuid }, zona_koordinasi_id: { type: string, format: uuid, nullable: true }, nama: { type: string }, geom: { $ref: "#/components/schemas/Point" }, kapasitas: { type: integer, nullable: true }, kategori: { type: string, nullable: true }, kontak: { type: string, nullable: true }, status: { type: string, enum: [tersedia, penuh, tutup] }, aktif: { type: boolean } }
+    PenginapanInput:
+      type: object
+      required: [nama, geom]
+      properties: { haul_id: { type: string, format: uuid }, zona_koordinasi_id: { type: string, format: uuid }, nama: { type: string }, geom: { $ref: "#/components/schemas/Point" }, kapasitas: { type: integer }, kategori: { type: string }, kontak: { type: string }, status: { type: string, enum: [tersedia, penuh, tutup] }, aktif: { type: boolean } }
+    FasilitasKebersihan:
+      type: object
+      required: [id, jenis, nama, geom, kondisi]
+      properties: { id: { type: string, format: uuid }, haul_id: { type: string, format: uuid }, jenis: { $ref: "#/components/schemas/JenisFasilitas" }, nama: { type: string }, geom: { $ref: "#/components/schemas/Point" }, kondisi: { $ref: "#/components/schemas/KondisiFasilitas" }, diperbarui_at: { type: string, format: date-time }, aktif: { type: boolean } }
+    FasilitasKebersihanInput:
+      type: object
+      properties: { haul_id: { type: string, format: uuid }, jenis: { $ref: "#/components/schemas/JenisFasilitas" }, nama: { type: string }, geom: { $ref: "#/components/schemas/Point" }, kondisi: { $ref: "#/components/schemas/KondisiFasilitas" }, client_uuid: { type: string, format: uuid }, waktu: { type: string, format: date-time }, aktif: { type: boolean } }
+    Pengumuman:
+      type: object
+      required: [id, judul, isi, sasaran, status]
+      properties: { id: { type: string, format: uuid }, judul: { type: string }, isi: { type: string }, sasaran: { type: string, enum: [publik, semua_petugas, zona_koordinasi, organisasi] }, sasaran_id: { type: string, format: uuid, nullable: true }, status: { type: string, enum: [draf, terbit, dicabut] }, terbit_at: { type: string, format: date-time, nullable: true }, pengguna_id: { type: string, format: uuid } }
+    PengumumanInput:
+      type: object
+      required: [judul, isi, sasaran]
+      properties: { judul: { type: string, maxLength: 120 }, isi: { type: string, maxLength: 2000 }, sasaran: { type: string, enum: [publik, semua_petugas, zona_koordinasi, organisasi] }, sasaran_id: { type: string, format: uuid } }
+    Dasbor:
+      type: object
+      properties:
+        haul: { $ref: "#/components/schemas/Haul" }
+        laporan: { type: object, properties: { baru: { type: integer }, ditugaskan: { type: integer }, ditangani: { type: integer }, selesai_hari_ini: { type: integer }, median_menit_ke_tugas: { type: number, nullable: true }, darurat_terbuka: { type: integer } } }
+        parkir: { type: object, properties: { kp_total: { type: integer }, kp_penuh: { type: integer }, kp_di_atas_90: { type: integer }, terisi: { type: object, properties: { bus: { type: integer }, r4: { type: integer }, r2: { type: integer } } } } }
+        relawan: { type: object, properties: { aktif: { type: integer }, checkin_hari_ini: { type: integer }, penugasan_aktif: { type: integer } } }
+        logistik: { type: object, properties: { barang_di_bawah_ambang: { type: integer } } }
+        dapur: { type: object, properties: { porsi_masak: { type: integer }, porsi_salur: { type: integer } } }
+        kesehatan: { type: object, properties: { kunjungan_hari_ini: { type: integer }, dirujuk_hari_ini: { type: integer } } }
+        jalur: { type: object, properties: { macet: { type: integer }, ditutup: { type: integer } } }
+        sinkron: { type: object, properties: { perangkat_tertunda: { type: integer }, item_tertunda: { type: integer } } }
+        diperbarui_at: { type: string, format: date-time }
+    RingkasanAi:
+      type: object
+      properties: { id: { type: string, format: uuid }, haul_id: { type: string, format: uuid }, periode_mulai: { type: string, format: date-time }, periode_selesai: { type: string, format: date-time }, isi: { type: string }, rekomendasi: { type: array, items: { type: object, properties: { teks: { type: string }, modul: { type: string }, objek_id: { type: string, format: uuid, nullable: true } } } }, status: { type: string, enum: [antre, selesai, gagal] }, dibuat_at: { type: string, format: date-time } }
+    Prediksi:
+      type: object
+      properties: { id: { type: string, format: uuid }, haul_id: { type: string, format: uuid }, objek: { type: string, description: "mis. kp:KP-07, barang:air_mineral, dapur:total" }, nilai: { type: number }, rentang_bawah: { type: number }, rentang_atas: { type: number }, metode: { type: string }, penjelasan_ai: { type: string, nullable: true }, dihitung_at: { type: string, format: date-time } }
+    Rekap:
+      type: object
+      properties: { kelompok: { type: string }, baris: { type: array, items: { type: object, properties: { kunci: { type: string }, label: { type: string }, relawan_aktif: { type: integer }, relawan_calon: { type: integer }, posko: { type: integer }, subposko: { type: integer }, penugasan_aktif: { type: integer }, checkin: { type: integer }, laporan_selesai: { type: integer }, barang_di_bawah_ambang: { type: integer }, porsi_salur: { type: integer } } } } }
+    SyncPushRequest:
+      type: object
+      required: [perangkat_id, item]
+      properties:
+        perangkat_id: { type: string }
+        item:
+          type: array
+          maxItems: 500
+          items:
+            type: object
+            required: [client_uuid, jenis, payload, waktu]
+            properties:
+              client_uuid: { type: string, format: uuid }
+              jenis: { type: string, enum: [mutasi_parkir, mutasi_logistik, produksi_dapur, kunjungan, kondisi_jalur, kondisi_fasilitas, laporan, checkin] }
+              target_id: { type: string, format: uuid, nullable: true, description: "id KP/barang/dapur/posko kesehatan/jalur/fasilitas" }
+              payload: { type: object, additionalProperties: true, description: "body sesuai endpoint asalnya" }
+              waktu: { type: string, format: date-time }
+    SyncPushResponse:
+      type: object
+      properties:
+        hasil: { type: array, items: { type: object, properties: { client_uuid: { type: string, format: uuid }, status: { type: string, enum: [diterima, duplikat, ditolak] }, server_id: { type: string, format: uuid, nullable: true }, error: { $ref: "#/components/schemas/Error" } } } }
+        server_time: { type: string, format: date-time }
+    SyncPullResponse:
+      type: object
+      properties:
+        server_time: { type: string, format: date-time }
+        haul: { $ref: "#/components/schemas/Haul" }
+        penugasan: { type: array, items: { $ref: "#/components/schemas/Penugasan" } }
+        kantong_parkir: { type: array, items: { $ref: "#/components/schemas/KantongParkir" } }
+        zona_stiker: { type: array, items: { $ref: "#/components/schemas/ZonaStiker" } }
+        barang: { type: array, items: { $ref: "#/components/schemas/Barang" } }
+        dapur: { type: array, items: { $ref: "#/components/schemas/Dapur" } }
+        posko: { type: array, items: { $ref: "#/components/schemas/Posko" } }
+        subposko: { type: array, items: { $ref: "#/components/schemas/Subposko" } }
+        posko_kesehatan: { type: array, items: { $ref: "#/components/schemas/PoskoKesehatan" } }
+        fasilitas_kebersihan: { type: array, items: { $ref: "#/components/schemas/FasilitasKebersihan" } }
+        jalur: { type: array, items: { $ref: "#/components/schemas/Jalur" } }
+        laporan_saya: { type: array, items: { $ref: "#/components/schemas/Laporan" } }
+        pengumuman: { type: array, items: { $ref: "#/components/schemas/Pengumuman" } }
+        dihapus: { type: array, items: { type: object, properties: { tabel: { type: string }, id: { type: string, format: uuid } } } }
+    SnapshotPublik:
+      type: object
+      required: [dibuat_at, haul]
+      properties:
+        dibuat_at: { type: string, format: date-time }
+        haul: { type: object, properties: { ke: { type: integer }, nama: { type: string }, tanggal_puncak: { type: string, format: date }, fase_aktif: { $ref: "#/components/schemas/Fase" } } }
+        zona_stiker: { type: array, items: { type: object, properties: { id: { type: string, format: uuid }, warna: { type: string }, nama: { type: string }, cakupan_asal: { type: array, items: { type: string } } } } }
+        kantong_parkir: { type: array, items: { type: object, properties: { kode: { type: string }, nama: { type: string }, zona_stiker_id: { type: string, format: uuid }, titik: { $ref: "#/components/schemas/Point" }, jarak_km: { type: number }, shuttle: { type: boolean }, status: { type: string, enum: [tersedia, hampir_penuh, penuh], description: "<75% tersedia; 75–99% hampir penuh; 100% penuh" } } } }
+        rute: { type: array, items: { type: object, properties: { fase: { $ref: "#/components/schemas/Fase" }, zona_stiker_id: { type: string, format: uuid }, nama: { type: string }, geom: { $ref: "#/components/schemas/LineString" }, kp_tujuan: { type: array, items: { type: string } } } } }
+        jalur_ditutup: { type: array, items: { type: object, properties: { kode: { type: string }, nama: { type: string }, status: { $ref: "#/components/schemas/StatusJalur" } } } }
+        titik: { description: "posko, subposko, penginapan, posko kesehatan, fasilitas kebersihan: KOLOM TAMPILAN SAJA", $ref: "#/components/schemas/FeatureCollection" }
+        pengumuman: { type: array, items: { type: object, properties: { judul: { type: string }, isi: { type: string }, terbit_at: { type: string, format: date-time } } } }
+        tautan: { type: array, items: { type: object, properties: { label: { type: string }, url: { type: string, format: uri } } }, description: "CCTV dan tautan resmi lain" }

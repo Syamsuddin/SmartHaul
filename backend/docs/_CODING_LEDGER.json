@@ -1,0 +1,206 @@
+{
+  "versi": "1.1",
+  "genesis": "2026-12-14T06:38:44+00:00",
+  "perintah": {
+    "test": "php artisan test",
+    "run": "php artisan serve",
+    "migrate": "php artisan migrate",
+    "lint": "vendor/bin/pint --test && vendor/bin/phpstan analyse",
+    "seed": "php artisan db:seed --class=TimIndukSeeder",
+    "test_kontrak": "php artisan test --filter=Kontrak"
+  },
+  "sesi": [
+    {
+      "mulai": "2026-12-14T06:38:44+00:00",
+      "selesai": null,
+      "step": 6,
+      "detik": 3282,
+      "tok_est": 44978
+    }
+  ],
+  "step_berjalan": null,
+  "blueprint": {
+    "sidik_awal": "f348d1745c4c144f",
+    "sidik": "f348d1745c4c144f",
+    "dokumen": 27,
+    "disegel": "2026-12-14T06:38:44+00:00"
+  },
+  "riwayat_fitur": [
+    {
+      "fitur": "B1 Fondasi",
+      "rute": "Fitur baru (vertical slice)",
+      "mulai": "2026-12-14T06:38:44+00:00",
+      "rencana": [
+        "composer.json",
+        ".env.example",
+        "config/sanctum.php",
+        "config/database.php",
+        "app/Models/*",
+        "app/Policies/*",
+        "app/Http/Middleware/Lingkup.php",
+        "app/Http/Controllers/Api/V1/{Auth",
+        "Me",
+        "Sync",
+        "Peta}Controller.php",
+        "app/Http/Requests/Auth/LoginRequest.php",
+        "app/Http/Resources/*",
+        "app/Actions/Auth/*",
+        "app/Actions/Sync/*",
+        "app/Support/Kejadian.php",
+        "routes/api.php",
+        "database/migrations/*",
+        "database/seeders/{TimIndukSeeder",
+        "DemoSeeder",
+        "DatabaseSeeder}.php",
+        "tests/Feature/{Seeder",
+        "Auth",
+        "Lingkup",
+        "Sync",
+        "Kontrak",
+        "AntiBocor}Test.php",
+        "tests/TestCase.php",
+        "phpunit.xml",
+        "bootstrap/app.php"
+      ],
+      "total_step": 0,
+      "step": [
+        {
+          "no": 1,
+          "nama": "Skema/migrasi",
+          "mulai": "2026-12-14T06:47:11+00:00",
+          "selesai": "2026-12-14T06:58:12+00:00",
+          "detik": 661,
+          "tok_est": 11362,
+          "muat": [
+            "docs/07_DATA_MODEL.md",
+            "docs/09_STACK.md",
+            "docs/_MANIFEST.json",
+            "CLAUDE.md",
+            "database/migrations/2026_12_14_00000{1..5}_*.php",
+            "composer.json",
+            ".env"
+          ]
+        },
+        {
+          "no": 2,
+          "nama": "Model/akses data",
+          "mulai": "2026-12-14T06:58:16+00:00",
+          "selesai": "2026-12-14T07:00:01+00:00",
+          "detik": 105,
+          "tok_est": 0,
+          "muat": [
+            "app/Models (20 model)",
+            " app/Models/Concerns (2 trait)"
+          ]
+        },
+        {
+          "no": 3,
+          "nama": "Service/logika domain + seeder",
+          "mulai": "2026-12-14T07:00:01+00:00",
+          "selesai": "2026-12-14T07:03:20+00:00",
+          "detik": 200,
+          "tok_est": 17784,
+          "muat": [
+            "database/seeders/TimIndukSeeder.php",
+            "database/seeders/DemoSeeder.php",
+            "database/seeders/DatabaseSeeder.php",
+            "app/Support/Kejadian.php",
+            "docs/07_DATA_MODEL.md",
+            "../data/posko.csv",
+            "../data/subposko.csv",
+            "../data/zona.csv",
+            "../data/penginapan.csv"
+          ]
+        },
+        {
+          "no": 4,
+          "nama": "Endpoint/controller/rute",
+          "mulai": "2026-12-14T07:03:20+00:00",
+          "selesai": "2026-12-14T07:07:32+00:00",
+          "detik": 253,
+          "tok_est": 5597,
+          "muat": [
+            "app/Exceptions/GalatDomain.php",
+            "app/Http/Middleware/Lingkup.php",
+            "app/Http/Requests/Auth/LoginRequest.php",
+            "app/Http/Resources (7 resource)",
+            "app/Actions/Auth/MasukPengguna.php",
+            "app/Actions/Sync/AmbilPerubahan.php",
+            "app/Actions/Peta/SusunLapisan.php",
+            "app/Http/Controllers/Api/V1 (3 controller)",
+            "routes/api.php",
+            "bootstrap/app.php",
+            "config/sanctum.php",
+            "config/auth.php",
+            "app/Providers/AppServiceProvider.php"
+          ]
+        },
+        {
+          "no": 5,
+          "nama": "Tes",
+          "mulai": "2026-12-14T07:07:32+00:00",
+          "selesai": "2026-12-14T07:39:11+00:00",
+          "detik": 1900,
+          "tok_est": 822,
+          "muat": [
+            "tests/TestCase.php",
+            "tests/Feature/{Seeder",
+            "Auth",
+            "Lingkup",
+            "Sync",
+            "Peta",
+            "AntiBocor",
+            "Kontrak}Test.php",
+            "phpunit.xml",
+            "config/spectator.php",
+            "kontrak/openapi.yaml"
+          ]
+        },
+        {
+          "no": 6,
+          "nama": "Gerbang fitur",
+          "mulai": "2026-12-14T07:40:13+00:00",
+          "selesai": "2026-12-14T07:42:55+00:00",
+          "detik": 163,
+          "tok_est": 9413,
+          "muat": [
+            "app/Models/LogAudit.php",
+            "app/Providers/AppServiceProvider.php",
+            "bootstrap/app.php",
+            "tests/Feature/AuthTest.php",
+            "docs/03_ROADMAP.md",
+            "docs/_MANIFEST.json"
+          ]
+        }
+      ],
+      "detik": 3282,
+      "tok_est": 44978,
+      "deviasi": [
+        "Anggaran tabel peta rancangan 34 -> 37 (kini 38 dengan personal_access_tokens): kondisi_fasilitas, sync_perangkat, sync_penolakan ada di 07 tapi luput dari daftar ringkas peta"
+      ],
+      "warn_dilewati": [
+        "S4/S7 gerbang: SKIP karena repo belum di-git-init; berkas tersentuh belum bisa dibandingkan dengan rencana slice secara mesin"
+      ],
+      "asumsi": [
+        "Kata sandi demo rahasia-demo-lokal hanya untuk pengembangan; DemoSeeder tidak dijalankan di produksi"
+      ],
+      "dokumen_diperbarui": [
+        "CLAUDE.md backend & frontend (stack, pin kontrak v0.1.2)"
+      ],
+      "landmine_tersentuh": [
+        "Sanctum personal_access_tokens memakai morphs() bigint; wajib uuidMorphs karena pengguna ber-PK UUID"
+      ],
+      "ditunda": [
+        "CRUD struktur (posko, subposko, zona, organisasi, pengguna, wilayah) -> B5; /sync/push -> B2"
+      ],
+      "selesai": "2026-12-14T07:42:55+00:00"
+    }
+  ],
+  "akumulasi": {
+    "detik": 3282,
+    "tok_est": 44978,
+    "tok_terukur": 0,
+    "step": 6,
+    "fitur": 1
+  }
+}

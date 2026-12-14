@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Models\Concerns;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Baca/tulis kolom geometry PostGIS sebagai GeoJSON [lng, lat] (docs/07, docs/16 jebakan urutan koordinat).
+ * Konversi hanya di sini agar tidak tersebar ke Action/Resource.
+ */
+trait PunyaGeometri
+{
+    /** @return list<string> nama kolom geometry pada tabel ini */
+    abstract public function kolomGeometri(): array;
+
+    /** Pilih kolom biasa + geometry sebagai GeoJSON. */
+    public function scopeDenganGeometri(Builder $q): Builder
+    {
+        $pilih = [$this->getTable().'.*'];
+        foreach ($this->kolomGeometri() as $kolom) {
+            $pilih[] = DB::raw("ST_AsGeoJSON({$this->getTable()}.{$kolom}) as {$kolom}_geojson");
+        }
+
+        return $q->select($pilih);
+    }
+
+    /** GeoJSON geometry (array) dari kolom yang sudah dipilih scopeDenganGeometri. */
+    public function geometri(string $kolom = 'geom'): ?array
+    {
+        $mentah = $this->getAttribute($kolom.'_geojson');
+
+        return $mentah ? json_decode($mentah, true) : null;
+    }
+
+    /** Ekspresi SQL untuk menyimpan GeoJSON point/line/polygon ke kolom geometry. */
+    public static function dariGeoJson(?array $geojson): mixed
+    {
+        if ($geojson === null) {
+            return null;
+        }
+
+        return DB::raw("ST_SetSRID(ST_GeomFromGeoJSON('".str_replace("'", "''", json_encode($geojson))."'), 4326)");
+    }
+
+    /** Titik dari lat/lng terpisah (sumber impor CSV Tim Induk memakai latitude,longitude). */
+    public static function titikDariLatLng(float $lat, float $lng): mixed
+    {
+        return DB::raw(sprintf('ST_SetSRID(ST_MakePoint(%.8F, %.8F), 4326)', $lng, $lat));
+    }
+}

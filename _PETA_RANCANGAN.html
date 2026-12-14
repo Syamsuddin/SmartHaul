@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Peta Rancangan SmartHaul</title>
+<meta name="claude:search" content="Peta rancangan aplikasi SmartHaul untuk manajemen haul: anggaran kompleksitas, pohon menu per peran, daftar halaman, rute API, tabel basis data, dan matriks peran, termasuk struktur zona koordinasi, posko dan subposko dari sistem relawan yang ada, jaringan jalur (J), persimpangan (P), kantong parkir (KP) dan rute resmi per zona stiker. Setiap baris menunjuk fitur asalnya. Berbentuk dokumen review blueprint sebelum coding, dengan kartu angka dan tabel berwarna hijau tosca.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1716);--ink:light-dark(#14201f,#e4efed);--mut:light-dark(#4f615f,#9fb4b1);--pri:light-dark(#00695c,#4fd1bd);--band:light-dark(#00695c,#0b3b35);--soft:light-dark(#e3f2ef,#152826);--line:light-dark(#d5e2df,#24403c);--warn:light-dark(#b3261e,#ffb4ab);--warnbg:light-dark(#fde8e6,#3b1715)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Roboto,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+header{background:var(--band);color:#fff}
+header h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 12px;font-weight:700}
+header p{margin:0;max-width:68ch;color:#d9f2ee}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-top:28px}
+.card{background:rgba(255,255,255,.1);border-radius:12px;padding:14px 16px}
+.card b{display:block;font-size:clamp(30px,4vw,42px);line-height:1}
+.card span{font-size:14px;color:#d9f2ee}
+.card.w b{color:#ffd8d4}
+nav{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
+.scroll{overflow-x:auto;display:flex;gap:4px;padding:8px max(5vw,16px)}
+.scroll a{flex:none;color:var(--pri);text-decoration:none;padding:10px 12px;border-radius:8px;font-weight:500}
+.scroll a:hover,.scroll a:focus-visible{background:var(--soft);outline:2px solid var(--pri)}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 6px}
+.lead{color:var(--mut);margin:0 0 20px;max-width:75ch}
+section+section{border-top:1px solid var(--line)}
+.tree{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.role{background:var(--soft);border-radius:12px;padding:16px 18px}
+.role h3{margin:0 0 8px;font-size:18px}
+.role ul{margin:0;padding-left:18px}.role li{margin:4px 0}
+.role ul ul{color:var(--mut);font-size:15px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--soft);font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+code{font:14px ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.o{display:inline-block;background:var(--soft);color:var(--pri);border-radius:6px;padding:1px 6px;margin:1px 2px 1px 0;font-size:13px;font-weight:600;white-space:nowrap}
+.pii{color:var(--warn);font-weight:600}
+tr.flag td{background:var(--warnbg)}
+.m{display:inline-block;min-width:3.6em;font:600 13px ui-monospace,monospace}
+.note{background:var(--soft);border-radius:12px;padding:16px 18px;margin-top:20px}
+.note h3{margin:0 0 6px;font-size:17px}.note ul{margin:0;padding-left:18px}
+.cut{display:grid;gap:10px}
+.cut div{border-left:4px solid var(--pri);padding:4px 0 4px 14px}
+footer{color:var(--mut);font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-weight:600}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="in">
+<h1>Peta Rancangan SmartHaul</h1>
+<p>Versi 3: struktur lapangan, relawan, kartu identitas, dan peta publik diserap dari blueprint mHaul (sistem Relawan Sekumpul Tim Induk). Versi 2: lalu lintas direfactor menjadi jaringan jalur (J), persimpangan (P) dan kantong parkir (KP) dengan rute resmi per fase dan zona stiker. Terjemahan 18 fitur yang sudah dikonfirmasi menjadi menu, halaman, rute API dan tabel. Setiap baris menunjuk fitur asalnya (F-01 … F-18). Coret, gabung, atau pindahkan baris sebelum blueprint 28 dokumen ditulis: peta yang disetujui menjadi plafon, dan coding tidak boleh menambah di luarnya.</p>
+<div class="cards" id="cards"></div>
+</div></header>
+<nav><div class="scroll"><a href="#menu">Menu per peran</a><a href="#halaman">Halaman</a><a href="#rute">Rute API</a><a href="#tabel">Tabel</a><a href="#peran">Peran</a><a href="#pangkas">Kandidat pangkas</a></div></nav>
+
+<section class="band" id="menu"><div class="in">
+<h2>Menu per peran</h2>
+<p class="lead">Satu aplikasi Flutter (Android, iOS, web). Menu yang tampil ditentukan oleh peran saat masuk. Jemaah memakai halaman publik tanpa login.</p>
+<div class="tree" id="tree"></div>
+</div></section>
+
+<section class="band" id="halaman"><div class="in">
+<h2>Halaman</h2>
+<p class="lead">Formulir data induk (relawan, barang, kantong parkir, dapur, jalur, posko, penginapan, fasilitas) dibuka sebagai lembar dialog di halaman daftarnya, bukan halaman terpisah. Halaman sendiri hanya untuk layar kerja lapangan yang dipakai berulang dan harus jalan offline.</p>
+<div class="tw"><table class="stack" id="tPages"><thead><tr><th>Halaman</th><th>Pola</th><th>Menu induk</th><th>Offline</th><th>Asal</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section class="band" id="rute"><div class="in">
+<h2>Rute API</h2>
+<p class="lead">Prefix <code>/api/v1</code>, rumah tunggalnya nanti <code>kontrak/openapi.yaml</code>. Data induk tidak dihapus lewat API: dinonaktifkan dengan <code>PATCH aktif=false</code>. Okupansi parkir, stok, dan porsi dicatat sebagai kejadian (mutasi) agar sinkron offline tidak saling menimpa.</p>
+<div class="tw"><table class="stack" id="tRoutes"><thead><tr><th>Metode · path</th><th>Aksi</th><th>Peran</th><th>Asal</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section class="band" id="tabel"><div class="in">
+<h2>Tabel</h2>
+<p class="lead">PostgreSQL 16 + PostGIS. Semua tabel bisnis punya <code>id</code> UUID (dibuat di HP agar offline aman), <code>created_at</code>, <code>updated_at</code>, dan <code>haul_id</code> bila datanya per tahun. Kolom berwarna merah berisi data pribadi. Tabel bawaan Laravel (antrean, cache, token) tidak dihitung.</p>
+<div class="tw"><table class="stack" id="tTables"><thead><tr><th>Tabel</th><th>Kolom utama</th><th>Relasi</th><th>Asal</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section class="band" id="peran"><div class="in">
+<h2>Peran</h2>
+<p class="lead">Otorisasi ditegakkan di backend: per peran, lalu per organisasi, lalu per modul untuk petugas.</p>
+<div class="tw"><table class="stack" id="tRoles"><thead><tr><th>Peran</th><th>Lingkup data</th><th>Menu yang terlihat</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section class="band" id="pangkas"><div class="in">
+<h2>Kandidat pangkas</h2>
+<p class="lead">Semua baris di atas punya asal, jadi tidak ada baris tanpa asal. Namun ada bagian yang menurut saya patut ditimbang ulang karena biayanya besar dibanding nilainya di lapangan.</p>
+<div class="cut" id="cut"></div>
+<div class="note"><h3>Urutan pengerjaan internal (rilis tetap satu kali)</h3>
+<ul id="order"></ul></div>
+</div></section>
+
+<footer class="band"><div class="in">Peta ini hasil render, bukan dokumen sumber. Setelah blueprint ditulis, dokumen pemilik yang menang: menu dan halaman di <code>26_UI_CONVENTIONS</code>, rute di <code>kontrak/openapi.yaml</code>, tabel di <code>07_DATA_MODEL</code>, peran di <code>05</code>.</div></footer>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const chips=a=>a.split(' ').map(x=>`<span class="o">${esc(x)}</span>`).join('');
+
+const menu=[
+ ['Admin pusat',[['Dasbor komando',['Ringkasan','Peta operasi']],['Struktur lapangan',['Zona koordinasi','Posko & subposko']],['Relawan',['Daftar relawan','Shift & penugasan','Kartu identitas']],['Logistik',['Stok barang','Mutasi logistik']],['Parkir',['Kantong parkir','Pencatat gerbang']],['Dapur',['Dapur umum','Produksi & penyaluran']],['Lalu lintas',['Jaringan J & P','Rute resmi','Zona & stiker','Rekap kendaraan']],['Laporan',['Daftar laporan','Kotak masuk WA']],['Kesehatan',['Posko kesehatan','Kunjungan']],['Penginapan',[]],['Kebersihan',[]],['Pengumuman',[]],['Rekap & laporan',[]],['Analitik AI',['Ringkasan AI','Prediksi kebutuhan']],['Pengaturan',['Organisasi mitra','Pengguna','Master wilayah','Periode haul & data historis']]]],
+ ['Koordinator',[['Dasbor organisasi',[]],['Relawan',['Daftar relawan','Shift & penugasan']],['Laporan',['Daftar laporan','Kotak masuk WA']],['Logistik organisasi',[]],['Dapur organisasi',[]],['Pengumuman internal',[]],['Ringkasan AI',[]]]],
+ ['Petugas modul',[['Modulnya saja',['Parkir: kantong + pencatat gerbang (Bus/R4/R2 per zona)','Dapur: produksi & penyaluran','Kesehatan: kunjungan','Logistik: mutasi']],['Buat laporan',[]],['Status sinkronisasi',[]]]],
+ ['Relawan',[['Tugas saya',[]],['Check-in QR',[]],['Buat laporan',[]],['Pengumuman',[]],['Status sinkronisasi',[]]]],
+ ['Jemaah (publik, tanpa login)',[['Info haul',['Peta posko, subposko, penginapan','Parkir masih tersedia','Rute sesuai warna stiker','Posko kesehatan terdekat','Pengumuman','Tautan CCTV']],['Tanya SmartHaul (chatbot)',[]]]]
+];
+
+const pages=[
+ ['Masuk','autentikasi','—','tidak','F-16'],
+ ['Dasbor komando','dasbor','Dasbor komando','cache','F-11'],
+ ['Peta operasi','dasbor','Dasbor komando','cache','F-11 F-03 F-05'],
+ ['Zona koordinasi','daftar','Struktur lapangan','cache','F-16'],
+ ['Posko & subposko (peta editor)','daftar','Struktur lapangan','cache','F-16'],
+ ['Daftar relawan & verifikasi','daftar','Relawan','ya','F-01'],
+ ['Kartu identitas (cetak)','detail','Relawan','tidak','F-01'],
+ ['Shift & penugasan','daftar','Relawan','ya','F-01'],
+ ['Check-in QR','formulir','Relawan','ya','F-01'],
+ ['Tugas saya','daftar','Relawan','ya','F-01 F-06'],
+ ['Stok barang','daftar','Logistik','ya','F-02'],
+ ['Mutasi logistik','formulir','Logistik','ya','F-02'],
+ ['Kantong parkir','daftar','Parkir','ya','F-03'],
+ ['Pencatat gerbang KP','formulir','Parkir','ya','F-03 F-17'],
+ ['Dapur umum','daftar','Dapur','ya','F-04'],
+ ['Produksi & penyaluran','formulir','Dapur','ya','F-04'],
+ ['Jaringan J & P (peta)','daftar','Lalu lintas','cache','F-05'],
+ ['Rute resmi','daftar','Lalu lintas','cache','F-05'],
+ ['Susun rute (urutan J)','formulir','Lalu lintas','tidak','F-05'],
+ ['Zona & stiker','daftar','Lalu lintas','cache','F-03 F-05'],
+ ['Rekap kendaraan per zona','dasbor','Lalu lintas','cache','F-03 F-14'],
+ ['Daftar laporan','daftar','Laporan','ya','F-06'],
+ ['Detail laporan','detail','Laporan','ya','F-06'],
+ ['Buat laporan','formulir','Laporan','ya','F-06'],
+ ['Kotak masuk WA','daftar','Laporan','tidak','F-12'],
+ ['Posko kesehatan','daftar','Kesehatan','ya','F-07'],
+ ['Catat kunjungan','formulir','Kesehatan','ya','F-07'],
+ ['Penginapan','daftar','Penginapan','cache','F-08'],
+ ['Fasilitas kebersihan','daftar','Kebersihan','ya','F-09'],
+ ['Pengumuman','daftar','Pengumuman','cache','F-18'],
+ ['Ringkasan AI','detail','Analitik AI','tidak','F-13'],
+ ['Prediksi kebutuhan','dasbor','Analitik AI','tidak','F-14'],
+ ['Rekap & laporan','dasbor','Rekap & laporan','tidak','F-11'],
+ ['Organisasi mitra','daftar','Pengaturan','tidak','F-16'],
+ ['Master wilayah','daftar','Pengaturan','tidak','F-16'],
+ ['Pengguna','daftar','Pengaturan','tidak','F-16'],
+ ['Periode haul & data historis','daftar','Pengaturan','tidak','F-14 F-16'],
+ ['Status sinkronisasi','detail','—','ya','F-17'],
+ ['Info haul (publik)','dasbor','Publik','cache','F-10'],
+ ['Tanya SmartHaul (publik)','formulir','Publik','tidak','F-15']
+];
+
+const A='admin',K='koord',P='petugas',R='relawan',U='publik';
+const routes=[
+ ['POST','/auth/login','Masuk, terbitkan token','semua','F-16'],
+ ['POST','/auth/logout','Cabut token','semua','F-16'],
+ ['GET','/me','Profil, peran, modul','semua','F-16'],
+ ['GET POST PATCH','/organisasi','Organisasi mitra (Polres, Dishub, Dinkes, kontingen)','admin','F-16'],
+ ['GET POST PATCH','/zona-koordinasi','Zona koordinasi: nomor, frekuensi, area','admin','F-16'],
+ ['GET POST PATCH','/posko','Posko per zona koordinasi','admin, koord','F-16'],
+ ['GET POST PATCH','/subposko','Subposko di bawah posko','admin, koord','F-16'],
+ ['GET','/wilayah','Master kecamatan & desa','semua login','F-16'],
+ ['GET POST PATCH','/pengguna','Kelola akun & peran','admin, koord','F-16'],
+ ['GET POST PATCH','/haul','Periode haul per tahun','admin','F-14 F-16'],
+ ['GET POST PATCH','/data-historis','Angka haul sebelumnya','admin','F-14'],
+ ['GET POST PATCH','/relawan','Data relawan','admin, koord','F-01'],
+ ['POST','/relawan/impor','Impor massal CSV','admin, koord','F-01'],
+ ['POST','/relawan/{id}/verifikasi','calon → aktif / ditolak','admin, koord','F-01'],
+ ['GET','/relawan/{id}/kartu','Kartu identitas PDF','admin, koord, relawan (miliknya)','F-01'],
+ ['GET','/relawan/{id}/dokumen/{jenis}','Foto KTP / pas foto (akses terbatas, dicatat)','admin, koord','F-01'],
+ ['GET','/laporan/rekap','Rekap per zona, posko, haul + ekspor','admin, koord','F-11'],
+ ['GET POST PATCH','/penugasan','Shift & tugas','admin, koord, relawan (baca miliknya)','F-01'],
+ ['POST','/checkin','Check-in dari QR','relawan, koord','F-01'],
+ ['GET POST PATCH','/barang','Data barang & ambang','admin, koord, petugas','F-02'],
+ ['GET POST','/mutasi-logistik','Barang masuk/keluar','admin, koord, petugas','F-02'],
+ ['GET POST PATCH','/kantong-parkir','Data KP, kapasitas Bus/R4/R2','admin, petugas','F-03'],
+ ['POST','/kantong-parkir/{id}/mutasi','Masuk/keluar per jenis & zona','petugas, admin','F-03'],
+ ['GET','/rekap-kendaraan','Bus/R4/R2 per zona, per KP, per fase','admin, koord','F-03 F-14'],
+ ['GET POST PATCH','/dapur','Data dapur','admin, koord','F-04'],
+ ['POST','/dapur/{id}/produksi','Porsi dimasak & disalurkan','petugas, koord','F-04'],
+ ['GET POST PATCH','/zona-stiker','Warna stiker & cakupan asal per haul','admin','F-03 F-05'],
+ ['GET POST PATCH','/persimpangan','Titik sambung jalur utama','admin','F-05'],
+ ['GET POST PATCH','/jalur','Ruas antara dua P','admin','F-05'],
+ ['POST','/jalur/{id}/kondisi','Lapor lancar/padat/macet/ditutup','petugas, relawan, koord','F-05'],
+ ['GET POST PATCH','/rute','Rute resmi per fase & zona','admin','F-05'],
+ ['PUT','/rute/{id}/jalur','Simpan urutan J (diperiksa bersambung)','admin','F-05'],
+ ['GET POST PATCH','/laporan','Laporan & status','semua login','F-06'],
+ ['POST','/laporan/{id}/tugaskan','Tugaskan relawan','admin, koord','F-06'],
+ ['GET','/webhook/wa','Verifikasi webhook Meta','sistem','F-12'],
+ ['POST','/webhook/wa','Terima pesan WA → antrean AI','sistem','F-12 F-15'],
+ ['GET','/pesan-wa','Kotak masuk + draf AI','admin, koord','F-12'],
+ ['POST','/pesan-wa/{id}/jadikan-laporan','Verifikasi draf → laporan','admin, koord','F-12'],
+ ['GET POST PATCH','/posko-kesehatan','Data posko kesehatan','admin, petugas','F-07'],
+ ['POST','/posko-kesehatan/{id}/kunjungan','Kunjungan agregat per jam','petugas','F-07'],
+ ['GET POST PATCH','/penginapan','Penginapan & keterisian','admin, koord','F-08'],
+ ['GET POST PATCH','/fasilitas-kebersihan','Toilet, air wudhu, TPS','admin, petugas, relawan','F-09'],
+ ['GET POST PATCH','/pengumuman','Draf pengumuman','admin, koord','F-18'],
+ ['POST','/pengumuman/{id}/terbitkan','Terbitkan + push (gerbang manusia)','admin, koord (internal)','F-18'],
+ ['GET','/dasbor','Ringkasan semua modul','admin, koord','F-11'],
+ ['GET','/peta','Lapisan GeoJSON','admin, koord, petugas','F-11'],
+ ['GET POST','/ai/ringkasan','Minta & baca ringkasan AI','admin, koord','F-13'],
+ ['GET POST','/prediksi','Hitung & baca prediksi','admin','F-14'],
+ ['POST','/sync/push','Kirim antrean offline','semua login','F-17'],
+ ['GET','/sync/pull','Ambil perubahan sejak waktu x','semua login','F-17'],
+ ['GET','/publik/snapshot','JSON publik ber-cache 30–60 dtk','publik','F-10'],
+ ['POST','/publik/chat','Chatbot jemaah (rate limit)','publik','F-15']
+];
+
+const tables=[
+ ['haul','ke, nama, tanggal_puncak, status','—','F-14 F-16'],
+ ['organisasi','nama, jenis (mitra/kontingen), kontak_hp','—','F-16'],
+ ['zona_koordinasi','nomor, nama, frekuensi_radio, area, keterangan','haul','F-16'],
+ ['posko','nomor, nama, geom, frekuensi','zona_koordinasi','F-16'],
+ ['subposko','nomor, nama, lokasi, geom, frekuensi_radio, lingkup, luar_daerah, is_posko_terluar, boleh_perempuan, keterangan','posko, zona_koordinasi, ref_kecamatan, ref_desa_kelurahan','F-16'],
+ ['ref_kecamatan','kode, nama','—','F-16'],
+ ['ref_desa_kelurahan','kode, nama','ref_kecamatan','F-16'],
+ ['pengguna','nama, username, <span class="pii">hp</span>, password_hash, peran, modul, aktif, last_login_at','organisasi?, zona_koordinasi? (lingkup koord)','F-16'],
+ ['relawan','nama_lengkap, <span class="pii">nik (terenkripsi)</span>, <span class="pii">tempat/tanggal lahir, jenis_kelamin, golongan_darah, alamat, hp</span>, pekerjaan, <span class="pii">pas_foto_path, foto_ktp_path (privat)</span>, divisi, keahlian, qr_token, status_keanggotaan (calon/aktif/nonaktif/ditolak)','pengguna?, organisasi?, ref_kecamatan, ref_desa_kelurahan','F-01'],
+ ['penugasan','peran_lapangan, tugas, shift_mulai, shift_selesai, tanggal_mulai, tanggal_selesai, status (aktif/selesai/dibatalkan), checkin_at','relawan, haul, posko?, subposko?, laporan?','F-01'],
+ ['barang','nama, kategori, satuan, kebutuhan, ambang_min, stok (turunan)','haul, organisasi','F-02'],
+ ['mutasi_logistik','arah, jumlah, sumber_donatur, client_uuid, waktu','barang, pengguna','F-02 F-17'],
+ ['zona_stiker','warna, nama, cakupan_asal (daftar daerah)','haul','F-03 F-05'],
+ ['kantong_parkir','kode KP-nn, nama, geom area, kap_bus, kap_r4, kap_r2, jarak_km, shuttle, id_tim_induk, terisi (turunan)','haul, zona_stiker, persimpangan (akses)','F-03'],
+ ['mutasi_parkir','arah (masuk/keluar), jenis (bus/r4/r2), jumlah, client_uuid, waktu','kantong_parkir, zona_stiker (stiker nyata), pengguna','F-03 F-17'],
+ ['dapur','nama, geom, kapasitas_porsi, jam_buka','organisasi, haul','F-04'],
+ ['produksi_dapur','porsi_masak, porsi_salur, client_uuid, waktu','dapur, pengguna','F-04 F-17'],
+ ['persimpangan','kode P-nn, nama, geom titik, gerbang_wilayah (ya/tidak)','—','F-05'],
+ ['jalur','kode J-nn, nama, geom garis, panjang_m, lajur','persimpangan (awal), persimpangan (akhir)','F-05'],
+ ['rute','kode, nama, fase (kedatangan/kepulangan), dasar_resmi (no. surat/edaran), berlaku_mulai, berlaku_selesai','haul, zona_stiker','F-05'],
+ ['rute_jalur','urutan, arah (searah/berlawanan)','rute, jalur','F-05'],
+ ['kondisi_jalur','status, catatan, waktu, client_uuid','jalur, pengguna','F-05 F-17'],
+ ['laporan','jenis, prioritas, lokasi_teks, geom, deskripsi, status, sumber, <span class="pii">pelapor_hp</span>, <span class="pii">data_anak</span> (dihapus 30 hari), selesai_at, deleted_at','haul, pengguna, relawan?, pesan_wa?','F-06'],
+ ['pesan_wa','wa_msg_id (unik), <span class="pii">dari_hp</span>, isi, diterima_at, jenis (laporan/tanya), draf_ai, status','laporan?','F-12 F-15'],
+ ['posko_kesehatan','nama, geom, nakes, ambulans','organisasi, haul','F-07'],
+ ['kunjungan_kesehatan','jam, jumlah, kategori_keluhan, dirujuk (agregat, tanpa nama)','posko_kesehatan','F-07'],
+ ['penginapan','nama, geom, kapasitas, status (tersedia/penuh), kategori, kontak','haul, zona_koordinasi?','F-08'],
+ ['fasilitas_kebersihan','jenis, nama, geom, kondisi, diperbarui_at','haul, pengguna','F-09'],
+ ['pengumuman','judul, isi, sasaran, status, terbit_at','pengguna, organisasi?','F-18'],
+ ['ringkasan_ai','periode, isi, rekomendasi','haul','F-13'],
+ ['prediksi','objek, nilai, rentang, metode, penjelasan_ai','haul','F-14'],
+ ['data_historis','metrik, nilai, sumber','haul','F-14'],
+ ['pemakaian_ai','fitur, token_masuk, token_keluar, biaya, waktu','—','F-12 F-13 F-14 F-15'],
+ ['log_audit','aksi, entitas, entitas_id, perubahan, waktu','pengguna','F-06 F-16']
+];
+
+const roles=[
+ ['Admin pusat (Tim Induk)','Semua zona, organisasi, dan modul','Semua menu'],
+ ['Koordinator','Zona koordinasinya (posko, subposko, relawan, penugasan); mitra luar: organisasinya','Dasbor organisasi, Relawan, Laporan, Kotak masuk WA, Logistik dan Dapur organisasi, Pengumuman internal, Ringkasan AI'],
+ ['Petugas modul','Modul yang ditetapkan di akunnya','Satu modul (parkir, dapur, kesehatan atau logistik), Buat laporan, Status sinkronisasi'],
+ ['Relawan','Tugas dan laporan miliknya','Tugas saya, Check-in QR, Buat laporan, Pengumuman, Status sinkronisasi'],
+ ['Jemaah','Data publik saja','Info haul, Tanya SmartHaul']
+];
+
+const cut=[
+ ['<b>Diserap dari mHaul (v3).</b> Struktur zona koordinasi → posko → subposko (10/400/164 titik), penginapan (74), relawan lengkap dengan verifikasi dan kartu identitas, rekap & laporan, master wilayah, serta aturan keamanan endpoint publik. Dua makna zona dipisah: <code>zona_koordinasi</code> (radio, wilayah posko) dan <code>zona_stiker</code> (KP dan rute). Rincian keputusan: SINTESIS_MHAUL.md.'],
+ ['<b>Portal parkir Tim Induk sudah ada.</b> Klikkalsel melaporkan portal parkir Tim Induk Sekumpul yang menampilkan keterisian posko parkir. Sebelum modul KP dibangun, pastikan perannya: SmartHaul membaca data portal itu, menjadi alat input yang mengisinya, atau tidak menyentuh okupansi sama sekali. Membangun okupansi tandingan adalah risiko terbesar di modul ini.'],
+ ['<b>Kotak masuk WA dan chatbot memakai satu nomor.</b> Webhook yang sama menerima laporan dan pertanyaan jemaah. Pada hari H, pesan jemaah bisa ribuan per jam dan setiap percakapan WA Business berbayar. Saran: chatbot hanya di halaman publik dulu, nomor WA khusus untuk laporan dari relawan dan koordinator.'],
+ ['<b>Keterisian penginapan real-time.</b> Penginapan gratis dikelola warga dan majelis yang jarang membuka aplikasi. Kemungkinan angkanya basi. Saran: cukup kapasitas, lokasi, kontak dan status "penuh/tersedia" yang diubah sekali-sekali.'],
+ ['<b>Prediksi kebutuhan.</b> Prediksi hanya sebaik data historisnya, dan data haul sebelumnya belum terkumpul. Saran: tetap dibangun, tapi tahun pertama tugasnya mengumpulkan data; prediksi bermakna mulai haul berikutnya.'],
+ ['<b>Kunjungan kesehatan.</b> Dinkes kemungkinan sudah punya pencatatan sendiri. Saran: pastikan dulu ke Dinkes agar petugas tidak mencatat dua kali; bila sudah ada, cukup posko, nakes dan ambulans.']
+];
+
+const order=['F-16 akun, struktur zona/posko/subposko (impor 638 titik dari data Tim Induk), lalu F-17 offline & sinkronisasi (fondasi; paling sulit dibenahi belakangan)','F-03 parkir, F-06 laporan, F-01 relawan (paling kritis di hari H)','F-02 logistik, F-04 dapur, F-05 jaringan J/P & rute resmi, F-11 dasbor & peta','F-07 kesehatan, F-08 penginapan, F-09 kebersihan, F-18 pengumuman, F-10 info publik','F-12 laporan WA, F-13 ringkasan, F-15 chatbot, F-14 prediksi','Uji beban snapshot publik dan uji coba lapangan di acara yang lebih kecil'];
+
+const subCount=menu.reduce((n,[,m])=>n+m.reduce((k,[,s])=>k+s.length,0),0);
+const topCount=menu.reduce((n,[,m])=>n+m.length,0);
+const routeCount=routes.reduce((n,r)=>n+r[0].split(' ').length,0);
+const allRows=[...pages.map(p=>p[4]),...routes.map(r=>r[4]),...tables.map(t=>t[3])];
+const flags=allRows.filter(a=>!a||!a.trim()).length;
+const cards=[[topCount,'menu (semua peran)'],[subCount,'submenu'],[pages.length,'halaman'],[routeCount,'rute API'],[tables.length,'tabel'],[roles.length,'peran'],[flags,'baris tanpa asal',flags?'w':'']];
+document.getElementById('cards').innerHTML=cards.map(([n,l,c])=>`<div class="card ${c||''}"><b>${n}</b><span>${l}</span></div>`).join('');
+
+document.getElementById('tree').innerHTML=menu.map(([r,m])=>`<div class="role"><h3>${esc(r)}</h3><ul>${m.map(([t,s])=>`<li>${esc(t)}${s.length?`<ul>${s.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</li>`).join('')}</ul></div>`).join('');
+
+const fill=(id,rows)=>document.querySelector(`#${id} tbody`).innerHTML=rows.join('');
+fill('tPages',pages.map(p=>`<tr class="${p[4]?'':'flag'}"><td>${esc(p[0])}</td><td>${esc(p[1])}</td><td>${esc(p[2])}</td><td>${esc(p[3])}</td><td>${p[4]?chips(p[4]):'⚠ TANPA ASAL'}</td></tr>`));
+fill('tRoutes',routes.map(r=>`<tr><td><span class="m">${esc(r[0])}</span> <code>${esc(r[1])}</code></td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td>${chips(r[4])}</td></tr>`));
+fill('tTables',tables.map(t=>`<tr><td><code>${esc(t[0])}</code></td><td>${t[1]}</td><td>${esc(t[2])}</td><td>${chips(t[3])}</td></tr>`));
+fill('tRoles',roles.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`));
+document.getElementById('cut').innerHTML=cut.map(c=>`<div>${c[0]}</div>`).join('');
+document.getElementById('order').innerHTML=order.map(o=>`<li>${esc(o)}</li>`).join('');
+}
+</script>
+</body>
+</html>
