@@ -5,11 +5,21 @@ namespace App\Models;
 use App\Models\Concerns\BerGeometri;
 use App\Models\Concerns\BerkunciUuid;
 use App\Models\Concerns\PunyaGeometri;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-/** Laporan kejadian; data_anak dihapus 30 hari setelah selesai (docs/21). */
+/**
+ * Laporan kejadian; data_anak dihapus 30 hari setelah selesai (docs/21).
+ *
+ * @property-read array<string, mixed>|null $data_anak
+ * @property-read CarbonImmutable|null $dibuat_at
+ * @property-read CarbonImmutable|null $ditugaskan_at
+ * @property-read CarbonImmutable|null $ditangani_at
+ * @property-read CarbonImmutable|null $selesai_at
+ * @property-read CarbonImmutable|null $data_anak_dihapus_at
+ */
 class Laporan extends Model implements BerGeometri
 {
     use BerkunciUuid, PunyaGeometri, SoftDeletes;

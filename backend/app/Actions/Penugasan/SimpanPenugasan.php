@@ -19,7 +19,7 @@ class SimpanPenugasan
     /** @param array<string, mixed> $data */
     public function __invoke(array $data, ?Penugasan $penugasan = null): Penugasan
     {
-        $relawan = Relawan::findOrFail($data['relawan_id'] ?? $penugasan?->relawan_id);
+        $relawan = Relawan::findOrFail($data['relawan_id'] ?? ($penugasan === null ? null : $penugasan->relawan_id));
 
         if ($relawan->status_keanggotaan !== 'aktif') {
             throw GalatDomain::statusTidakSesuai(
@@ -30,7 +30,7 @@ class SimpanPenugasan
 
         $atribut = array_filter([
             'relawan_id' => $relawan->id,
-            'haul_id' => $data['haul_id'] ?? $penugasan?->haul_id ?? Haul::aktif()?->id,
+            'haul_id' => $data['haul_id'] ?? ($penugasan === null ? null : $penugasan->haul_id) ?? Haul::aktif()?->id,
             'posko_id' => $data['posko_id'] ?? null,
             'subposko_id' => $data['subposko_id'] ?? null,
             'peran_lapangan' => $data['peran_lapangan'] ?? null,

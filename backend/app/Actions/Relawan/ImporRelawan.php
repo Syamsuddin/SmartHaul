@@ -72,7 +72,9 @@ class ImporRelawan
     }
 
     /**
-     * @param  array<string, string|null>  $data
+     * Nilai boolean ikut masuk karena `persetujuan` ditambahkan sebelum pembersihan.
+     *
+     * @param  array<string, bool|string|null>  $data
      * @return array<string, mixed>
      */
     private function bersihkan(array $data): array

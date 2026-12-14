@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 abstract class Controller
 {
@@ -18,7 +18,13 @@ abstract class Controller
      * meta hanya page, per_page, total. Amplop bawaan Laravel memakai
      * `current_page` dan membawa links yang tidak ada di kontrak.
      *
-     * @param  LengthAwarePaginator<int, Model>  $halaman
+     * Paginator-nya bertipe kelas konkret, bukan kontrak: getCollection() hanya ada
+     * di kelas konkret. TModel dipakai karena template TValue pada paginator tidak
+     * kovarian, sehingga <int, Model> menolak <int, Relawan>.
+     *
+     * @template TModel of Model
+     *
+     * @param  LengthAwarePaginator<int, TModel>  $halaman
      * @param  class-string<JsonResource>  $resource
      */
     protected function halaman(LengthAwarePaginator $halaman, string $resource): JsonResponse
