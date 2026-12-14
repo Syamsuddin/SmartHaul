@@ -8,6 +8,7 @@ use App\Models\Posko;
 use App\Models\Subposko;
 use App\Models\ZonaKoordinasi;
 use Illuminate\Database\Seeder;
+use RuntimeException;
 
 /**
  * Impor struktur lapangan Tim Induk dari ../data (docs/02, docs/23 § F-16).
@@ -37,7 +38,7 @@ class TimIndukSeeder extends Seeder
     /** Satu haul aktif; nomor dari HAUL_AKTIF_FALLBACK_KE (docs/10). */
     private function haulAktif(): Haul
     {
-        $ke = (int) config('smarthaul.haul_aktif_fallback_ke');
+        $ke = self::nomorHaul();
 
         return Haul::firstOrCreate(
             ['ke' => $ke],
@@ -148,6 +149,25 @@ class TimIndukSeeder extends Seeder
                 ]
             );
         }
+    }
+
+    /**
+     * Nomor haul dari konfigurasi. Config cache yang dibuat sebelum
+     * config/smarthaul.php ada akan mengembalikan null; itu ditolak agar
+     * seeder tidak diam-diam membuat haul ke-0.
+     */
+    public static function nomorHaul(): int
+    {
+        $ke = (int) config('smarthaul.haul_aktif_fallback_ke');
+
+        if ($ke < 1) {
+            throw new RuntimeException(
+                'Konfigurasi smarthaul.haul_aktif_fallback_ke tidak terbaca. '
+                .'Bila memakai config cache, jalankan `php artisan config:clear` lalu ulangi.'
+            );
+        }
+
+        return $ke;
     }
 
     /** @return iterable<array<string, string>> */

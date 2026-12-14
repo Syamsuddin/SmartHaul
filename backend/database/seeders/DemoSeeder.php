@@ -22,7 +22,7 @@ class DemoSeeder extends Seeder
     public function run(): void
     {
         $haul = Haul::aktif() ?? Haul::create([
-            'ke' => (int) config('smarthaul.haul_aktif_fallback_ke'),
+            'ke' => TimIndukSeeder::nomorHaul(),
             'nama' => 'Haul ke-23 Abah Guru Sekumpul',
             'status' => 'aktif',
             'fase_aktif' => 'kedatangan',

@@ -5,6 +5,9 @@ name: CI
 on:
   push:
     branches: [main]
+    # docs/25 langkah 1 menuntut CI berjalan pada tag rilis; tanpa filter tags,
+    # GitHub tidak memicu workflow untuk push tag.
+    tags: ['v*']
   pull_request:
 
 concurrency:

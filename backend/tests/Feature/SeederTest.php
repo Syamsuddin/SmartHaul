@@ -71,6 +71,17 @@ class SeederTest extends TestCase
         $this->assertContains('SEKUMPUL RAYA BERSATU I', $kembar->all());
     }
 
+    public function test_nomor_haul_tak_terbaca_ditolak_bukan_jadi_nol(): void
+    {
+        // Config cache yang dibuat sebelum config/smarthaul.php ada mengembalikan null.
+        config(['smarthaul.haul_aktif_fallback_ke' => null]);
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessageMatches('/config:clear/');
+
+        TimIndukSeeder::nomorHaul();
+    }
+
     public function test_seeder_idempoten(): void
     {
         $this->artisan('db:seed', ['--class' => TimIndukSeeder::class])->assertSuccessful();
