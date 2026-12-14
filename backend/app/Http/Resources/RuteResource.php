@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Jalur;
 use App\Models\Rute;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -26,12 +27,14 @@ class RuteResource extends JsonResource
             'dasar_resmi' => $this->dasar_resmi,
             'berlaku_mulai' => $this->berlaku_mulai?->setTimezone(config('app.timezone'))->toIso8601String(),
             'berlaku_selesai' => $this->berlaku_selesai?->setTimezone(config('app.timezone'))->toIso8601String(),
-            'jalur' => $this->jalur->map(fn ($ruas) => [
-                'urutan' => (int) $ruas->pivot?->urutan,
+            // urutan & arah hidup di tabel pivot; dibaca lewat getAttribute karena
+            // Pivot tidak mendeklarasikan kolom pivot sebagai properti.
+            'jalur' => $this->jalur->map(fn (Jalur $ruas): array => [
+                'urutan' => (int) $ruas->pivot?->getAttribute('urutan'),
                 'jalur_id' => $ruas->id,
                 'kode' => $ruas->kode,
-                'arah' => $ruas->pivot?->arah,
-            ])->all(),
+                'arah' => $ruas->pivot?->getAttribute('arah'),
+            ])->values()->all(),
             // Default '[]' berasal dari basis data, jadi model yang baru dibuat masih null.
             'kp_tujuan' => array_values($this->kp_tujuan ?? []),
         ];

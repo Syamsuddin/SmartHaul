@@ -32,7 +32,7 @@ class GabungGeometriRute
                 continue;
             }
 
-            if ($ruas->pivot?->arah === 'berlawanan') {
+            if ($ruas->pivot?->getAttribute('arah') === 'berlawanan') {
                 $koordinat = array_reverse($koordinat);
             }
 
@@ -45,6 +45,6 @@ class GabungGeometriRute
             }
         }
 
-        return count($titik) < 2 ? null : ['type' => 'LineString', 'coordinates' => array_values($titik)];
+        return count($titik) < 2 ? null : ['type' => 'LineString', 'coordinates' => $titik];
     }
 }
