@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\BerkunciUuid;
+use App\Models\Concerns\PunyaGeometri;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/** Pos koordinasi dalam satu zona koordinasi (docs/07). */
+class Posko extends Model
+{
+    use BerkunciUuid, PunyaGeometri;
+
+    protected $table = 'posko';
+
+    protected $guarded = ['id'];
+
+    protected function casts(): array
+    {
+        return ['aktif' => 'boolean', 'lat' => 'float', 'lng' => 'float'];
+    }
+
+    public function kolomGeometri(): array
+    {
+        return ['geom'];
+    }
+
+    public function zonaKoordinasi(): BelongsTo
+    {
+        return $this->belongsTo(ZonaKoordinasi::class);
+    }
+
+    public function subposko(): HasMany
+    {
+        return $this->hasMany(Subposko::class);
+    }
+
+    /** Batasi ke lingkup pengguna: admin semua, koordinator zonanya (docs/05). */
+    public function scopeDalamLingkup(Builder $q, Pengguna $pengguna): Builder
+    {
+        $zona = $pengguna->lingkupZonaId();
+
+        return $zona ? $q->where('zona_koordinasi_id', $zona) : $q;
+    }
+}

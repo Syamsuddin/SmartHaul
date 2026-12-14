@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Support;
+
+use Closure;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Gerbang tunggal pencatatan kejadian append-only (docs/08, docs/12).
+ *
+ * Idempotensi: client_uuid dibuat klien dan UNIQUE per tabel kejadian. Pengiriman
+ * ulang mengembalikan baris yang sama dengan status 'duplikat', bukan menambah baris
+ * (docs/06 § Mutasi kantong parkir offline, docs/16).
+ */
+class Kejadian
+{
+    public const DITERIMA = 'diterima';
+
+    public const DUPLIKAT = 'duplikat';
+
+    /**
+     * @param  Closure(): Model  $simpan  membuat baris kejadian baru
+     * @param  null|Closure(Model): void  $sesudah  proyeksi yang dihitung ulang dalam transaksi yang sama
+     * @return array{status: string, model: Model}
+     */
+    public static function catat(string $tabel, string $clientUuid, Closure $simpan, ?Closure $sesudah = null): array
+    {
+        $adaSebelumnya = DB::table($tabel)->where('client_uuid', $clientUuid)->first();
+        if ($adaSebelumnya) {
+            return ['status' => self::DUPLIKAT, 'model' => $adaSebelumnya];
+        }
+
+        return DB::transaction(function () use ($tabel, $clientUuid, $simpan, $sesudah) {
+            // Kunci baris lain dengan client_uuid sama bila dua permintaan tiba bersamaan.
+            $kembar = DB::table($tabel)->where('client_uuid', $clientUuid)->lockForUpdate()->first();
+            if ($kembar) {
+                return ['status' => self::DUPLIKAT, 'model' => $kembar];
+            }
+
+            $model = $simpan();
+            if ($sesudah) {
+                $sesudah($model);
+            }
+
+            return ['status' => self::DITERIMA, 'model' => $model];
+        });
+    }
+}

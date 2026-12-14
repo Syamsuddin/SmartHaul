@@ -1,0 +1,581 @@
+{
+  "app": {
+    "name": "SmartHaul (backend)",
+    "description": "API Laravel untuk sistem penyelenggaraan Haul Abah Guru Sekumpul milik Tim Induk Sekumpul: relawan, struktur zona koordinasi-posko-subposko, logistik, kantong parkir, dapur, jaringan jalur-persimpangan-rute resmi, laporan kejadian, posko kesehatan, penginapan, kebersihan, info publik, dasbor, pengumuman, fitur AI, dan sinkronisasi offline. Pengembangan resmi dari mHaul (Sistem Informasi Manajemen Relawan Sekumpul) atas penugasan Tim Induk.",
+    "type": "greenfield"
+  },
+  "confirmed_at": "2026-12-14T07:00:00+08:00",
+  "requirements": {
+    "goal": "Satu data bersama yang tetap tersedia saat sinyal buruk, untuk mempercepat keputusan dan layanan di hari haul, dimiliki dan dikendalikan Tim Induk Sekumpul.",
+    "success_metric": "Laporan anak hilang/medis darurat ditugaskan ≤ 15 menit sejak masuk; ≥ 90% KP melaporkan keterisian tiap 30 menit pada fase kedatangan; 0 barang habis tanpa peringatan; rekap Bus/R4/R2 per zona stiker tersedia setelah haul; ≥ 80% posko terdaftar aktif di hari H.",
+    "features": [
+      {
+        "id": "F-01",
+        "name": "Relawan (registrasi, verifikasi, penugasan, check-in QR, kartu identitas)",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-02",
+        "name": "Logistik (barang, ambang, mutasi masuk/keluar, donatur)",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-03",
+        "name": "Kantong parkir (kapasitas Bus/R4/R2, mutasi per stiker terlihat, rekap kendaraan)",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-04",
+        "name": "Dapur umum (kapasitas, produksi, penyaluran)",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-05",
+        "name": "Jalur, persimpangan, zona stiker, rute resmi per fase, kondisi jalur",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-06",
+        "name": "Pusat laporan (anak hilang, barang hilang, medis, insiden) sampai selesai",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-07",
+        "name": "Posko kesehatan (nakes, ambulans, kunjungan agregat)",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-08",
+        "name": "Penginapan (kapasitas, status tersedia/penuh)",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-09",
+        "name": "Kebersihan (toilet, air wudhu, TPS, kondisi)",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-10",
+        "name": "Info publik jemaah (snapshot ber-cache, landing page + peta)",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-11",
+        "name": "Dasbor komando, peta operasi, rekap & laporan",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-12",
+        "name": "AI: laporan dari pesan WhatsApp (webhook, draf, verifikasi petugas)",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-13",
+        "name": "AI: ringkasan situasi & rekomendasi",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-14",
+        "name": "Prediksi kebutuhan dari data historis",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-15",
+        "name": "Chatbot jemaah (web publik, dibatasi)",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-16",
+        "name": "Haul, zona koordinasi, posko, subposko, organisasi mitra, pengguna, wilayah, log audit",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-17",
+        "name": "Sinkronisasi offline (push idempoten, pull delta)",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-18",
+        "name": "Pengumuman & notifikasi push",
+        "priority": "mvp"
+      }
+    ],
+    "out_of_scope": [
+      "Donasi atau pembayaran online.",
+      "Pelacakan GPS jemaah perorangan dan pencatatan pelat nomor kendaraan.",
+      "Analitik CCTV/video (CCTV hanya tautan keluar ke cctv.banjarkab.go.id).",
+      "Keuangan dan akuntansi panitia.",
+      "Rekam medis perorangan (kesehatan hanya agregat per jam).",
+      "Multi-bahasa (Bahasa Indonesia saja) dan live streaming.",
+      "Penentuan rute lalu lintas oleh sistem (rute dimuat dari keputusan Polres/Dishub).",
+      "Registrasi relawan mandiri oleh publik (pendaftaran lewat koordinator)."
+    ],
+    "roles": [
+      {
+        "name": "admin",
+        "scope": "Tim Induk; semua zona, organisasi, modul",
+        "can": [
+          "semua CRUD",
+          "muat rencana resmi",
+          "terbitkan pengumuman publik",
+          "kelola pengguna",
+          "baca log audit"
+        ],
+        "cannot": [
+          "menghapus permanen laporan"
+        ]
+      },
+      {
+        "name": "koordinator",
+        "scope": "zona_koordinasi_id (Tim Induk) atau organisasi_id (mitra/kontingen)",
+        "can": [
+          "posko/subposko zonanya",
+          "relawan & penugasan lingkupnya",
+          "verifikasi relawan",
+          "laporan lingkupnya",
+          "logistik & dapur organisasinya",
+          "pengumuman internal lingkupnya",
+          "rekap lingkupnya"
+        ],
+        "cannot": [
+          "data zona lain",
+          "pengumuman publik",
+          "kelola pengguna di luar lingkup",
+          "rencana resmi"
+        ]
+      },
+      {
+        "name": "petugas",
+        "scope": "modul[] pada akunnya",
+        "can": [
+          "mutasi KP (parkir)",
+          "produksi dapur (dapur)",
+          "kunjungan (kesehatan)",
+          "mutasi logistik (logistik)",
+          "kondisi jalur (persimpangan)",
+          "buat laporan"
+        ],
+        "cannot": [
+          "data induk",
+          "relawan",
+          "menu lain"
+        ]
+      },
+      {
+        "name": "relawan",
+        "scope": "miliknya",
+        "can": [
+          "lihat tugas",
+          "check-in",
+          "buat laporan",
+          "lihat/cetak kartu sendiri",
+          "lapor kondisi fasilitas"
+        ],
+        "cannot": [
+          "data relawan lain",
+          "data induk"
+        ]
+      },
+      {
+        "name": "jemaah",
+        "scope": "publik tanpa token",
+        "can": [
+          "/publik/snapshot",
+          "/publik/chat"
+        ],
+        "cannot": [
+          "semua endpoint ber-token"
+        ]
+      }
+    ],
+    "processes": [
+      {
+        "name": "Laporan dari WA",
+        "happy_path": "Webhook Meta → simpan pesan_wa → job AI menyusun draf → petugas verifikasi (jadikan-laporan) → tugaskan relawan → ditangani → selesai → data_anak dihapus 30 hari",
+        "failure": "Tanda tangan webhook salah → 403; AI gagal/limit → pesan tetap tersimpan status baru tanpa draf; pesan bukan laporan → diarsipkan atau dijawab chatbot"
+      },
+      {
+        "name": "Mutasi parkir offline",
+        "happy_path": "Petugas tekan tombol → kejadian tersimpan lokal → sync/push → BE idempoten per client_uuid → terisi dihitung ulang → snapshot publik diperbarui",
+        "failure": "Duplikat → 200 duplikat; fase tidak aktif → 409; keluar melebihi terisi → 422 kapasitas_terlampaui (tetap dicatat sebagai penyimpangan di log)"
+      },
+      {
+        "name": "Rute resmi",
+        "happy_path": "Admin buat rute (fase, zona stiker, dasar_resmi) → PUT urutan jalur → server cek bersambung → tampil di snapshot publik per stiker",
+        "failure": "Tidak bersambung → 422 rute_tidak_bersambung dengan posisi putus"
+      },
+      {
+        "name": "Verifikasi relawan & kartu",
+        "happy_path": "Koordinator daftarkan (calon) → verifikasi aktif → penugasan → kartu PDF dengan QR → check-in dari QR",
+        "failure": "NIK tidak 16 digit / duplikat → 422; kartu untuk non-aktif → 409"
+      },
+      {
+        "name": "Stok logistik",
+        "happy_path": "Mutasi masuk/keluar → stok turunan → di bawah ambang → notifikasi koordinator",
+        "failure": "Keluar melebihi stok → 422 kapasitas_terlampaui"
+      }
+    ],
+    "entities": [
+      {
+        "name": "haul",
+        "key_attrs": [
+          "ke",
+          "nama",
+          "tanggal_puncak",
+          "status",
+          "fase_aktif"
+        ],
+        "relations": [
+          "1-N zona_koordinasi, zona_stiker, kantong_parkir, rute, relawan(penugasan)"
+        ]
+      },
+      {
+        "name": "zona_koordinasi",
+        "key_attrs": [
+          "nomor",
+          "nama",
+          "frekuensi_radio",
+          "area"
+        ],
+        "relations": [
+          "N-1 haul",
+          "1-N posko"
+        ]
+      },
+      {
+        "name": "posko / subposko",
+        "key_attrs": [
+          "nomor",
+          "nama",
+          "geom",
+          "flags subposko"
+        ],
+        "relations": [
+          "posko N-1 zona_koordinasi",
+          "subposko N-1 posko"
+        ]
+      },
+      {
+        "name": "relawan",
+        "key_attrs": [
+          "nama_lengkap",
+          "nik (terenkripsi)",
+          "status_keanggotaan",
+          "qr_token"
+        ],
+        "relations": [
+          "1-N penugasan",
+          "N-1 pengguna?",
+          "N-1 organisasi?"
+        ]
+      },
+      {
+        "name": "zona_stiker / rute / jalur / persimpangan / kantong_parkir / mutasi_parkir",
+        "key_attrs": [
+          "lihat 07"
+        ],
+        "relations": [
+          "rute N-1 zona_stiker; rute_jalur N-N; KP N-1 zona_stiker; mutasi N-1 KP"
+        ]
+      },
+      {
+        "name": "laporan / pesan_wa",
+        "key_attrs": [
+          "jenis",
+          "prioritas",
+          "status",
+          "data_anak"
+        ],
+        "relations": [
+          "laporan N-1 pesan_wa?",
+          "N-1 relawan?"
+        ]
+      }
+    ],
+    "sensitive_data": [
+      "relawan.nik (enkripsi at-rest, hanya admin/koord lingkup; dikirim tersamar ke peran lain)",
+      "relawan.foto_ktp_path, pas_foto_path (disk privat, akses via endpoint berotorisasi + log_audit)",
+      "relawan.alamat, tanggal_lahir, golongan_darah, hp; pengguna.hp; laporan.pelapor_hp",
+      "laporan.data_anak (dihapus otomatis 30 hari setelah selesai, job terjadwal)",
+      "pesan_wa.dari_hp (tersamar di API)",
+      "pengguna.password (hash argon2id)"
+    ],
+    "stack": {
+      "backend": "PHP 8.3 + Laravel 13 (API saja) + Sanctum + Horizon",
+      "frontend": "lihat paket frontend",
+      "db": "PostgreSQL 16 + PostGIS 3.4; Redis 7",
+      "versions": {
+        "php": "^8.3",
+        "laravel": "^13.46",
+        "postgresql": "16",
+        "postgis": "3.4",
+        "redis": "7",
+        "sanctum": "^4.5",
+        "horizon": "^5",
+        "spectator": "^2.3",
+        "laravel-fcm": "kreait/laravel-firebase ^5",
+        "anthropic-sdk": "anthropic-ai/sdk-php (atau HTTP langsung)",
+        "dompdf": "barryvdh/laravel-dompdf ^3",
+        "larastan": "^3 (belum terpasang di kontainer ini: codeload.github.com menolak 403)"
+      },
+      "forbidden": [
+        "Memaparkan kolom akun/pribadi di endpoint publik atau popup peta (cacat sistem lama).",
+        "Plaintext password/NIK; query mentah tanpa binding; menonaktifkan CSRF/validasi/Policy.",
+        "Blade sebagai dasbor (dasbor = Flutter); Blade hanya untuk landing publik ringan.",
+        "MySQL (skema memakai PostGIS).",
+        "Menyimpan stok/terisi sebagai angka absolut yang ditimpa (wajib turunan dari mutasi).",
+        "Menyimpan kunci API (Claude, WA, FCM) di luar .env atau mengirimnya ke klien.",
+        "Endpoint DELETE untuk data induk (pakai aktif=false)."
+      ],
+      "framework": {
+        "backend": "laravel",
+        "frontend": "flutter"
+      }
+    },
+    "ui": {
+      "enabled": false,
+      "anchor": "landing publik Blade: pola mHaul/Relawan Sekumpul (intro, hero, kartu fasilitas, peta Leaflet); token milik paket frontend 26"
+    },
+    "split": {
+      "enabled": true,
+      "role": "backend",
+      "contract_path": "../kontrak/openapi.yaml",
+      "contract_version": "0.1.2"
+    },
+    "architecture": {
+      "pattern": "Monolit modular berlapis: Route → Controller tipis (FormRequest) → Action/Service → Eloquent + PostGIS → Resource (field per peran). Kejadian (mutasi) append-only + proyeksi agregat. Antrean Horizon untuk AI, WA, FCM, snapshot, penghapusan data anak.",
+      "integrations": [
+        "WhatsApp Business Cloud API (webhook + kirim balasan)",
+        "Claude API (dari server saja)",
+        "Firebase Cloud Messaging",
+        "OpenStreetMap tile (klien)",
+        "Portal parkir & poskes Tim Induk (impor awal, snapshot transisi)"
+      ]
+    },
+    "environment": {
+      "os": "Ubuntu 24.04 LTS, Nginx 1.24, PHP-FPM 8.3, VPS region Jakarta",
+      "services": [
+        "PostgreSQL 16 + PostGIS",
+        "Redis 7",
+        "Horizon (supervisor)",
+        "Scheduler (cron)",
+        "Nginx + Let's Encrypt + HSTS",
+        "Cloudflare/CDN di depan /publik/snapshot [ASUMSI]"
+      ],
+      "commands": {
+        "run": "php artisan serve",
+        "test": "php artisan test",
+        "test_kontrak": "php artisan test --filter=Kontrak",
+        "migrate": "php artisan migrate",
+        "seed": "php artisan db:seed --class=TimIndukSeeder",
+        "queue": "php artisan horizon",
+        "schedule": "php artisan schedule:work",
+        "snapshot": "php artisan publik:snapshot",
+        "lint": "vendor/bin/pint --test && vendor/bin/phpstan analyse"
+      }
+    },
+    "testing": "Feature test per alur kritis (laporan WA→selesai, mutasi parkir idempoten & offline, rute bersambung, verifikasi+kartu, otorisasi lingkup, anti-kebocoran publik); unit test perhitungan (terisi, stok, ambang, rekap, prediksi statistik); uji kontrak Spectator terhadap openapi.yaml; uji beban k6 pada /publik/snapshot.",
+    "security": [
+      "Sanctum bearer, 1 token per perangkat, kedaluwarsa 30 hari; throttle login per IP & akun; captcha web.",
+      "Policy per peran lalu per lingkup (zona_koordinasi_id / organisasi_id / modul[]).",
+      "API Resource menghilangkan field sensitif per peran (bukan null); feature test menolak kunci user/password/nik/alamat/hp di /publik/*.",
+      "NIK terenkripsi (Crypt, kolom bytea) + nik_hash untuk unik; foto di disk privat; akses dokumen dicatat log_audit.",
+      "Webhook WA verifikasi X-Hub-Signature-256; webhook rate-limited.",
+      "Rate limit /publik/chat per IP; batas biaya AI harian; kunci di .env.",
+      "HTTPS + HSTS; cookie tidak dipakai untuk API."
+    ],
+    "acceptance": "Per fitur: Given/When/Then + blok verifikasi `php artisan test --filter=<Fitur>`; respons lolos Spectator; tidak ada regresi.",
+    "definition_of_done": "Kriteria 23 terpenuhi · test hijau (termasuk Kontrak & AntiBocor) · pint & phpstan bersih · tidak melanggar 20/21 · kontrak tidak diubah tanpa gerbang 27 · migrasi reversibel atau bergerbang 22.",
+    "change_policy": {
+      "git": "Branch per fitur (claude/<fitur>), PR ke main, dilarang commit langsung ke main; kontrak diubah di PR terpisah lebih dulu.",
+      "irreversible_ops": [
+        "migrasi destruktif (drop/rename kolom)",
+        "hapus data apa pun",
+        "terbitkan pengumuman publik / broadcast FCM",
+        "penghapusan data anak (hanya job terjadwal)",
+        "rilis produksi pada pekan haul",
+        "perubahan kontrak breaking (major)"
+      ],
+      "release_steps": [
+        "test hijau + kontrak hijau",
+        "migrasi dicoba di staging dengan salinan data",
+        "backup DB",
+        "deploy (maintenance ≤ 5 menit, dilarang H-3 s/d H+1)",
+        "smoke test /publik/snapshot, /auth/login, /sync/pull",
+        "pantau Horizon & error 30 menit",
+        "rollback: deploy tag sebelumnya + restore backup bila migrasi"
+      ]
+    },
+    "blueprint_map": {
+      "budget": {
+        "peran": 5,
+        "menu": 32,
+        "submenu": 41,
+        "halaman": 40,
+        "rute": 97,
+        "tabel": 37
+      },
+      "catatan": "Peta Rancangan v3 disetujui 2026-12-14 (sintesis mHaul). Koreksi 2026-12-14: anggaran tabel 34 -> 37; kondisi_fasilitas, sync_perangkat, sync_penolakan terdefinisi di 07 dan dirujuk 06/14 tetapi luput dari daftar ringkas peta. Dokumen pemilik (07) menang atas HTML peta. Rumah fakta: rute → kontrak/openapi.yaml; tabel → 07 backend; peran → 05 backend; menu/halaman → 26 frontend.",
+      "source_html": "../_PETA_RANCANGAN.html"
+    }
+  },
+  "canonical_owners": {
+    "product_value": "00/01",
+    "features": "01",
+    "scope": "02",
+    "roadmap": "03",
+    "domain_terms": "04",
+    "roles": "05",
+    "business_process": "06",
+    "schema": "07",
+    "architecture": "08",
+    "stack": "09",
+    "dev_env": "10",
+    "commands": "11",
+    "project_structure": "12",
+    "testing": "13",
+    "error_handling": "14",
+    "observability": "15",
+    "landmines": "16",
+    "repair_rules": "18",
+    "guardrails": "20",
+    "security": "21",
+    "change_policy": "22",
+    "definition_of_done": "24",
+    "api_contract_rules": "27"
+  },
+  "referenced_by": {
+    "01": [
+      "02",
+      "03",
+      "23"
+    ],
+    "02": [
+      "03",
+      "17",
+      "22",
+      "23",
+      "CLAUDE"
+    ],
+    "03": [],
+    "04": [
+      "06",
+      "07"
+    ],
+    "05": [
+      "06",
+      "21",
+      "23"
+    ],
+    "06": [
+      "23"
+    ],
+    "07": [
+      "06",
+      "16",
+      "18",
+      "21",
+      "23"
+    ],
+    "08": [],
+    "09": [
+      "08",
+      "10",
+      "CLAUDE"
+    ],
+    "10": [],
+    "11": [
+      "10",
+      "13",
+      "16",
+      "23",
+      "25",
+      "CLAUDE"
+    ],
+    "12": [
+      "CLAUDE"
+    ],
+    "13": [
+      "23",
+      "24"
+    ],
+    "14": [
+      "16"
+    ],
+    "15": [
+      "16"
+    ],
+    "16": [
+      "18"
+    ],
+    "18": [
+      "17"
+    ],
+    "20": [
+      "24",
+      "CLAUDE"
+    ],
+    "21": [
+      "06",
+      "20",
+      "22",
+      "23"
+    ],
+    "22": [
+      "25",
+      "CLAUDE"
+    ],
+    "24": [
+      "23",
+      "25"
+    ],
+    "27": [
+      "08",
+      "13",
+      "23",
+      "CLAUDE"
+    ],
+    "KONTRAK": [
+      "04",
+      "05",
+      "08",
+      "13",
+      "14",
+      "23",
+      "27"
+    ]
+  },
+  "collapsed": [
+    "17",
+    "19"
+  ],
+  "landmines": [
+    "Dua makna 'zona': zona_koordinasi (radio, posko; dari mHaul) vs zona_stiker (KP, rute). Jangan pernah satu kolom zona_id tanpa awalan.",
+    "Data impor Tim Induk: koordinat dermaga zona 14 (ZONA AIR) berulang -3.31075280,114.77847070 (placeholder); frekuensi tertulis campur koma/titik ('146,570' vs '164.505'); penginapan tanpa zona_koordinasi_id; subposko id 21/22 ber-zona_id NULL.",
+    "Sistem lama membocorkan user/password subposko di /api/peta publik dan mem-render popup server-side. SmartHaul: snapshot publik lewat SnapshotResource kolom tampilan; feature test AntiBocor wajib hijau.",
+    "Stok, terisi, porsi adalah PROYEKSI dari mutasi. Jangan tambah kolom yang ditimpa; hitung ulang bila proyeksi dan mutasi berbeda (mutasi menang).",
+    "client_uuid dibuat FE; BE wajib unik per tabel kejadian. Tanpa itu sinkron ulang menggandakan angka.",
+    "GeoJSON [lng, lat]; data CSV mHaul berkolom latitude,longitude. Tukar urutan saat seeding.",
+    "fase_aktif ada di haul, bukan di rute. Mutasi parkir pada fase lain ditolak 409 — tetapi tetap dicatat di log untuk audit.",
+    "WhatsApp Cloud API mengirim ulang webhook bila tidak dijawab 200 dalam ~20 detik: simpan dulu, proses di antrean, jawab 200 segera; wa_msg_id UNIQUE.",
+    "Claude API dipanggil hanya dari job antrean dengan batas biaya harian (pemakaian_ai); bila 503 semua modul harus tetap jalan.",
+    "Data anak hilang dihapus job harian 30 hari setelah selesai_at; foto di disk privat ikut dihapus. Pengujian wajib memakai clock palsu."
+  ],
+  "assumptions": [
+    "Haul ke-23 diperkirakan 2 Desember 2027 (5 Rajab 1449 H); belum ditetapkan resmi.",
+    "Domain produksi dan sertifikat disediakan Tim Induk; CDN di depan snapshot publik opsional.",
+    "Tombol R2 menambah 5 kendaraan sekaligus (konfigurasi FE), BE menerima jumlah 1–50.",
+    "Zona stiker 2026: biru (Hulu Sungai, Tapin), merah (Banjarmasin, Banjarbaru, Batola), kuning (Tanah Laut, Tanah Bumbu, Kotabaru); disalin per haul dari edaran resmi.",
+    "Portal parkir & poskes lama membaca snapshot SmartHaul selama transisi (butuh kesepakatan Tim Induk).",
+    "Laravel 13 (bukan ^11) sejak 2026-12-14: Laravel 11 EOL dengan 35 advisori terbuka dan tidak kompatibel dengan Spectator ^2. laravel/tinker dilepas (belum mendukung 13)."
+  ],
+  "open_questions": [
+    "[ISI:] Nama tiga pelaksanaan lama (id 2, 3, 4) untuk dipetakan ke haul.ke.",
+    "[ISI:] Format resmi kartu identitas relawan (ukuran, logo, kolom) dan isi rekap yang dipakai Tim Induk sekarang.",
+    "[TERBUKA] Apakah poskes.timinduksekumpul.com sudah mencatat kunjungan; bila ya, modul kesehatan cukup posko/nakes/ambulans.",
+    "[TERBUKA] Anggaran WhatsApp Business per percakapan dan nomor resmi.",
+    "[TERBUKA] Uji beban: target pengunjung puncak snapshot publik per menit.",
+    "[TERBUKA] PHPStan/larastan belum pernah dijalankan: unduhan GitHub diblokir jaringan sesi. Jalankan `vendor/bin/phpstan analyse` di lingkungan ber-akses GitHub sebelum rilis (docs/24)."
+  ],
+  "archive_pattern": "23-*.md"
+}

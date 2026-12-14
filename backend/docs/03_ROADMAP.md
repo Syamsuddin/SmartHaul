@@ -1,0 +1,23 @@
+# 03 — ROADMAP
+
+Satu rilis untuk Haul ke-23; pengerjaan internal per vertical slice (DB → service → endpoint → uji kontrak), masing-masing bisa didemokan lewat Prism/Flutter. Fitur: docs/01.
+
+| Fase | Status | Tujuan demoable | Fitur tercakup |
+|---|---|---|---|
+| B1 — Fondasi | **selesai** 2026-12-14 | Login Sanctum, peran & lingkup, seeder 638 titik Tim Induk tampil di `/peta`; `/sync/pull` mengembalikan data acuan | F-16, F-17 (pull) |
+| B2 — Kejadian offline | belum | `/sync/push` 500 item idempoten; mutasi KP menghitung terisi; snapshot publik ber-cache menampilkan KP per stiker | F-17 (push), F-03, F-10 (snapshot) |
+| B3 — Laporan & relawan | belum | Laporan baru→selesai dengan SLA terukur; relawan calon→aktif, kartu PDF, check-in QR | F-06, F-01 |
+| B4 — Lalu lintas resmi | belum | Zona stiker, persimpangan, jalur, rute bersambung, kondisi jalur; snapshot memuat rute per stiker | F-05 |
+| B5 — Layanan & logistik | belum | Logistik+ambang, dapur, kesehatan agregat, penginapan, kebersihan, dasbor, rekap xlsx, pengumuman+FCM | F-02, F-04, F-07, F-08, F-09, F-11, F-18 |
+| B6 — Landing publik | belum | Blade: intro, hero, kartu fasilitas, peta Leaflet dari snapshot, tautan CCTV; uji beban k6 | F-10 (UI) |
+| B7 — AI | belum | Webhook WA→draf→verifikasi; ringkasan; prediksi dari data_historis; chatbot publik; batas biaya | F-12, F-13, F-14, F-15 |
+| B8 — Uji lapangan | belum | Uji coba di kegiatan kecil (September 2027), perbaikan, pembekuan kontrak 1.0.0 | semua |
+
+## Catatan B1 (2026-12-14)
+Terkirim: migrasi 38 tabel + PostGIS, seeder Tim Induk (10 zona koordinasi, 400 posko, 164 subposko,
+74 penginapan), seeder demo, login Sanctum + throttle + lockout ber-audit, `/me`, `/logout`,
+`/sync/pull`, `/peta`, penegakan lingkup per peran, envelope error kontrak, 49 tes hijau.
+
+Belum tuntas dari fitur yang disentuh (tetap aktif di docs/23):
+- F-16: endpoint CRUD `/posko`, `/subposko`, `/zona-koordinasi`, `/organisasi`, `/pengguna`, `/wilayah` (B5).
+- F-17: `/sync/push` dan idempotensi kejadian (B2) — baru `Support\Kejadian` dan `/sync/pull` yang ada.

@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\BerkunciUuid;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Laravel\Sanctum\HasApiTokens;
+
+/**
+ * Akun pengguna (docs/07 § Struktur & akun). Peran & lingkup: docs/05.
+ */
+class Pengguna extends Authenticatable
+{
+    use BerkunciUuid, HasApiTokens;
+
+    protected $table = 'pengguna';
+
+    protected $guarded = ['id'];
+
+    protected $hidden = ['password'];
+
+    protected function casts(): array
+    {
+        return [
+            'modul' => 'array',
+            'aktif' => 'boolean',
+            'password' => 'hashed',
+            'last_login_at' => 'immutable_datetime',
+        ];
+    }
+
+    public function organisasi(): BelongsTo
+    {
+        return $this->belongsTo(Organisasi::class);
+    }
+
+    public function zonaKoordinasi(): BelongsTo
+    {
+        return $this->belongsTo(ZonaKoordinasi::class);
+    }
+
+    public function relawan(): BelongsTo
+    {
+        return $this->belongsTo(Relawan::class);
+    }
+
+    public function adalahAdmin(): bool
+    {
+        return $this->peran === 'admin';
+    }
+
+    public function punyaModul(string $modul): bool
+    {
+        return $this->peran === 'admin' || in_array($modul, (array) $this->modul, true);
+    }
+
+    /** Koordinator Tim Induk dibatasi zona; koordinator mitra dibatasi organisasi (docs/05). */
+    public function lingkupZonaId(): ?string
+    {
+        return $this->peran === 'koordinator' ? $this->zona_koordinasi_id : null;
+    }
+
+    public function lingkupOrganisasiId(): ?string
+    {
+        return $this->peran === 'koordinator' ? $this->organisasi_id : null;
+    }
+
+    public function scopeAktif(Builder $q): Builder
+    {
+        return $q->where('aktif', true);
+    }
+}

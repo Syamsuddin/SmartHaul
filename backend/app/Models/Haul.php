@@ -1,0 +1,37 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\BerkunciUuid;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/** Periode penyelenggaraan (docs/07). Satu haul berstatus aktif (partial unique index). */
+class Haul extends Model
+{
+    use BerkunciUuid;
+
+    protected $table = 'haul';
+
+    protected $guarded = ['id'];
+
+    protected function casts(): array
+    {
+        return ['tanggal_puncak' => 'date'];
+    }
+
+    public static function aktif(): ?self
+    {
+        return static::where('status', 'aktif')->first();
+    }
+
+    public function zonaKoordinasi(): HasMany
+    {
+        return $this->hasMany(ZonaKoordinasi::class);
+    }
+
+    public function zonaStiker(): HasMany
+    {
+        return $this->hasMany(ZonaStiker::class);
+    }
+}
