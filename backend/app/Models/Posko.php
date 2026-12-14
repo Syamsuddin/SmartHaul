@@ -18,6 +18,7 @@ class Posko extends Model
 
     protected $guarded = ['id'];
 
+    /** @return array<string, mixed> */
     protected function casts(): array
     {
         return ['aktif' => 'boolean', 'lat' => 'float', 'lng' => 'float'];
@@ -28,17 +29,20 @@ class Posko extends Model
         return ['geom'];
     }
 
+    /** @return BelongsTo<ZonaKoordinasi, $this> */
     public function zonaKoordinasi(): BelongsTo
     {
         return $this->belongsTo(ZonaKoordinasi::class);
     }
 
+    /** @return HasMany<Subposko, $this> */
     public function subposko(): HasMany
     {
         return $this->hasMany(Subposko::class);
     }
 
     /** Batasi ke lingkup pengguna: admin semua, koordinator zonanya (docs/05). */
+    /** @param Builder<static> $q @return Builder<static> */
     public function scopeDalamLingkup(Builder $q, Pengguna $pengguna): Builder
     {
         $zona = $pengguna->lingkupZonaId();

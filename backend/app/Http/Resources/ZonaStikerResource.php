@@ -2,12 +2,15 @@
 
 namespace App\Http\Resources;
 
+use App\Models\ZonaStiker;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /** Schema ZonaStiker pada ../kontrak/openapi.yaml. */
+/** @mixin ZonaStiker */
 class ZonaStikerResource extends JsonResource
 {
+    /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
         return [

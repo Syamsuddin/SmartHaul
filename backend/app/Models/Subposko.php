@@ -17,6 +17,7 @@ class Subposko extends Model
 
     protected $guarded = ['id'];
 
+    /** @return array<string, mixed> */
     protected function casts(): array
     {
         return [
@@ -34,11 +35,13 @@ class Subposko extends Model
         return ['geom'];
     }
 
+    /** @return BelongsTo<Posko, $this> */
     public function posko(): BelongsTo
     {
         return $this->belongsTo(Posko::class);
     }
 
+    /** @param Builder<static> $q @return Builder<static> */
     public function scopeDalamLingkup(Builder $q, Pengguna $pengguna): Builder
     {
         $zona = $pengguna->lingkupZonaId();

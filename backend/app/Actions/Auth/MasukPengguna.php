@@ -12,6 +12,7 @@ use Illuminate\Validation\ValidationException;
  */
 class MasukPengguna
 {
+    /** @return array{token: string, pengguna: Pengguna} */
     public function __invoke(string $login, string $password, string $perangkat): array
     {
         $pengguna = Pengguna::where('username', $login)->orWhere('email', $login)->first();

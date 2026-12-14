@@ -16,11 +16,13 @@ class ZonaKoordinasi extends Model
 
     protected $guarded = ['id'];
 
+    /** @return BelongsTo<Haul, $this> */
     public function haul(): BelongsTo
     {
         return $this->belongsTo(Haul::class);
     }
 
+    /** @return HasMany<Posko, $this> */
     public function posko(): HasMany
     {
         return $this->hasMany(Posko::class);

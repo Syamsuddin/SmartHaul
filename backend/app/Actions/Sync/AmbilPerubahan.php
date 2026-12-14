@@ -24,6 +24,7 @@ use Illuminate\Support\Carbon;
  */
 class AmbilPerubahan
 {
+    /** @return array<string, mixed> */
     public function __invoke(Pengguna $pengguna, Carbon $sejak, ?Haul $haul): array
     {
         $haul ??= Haul::aktif();

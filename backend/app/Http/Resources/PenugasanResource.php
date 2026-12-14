@@ -2,12 +2,15 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Penugasan;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /** Schema Penugasan pada ../kontrak/openapi.yaml. */
+/** @mixin Penugasan */
 class PenugasanResource extends JsonResource
 {
+    /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
         return [

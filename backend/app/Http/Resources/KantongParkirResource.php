@@ -2,12 +2,15 @@
 
 namespace App\Http\Resources;
 
+use App\Models\KantongParkir;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /** Schema KantongParkir pada ../kontrak/openapi.yaml; terisi = proyeksi (docs/16). */
+/** @mixin KantongParkir */
 class KantongParkirResource extends JsonResource
 {
+    /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
         return [

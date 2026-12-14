@@ -2,12 +2,15 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Pengguna;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /** Schema Pengguna pada ../kontrak/openapi.yaml. Password & token tidak pernah keluar. */
+/** @mixin Pengguna */
 class PenggunaResource extends JsonResource
 {
+    /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
         return [

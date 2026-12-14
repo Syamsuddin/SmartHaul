@@ -16,6 +16,7 @@ class Penugasan extends Model
 
     protected $guarded = ['id'];
 
+    /** @return array<string, mixed> */
     protected function casts(): array
     {
         return [
@@ -27,21 +28,25 @@ class Penugasan extends Model
         ];
     }
 
+    /** @return BelongsTo<Relawan, $this> */
     public function relawan(): BelongsTo
     {
         return $this->belongsTo(Relawan::class);
     }
 
+    /** @return BelongsTo<Posko, $this> */
     public function posko(): BelongsTo
     {
         return $this->belongsTo(Posko::class);
     }
 
+    /** @return BelongsTo<Subposko, $this> */
     public function subposko(): BelongsTo
     {
         return $this->belongsTo(Subposko::class);
     }
 
+    /** @param Builder<static> $q @return Builder<static> */
     public function scopeDalamLingkup(Builder $q, Pengguna $pengguna): Builder
     {
         if ($pengguna->peran === 'relawan') {

@@ -16,6 +16,7 @@ class Jalur extends Model
 
     protected $guarded = ['id'];
 
+    /** @return array<string, mixed> */
     protected function casts(): array
     {
         return ['aktif' => 'boolean'];
@@ -26,11 +27,13 @@ class Jalur extends Model
         return ['geom'];
     }
 
+    /** @return BelongsTo<Persimpangan, $this> */
     public function pAwal(): BelongsTo
     {
         return $this->belongsTo(Persimpangan::class, 'p_awal_id');
     }
 
+    /** @return BelongsTo<Persimpangan, $this> */
     public function pAkhir(): BelongsTo
     {
         return $this->belongsTo(Persimpangan::class, 'p_akhir_id');

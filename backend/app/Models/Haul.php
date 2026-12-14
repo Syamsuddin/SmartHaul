@@ -15,6 +15,7 @@ class Haul extends Model
 
     protected $guarded = ['id'];
 
+    /** @return array<string, mixed> */
     protected function casts(): array
     {
         return ['tanggal_puncak' => 'date'];
@@ -25,11 +26,13 @@ class Haul extends Model
         return static::where('status', 'aktif')->first();
     }
 
+    /** @return HasMany<ZonaKoordinasi, $this> */
     public function zonaKoordinasi(): HasMany
     {
         return $this->hasMany(ZonaKoordinasi::class);
     }
 
+    /** @return HasMany<ZonaStiker, $this> */
     public function zonaStiker(): HasMany
     {
         return $this->hasMany(ZonaStiker::class);

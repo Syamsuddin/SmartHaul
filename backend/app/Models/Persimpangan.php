@@ -15,6 +15,7 @@ class Persimpangan extends Model
 
     protected $guarded = ['id'];
 
+    /** @return array<string, mixed> */
     protected function casts(): array
     {
         return ['gerbang_wilayah' => 'boolean', 'aktif' => 'boolean'];

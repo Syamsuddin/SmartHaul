@@ -2,12 +2,15 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Subposko;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /** Schema Subposko pada ../kontrak/openapi.yaml. */
+/** @mixin Subposko */
 class SubposkoResource extends JsonResource
 {
+    /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
         return [

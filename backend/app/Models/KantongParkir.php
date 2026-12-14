@@ -16,6 +16,7 @@ class KantongParkir extends Model
 
     protected $guarded = ['id'];
 
+    /** @return array<string, mixed> */
     protected function casts(): array
     {
         return ['shuttle' => 'boolean', 'aktif' => 'boolean', 'jarak_km' => 'float', 'cache_at' => 'immutable_datetime'];
@@ -26,6 +27,7 @@ class KantongParkir extends Model
         return ['titik', 'geom'];
     }
 
+    /** @return BelongsTo<ZonaStiker, $this> */
     public function zonaStiker(): BelongsTo
     {
         return $this->belongsTo(ZonaStiker::class);

@@ -7,5 +7,3 @@ parameters:
         - app
         - database/seeders
         - routes
-    excludePaths:
-        - app/Models/Concerns/PunyaGeometri.php

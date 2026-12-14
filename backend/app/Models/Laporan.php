@@ -17,6 +17,7 @@ class Laporan extends Model
 
     protected $guarded = [];
 
+    /** @return array<string, mixed> */
     protected function casts(): array
     {
         return [
@@ -34,6 +35,7 @@ class Laporan extends Model
         return ['geom'];
     }
 
+    /** @param Builder<static> $q @return Builder<static> */
     public function scopeDalamLingkup(Builder $q, Pengguna $pengguna): Builder
     {
         if ($pengguna->peran === 'relawan') {
