@@ -3,8 +3,8 @@
 namespace App\Models;
 
 use App\Models\Concerns\BerkunciUuid;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\CarbonImmutable;
 
 /**
  * Pengumuman internal/publik (docs/07). Terbit publik = gerbang manusia (docs/22).
