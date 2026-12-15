@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" fill="none" role="img" aria-label="SmartHaul">
+  <title>SmartHaul</title>
+  <defs>
+    <linearGradient id="g" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#18A05A"/><stop offset="0.5" stop-color="#0B6B3A"/><stop offset="1" stop-color="#064424"/>
+    </linearGradient>
+    <radialGradient id="gi" cx="0.5" cy="0.38" r="0.72">
+      <stop offset="0" stop-color="#0E7A43"/><stop offset="1" stop-color="#064424"/>
+    </radialGradient>
+    <linearGradient id="au" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFD54F"/><stop offset="1" stop-color="#F4B400"/>
+    </linearGradient>
+  </defs>
+  <g>
+    <path d="M246.00,128.00 L211.44,162.56 L211.44,211.44 L162.56,211.44 L128.00,246.00 L93.44,211.44 L44.56,211.44 L44.56,162.56 L10.00,128.00 L44.56,93.44 L44.56,44.56 L93.44,44.56 L128.00,10.00 L162.56,44.56 L211.44,44.56 L211.44,93.44 Z" fill="url(#g)" stroke="url(#g)" stroke-width="16" stroke-linejoin="round"/>
+    <path d="M224.08,167.80 L184.28,184.28 L167.80,224.08 L128.00,207.60 L88.20,224.08 L71.72,184.28 L31.92,167.80 L48.40,128.00 L31.92,88.20 L71.72,71.72 L88.20,31.92 L128.00,48.40 L167.80,31.92 L184.28,71.72 L224.08,88.20 L207.60,128.00 Z" fill="none" stroke="#C62828" stroke-width="7" stroke-linejoin="round"/>
+    <path transform="translate(56.052,105.455) scale(0.17620)" d="M270 -59Q176 -3 140 72Q103 149 115 216Q141 365 317 399Q467 429 714 398Q754 393 754 412Q754 426 712 440Q672 453 632 482Q592 511 583 515Q573 519 562 521Q263 557 146 463Q52 388 64 224Q83 -32 271 -151Q179 -165 122 -136Q111 -131 105 -134Q97 -139 98 -157Q101 -272 228 -275Q239 -275 264.5 -272.0Q290 -269 330 -262Q395 -251 461.0 -250.5Q527 -250 594 -261Q647 -270 633 -238L604 -169Q596 -149 582 -148Q392 -132 270 -59Z" fill="url(#au)"/>
+  </g>
+</svg>
