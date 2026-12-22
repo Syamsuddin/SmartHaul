@@ -271,3 +271,56 @@ Belum tuntas:
 - Kontrak: `SyncPushResponse.hasil[].error` merujuk schema `Error` yang mewajibkan kunci `error`
   bersarang, sehingga kontrak menuntut `hasil[i].error.error.code` sedangkan backend mengirim
   `{code, message, details}` yang rata. Menunggu keputusan pengguna (gerbang manusia docs/27).
+
+## Catatan remediasi review B1 (2026-12-14)
+Lima temuan TINGGI dari review baca-saja slice B1 diperiksa ulang terhadap kode terkini —
+peninjau membaca `claude/ci-postgis` yang sudah tertinggal, jadi tiap temuan diverifikasi
+sendiri sebelum disentuh. Hasilnya tidak seragam:
+
+- **T1 — penugasan bocor lewat `/sync/pull`: sebagian hidup, diperbaiki.** Cabang koordinator
+  organisasi dan gagal-tertutup sudah masuk pada B5b, tetapi **petugas** masih jatuh ke
+  `return $q` padahal docs/05 memberinya ✗ pada baris penugasan. Kini gagal-tertutup.
+  Yang membuat cacat ini bertahan: `AntiBocorTest` memindai NAMA KUNCI terlarang, dan
+  `penugasan` beserta `relawan_nama` tidak memuat satu pun. Tes barunya menghitung BARIS.
+- **T2 — DemoSeeder tanpa pagar: hidup, diperbaiki.** `DatabaseSeeder` memanggilnya tanpa
+  syarat dan kata sandinya tertulis di repositori publik; satu `db:seed --force` yang salah
+  sasaran menyerahkan akun `admin` kepada siapa pun yang pernah membaca repositori ini, dan
+  memaksa `fase_aktif` haul yang sedang berjalan. Seeder kini MENOLAK di luar `local` dan
+  `testing`, dan pagarnya ada di dalam seeder — bukan di pemanggilnya, karena
+  `db:seed --class=DemoSeeder` tidak lewat sana.
+- **T3 — token akun nonaktif tetap berlaku: hidup, diperbaiki.** `aktif` hanya diperiksa saat
+  login, sehingga token yang telanjur terbit berlaku sampai TTL 30 hari habis, padahal docs/21
+  butir 6 menjanjikan pencabutan. Kait `Sanctum::authenticateAccessTokensUsing` kini menolak
+  token akun nonaktif; ia MENOLAK, bukan menghapus, supaya pengaktifan kembali tidak memaksa
+  seluruh petugas login ulang di tengah haul.
+- **T4 — kiriman ganda bersamaan jadi 500: sudah diperbaiki pada PR #9.** `Kejadian::catat`
+  menangkap `UniqueConstraintViolationException` dan menjawab `duplikat`. Tidak ada perubahan.
+- **T5 — captcha login web hanya dicek terisi: hidup, diperbaiki.** Lihat di bawah.
+
+296 tes hijau (naik dari 288). Tiap perbaikan dibuktikan dengan mencopotnya lebih dulu dan
+melihat tesnya jatuh.
+
+### T5 — verifikasi captcha (reCAPTCHA)
+Penyedia dipilih pengguna pada 2026-12-14: **reCAPTCHA**. `captcha` kini diverifikasi ke penyedia,
+bukan sekadar dicek terisi, lewat `app/Services/Captcha/` dengan Fake sebagai binding bawaan.
+
+Gagal-tertutup di setiap cabang: tanpa `RECAPTCHA_SECRET`, saat jaringan putus, saat Google
+menjawab galat, atau saat skor v3 di bawah ambang — jawabannya selalu ditolak. Captcha yang
+"lolos karena tidak dapat diperiksa" bukan captcha. Kunci belum diberikan pengguna, jadi di
+produksi login web akan DITOLAK sampai `RECAPTCHA_SECRET` disetel; itu memang yang dikehendaki,
+bukan dilewatkan diam-diam.
+
+Captcha diperiksa **sebelum** kata sandi: memeriksanya sesudah berarti tiap percobaan bot tetap
+membayar satu `Hash::check`, dan selisih waktunya memberi tahu penyerang apakah akunnya ada.
+
+Lubang terakhirnya ditutup dengan batas laju, bukan dengan captcha: header `X-Client` dikendalikan
+klien, jadi penyerang selalu bisa menghilangkannya untuk melewati captcha. Yang menyambutnya di
+sana adalah batas 3/menit, bukan 5/menit (kontrak/KONTRAK.md baris 60). Keduanya tidak dapat
+dihindari sekaligus. docs/21 butir 7 diperbarui agar angkanya tidak lagi tertulis datar 5/menit.
+
+302 tes hijau. Delapan tes captcha dan throttle dibuktikan jatuh lebih dulu dengan mencopot
+perbaikannya.
+
+Belum tuntas:
+- `RECAPTCHA_SECRET` dan `RECAPTCHA_SITE_KEY` belum diberikan pengguna. Sampai disetel,
+  `CAPTCHA_NYATA=false` memakai Fake di lokal/tes, dan login web di produksi ditolak.

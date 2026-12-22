@@ -68,6 +68,13 @@ class Penugasan extends Model
         if ($pengguna->peran === 'relawan') {
             return $q->where('penugasan.relawan_id', $pengguna->relawan_id);
         }
+
+        // Petugas bertanda ✗ pada baris penugasan (docs/05). Tanpa cabang ini ia
+        // jatuh ke `return $q` di bawah dan /sync/pull mengirimkan SELURUH penugasan
+        // beserta nama relawannya — temuan review B1 (T1). Gagal-tertutup.
+        if ($pengguna->peran === 'petugas') {
+            return $q->whereRaw('false');
+        }
         if ($zona = $pengguna->lingkupZonaId()) {
             return $q->whereExists(fn ($sub) => $sub->selectRaw('1')
                 ->from('posko')
