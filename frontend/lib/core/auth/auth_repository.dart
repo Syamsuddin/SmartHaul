@@ -9,7 +9,7 @@ import 'package:smarthaul_api/smarthaul_api.dart';
 class AuthRepository {
   new({required this._api, required this._storage});
 
-  static const kunciToken = 'token_smarthaul';
+  static const namaEntriToken = 'token_smarthaul';
   static const kunciPengguna = 'pengguna_smarthaul';
 
   final AuthApi _api;
@@ -31,7 +31,7 @@ class AuthRepository {
         ),
       );
       final data = respons.data!;
-      await _storage.write(key: kunciToken, value: data.token);
+      await _storage.write(key: namaEntriToken, value: data.token);
       await _simpanPengguna(data.pengguna);
       return data.pengguna;
     } on DioException catch (e) {
@@ -50,7 +50,7 @@ class AuthRepository {
     }
   }
 
-  Future<String?> tokenTersimpan() => _storage.read(key: kunciToken);
+  Future<String?> tokenTersimpan() => _storage.read(key: namaEntriToken);
 
   /// Salinan profil untuk pemulihan sesi saat offline (docs/14).
   Future<Pengguna?> penggunaTersimpan() async {
@@ -66,7 +66,7 @@ class AuthRepository {
   }
 
   Future<void> hapusToken() async {
-    await _storage.delete(key: kunciToken);
+    await _storage.delete(key: namaEntriToken);
     await _storage.delete(key: kunciPengguna);
   }
 

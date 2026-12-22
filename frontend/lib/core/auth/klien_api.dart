@@ -28,7 +28,7 @@ Dio dio(Ref ref) {
   dio.interceptors.add(
     InterceptorsWrapper(
       onRequest: (options, handler) async {
-        final token = await _storage.read(key: AuthRepository.kunciToken);
+        final token = await _storage.read(key: AuthRepository.namaEntriToken);
         if (token != null && token.isNotEmpty) {
           options.headers['Authorization'] = 'Bearer $token';
         }
