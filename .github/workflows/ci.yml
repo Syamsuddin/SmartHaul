@@ -88,6 +88,32 @@ jobs:
       DB_PASSWORD: smarthaul
       NIK_PEPPER: pepper-ci
 
+  frontend:
+    name: Frontend (Flutter)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pasang Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.5'
+          channel: stable
+          cache: true
+
+      - name: Dependensi
+        run: flutter pub get
+
+      - name: Tes (unit, widget, golden CI, kontrak)
+        run: flutter test
+
+      - name: Analisis statis
+        run: flutter analyze
+
   blueprint:
     name: Konsistensi blueprint
     runs-on: ubuntu-24.04
