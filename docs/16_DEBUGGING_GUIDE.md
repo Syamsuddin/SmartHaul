@@ -25,7 +25,7 @@ Log: docs/15. Perintah: docs/11.
 - **Stok, terisi, porsi = proyeksi.** Bila berbeda dari kejadian, kejadian menang.
 - **GeoJSON `[lng, lat]`**; CSV mHaul `latitude,longitude`; flutter_map `LatLng(lat, lng)`.
 - **Field sensitif absen, bukan null.** Model klien opsional.
-- **Enum + `nullable` di OpenAPI 3.0**: `null` harus ikut tercantum di daftar enum.
+- **Enum + nullable (OpenAPI 3.1)**: `null` harus ikut tercantum di daftar enum; nullable diekspresikan sebagai `type: [..., "null"]` — kata kunci `nullable` tidak dipakai lagi.
 - **Login satu jaringan**: batas 3 percobaan/menit per IP. Puluhan petugas di belakang satu Wi-Fi posko atau CGNAT operator akan saling mengunci. Minta petugas masuk sebelum hari H; naikkan `LOGIN_TANPA_CAPTCHA_PER_MENIT` hanya lewat docs/22.
 
 ## ⚠️ Jebakan backend

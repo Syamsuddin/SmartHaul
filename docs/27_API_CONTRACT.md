@@ -22,7 +22,7 @@ Kompatibilitas: aplikasi yang sudah terpasang tidak ikut berubah. Menambah nilai
 |---|---|---|
 | G-03 | Enum `jenis`: kontrak `kunjungan`, backend `kunjungan_kesehatan` | Perbaiki backend; kontrak tetap |
 | G-04 | Enum `jenis`: `kondisi_fasilitas` ditolak backend | Lengkapi backend; kontrak tetap |
-| G-11 | 9 ungkapan OpenAPI 3.1 di dokumen 3.0.3; sudah ada sejak v0.1.2 karena Spectator menolak pola 3.0 | Usulan perbaikan kontrak tersendiri: coba pindah penuh ke 3.1, buktikan dengan Spectator **dan** codegen Dart |
+| G-11 | 9 ungkapan OpenAPI 3.1 di dokumen 3.0.3; sudah ada sejak v0.1.2 karena Spectator menolak pola 3.0 | SELESAI di v0.1.4 (2026-12-22): dokumen pindah penuh ke 3.1.0 — terbukti dengan Spectator (devizzent/cebe-php-openapi 1.1.6) dan codegen Dart (openapi-generator 7.14.0) |
 | G-01 | 22 operasi belum berkode | Implementasi di P1; kontrak tetap |
 
 ## Kewajiban per sisi
