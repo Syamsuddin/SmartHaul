@@ -1,6 +1,6 @@
 # 27 — API_CONTRACT (sisi backend)
 
-Peran paket: **backend** (penyedia). Kontrak: `../kontrak/openapi.yaml` **v0.1.3** (pin: `_MANIFEST.json → split.contract_version`). Aturan payload, glosarium, kode error, auth: `../kontrak/KONTRAK.md`. Dokumen ini tidak memuat endpoint.
+Peran paket: **backend** (penyedia). Kontrak: `../kontrak/openapi.yaml` **v0.1.4** (pin: `_MANIFEST.json → split.contract_version`). Aturan payload, glosarium, kode error, auth: `../kontrak/KONTRAK.md`. Dokumen ini tidak memuat endpoint.
 
 ## Presedensi
 Kontrak menang. Respons yang tidak lolos Spectator = bug backend, bukan alasan mengubah YAML. Selisih yang menurut backend perlu perubahan kontrak → berhenti, tulis diff, gerbang manusia.

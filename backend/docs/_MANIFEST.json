@@ -340,7 +340,7 @@
       "enabled": true,
       "role": "backend",
       "contract_path": "../kontrak/openapi.yaml",
-      "contract_version": "0.1.3"
+      "contract_version": "0.1.4"
     },
     "architecture": {
       "pattern": "Monolit modular berlapis: Route → Controller tipis (FormRequest) → Action/Service → Eloquent + PostGIS → Resource (field per peran). Kejadian (mutasi) append-only + proyeksi agregat. Antrean Horizon untuk AI, WA, FCM, snapshot, penghapusan data anak.",

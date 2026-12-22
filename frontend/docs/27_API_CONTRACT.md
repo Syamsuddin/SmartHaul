@@ -1,6 +1,6 @@
 # 27 — API_CONTRACT (sisi frontend)
 
-Peran paket: **frontend** (konsumen). Kontrak: `../kontrak/openapi.yaml` **v0.1.3** (pin: `_MANIFEST.json → split.contract_version`). Aturan payload, glosarium, kode error, auth: `../kontrak/KONTRAK.md`. Dokumen ini tidak memuat endpoint.
+Peran paket: **frontend** (konsumen). Kontrak: `../kontrak/openapi.yaml` **v0.1.4** (pin: `_MANIFEST.json → split.contract_version`). Aturan payload, glosarium, kode error, auth: `../kontrak/KONTRAK.md`. Dokumen ini tidak memuat endpoint.
 
 ## Presedensi
 Kontrak menang. Payload yang "tidak enak" dipakai di client bukan alasan model tulisan tangan; usulkan diff kontrak lewat gerbang manusia. Mock Prism = wujud kontrak saat backend belum ada; bila backend nyata berbeda dari Prism, itu bug backend — laporkan, jangan menyesuaikan client.
