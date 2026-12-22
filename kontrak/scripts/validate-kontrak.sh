@@ -9,6 +9,7 @@
 #   K3. split.contract_version kedua paket TERISI dan SAMA (anti version-skew)
 #   K4. Pin versi manifest == info.version di openapi.yaml (python3; WARN skip bila tak ada)
 #   K5. docs/27_API_CONTRACT.md hadir di kedua paket
+#   K6. Versi kontrak yang DISEBUT di CLAUDE.md kedua paket == pin manifest
 #
 # Pemakaian: bash kontrak/scripts/validate-kontrak.sh [--backend DIR] [--frontend DIR] [--openapi FILE]
 # Exit: 1 bila ada [FAIL]; 0 bila hanya [WARN]/[PASS].
@@ -93,6 +94,23 @@ else
         FAIL "K4. info.version openapi.yaml ('$oa_v') != pin manifest ('$be_v') — kontrak & pin harus segaris."
       fi
     fi
+
+    # K6. CLAUDE.md adalah Tier-0: berkas pertama yang dibaca tiap sesi coding dan
+    # diperlakukan sebagai sumber kebenaran. Pin yang benar di manifest tidak
+    # menolong bila angka yang TERBACA di sana sudah usang — sesi akan membangun
+    # terhadap bentuk kontrak yang salah tanpa satu pun gerbang berbunyi.
+    for paket in "$BE" "$FE"; do
+      cm="$paket/CLAUDE.md"
+      [ -f "$cm" ] || continue
+      cm_v=$(grep -m1 -oE 'openapi\.yaml v[0-9]+\.[0-9]+\.[0-9]+' "$cm" | sed -E 's/.*v//')
+      if [ -z "$cm_v" ]; then
+        WARN "K6. $cm tidak menyebut versi kontrak — tak dapat diperiksa."
+      elif [ "$cm_v" = "$be_v" ]; then
+        PASS "K6. $cm menyebut v$cm_v, segaris dengan pin."
+      else
+        FAIL "K6. $cm menyebut v$cm_v padahal pin v$be_v — Tier-0 usang, sesi coding akan tersesat."
+      fi
+    done
   fi
 fi
 
