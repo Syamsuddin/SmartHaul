@@ -1,0 +1,150 @@
+/* Laman publik SmartHaul. Ditulis tangan dan sengaja kecil: jemaah membukanya di
+   sinyal buruk, dan satu kerangka CSS siap pakai sendiri sudah melampaui anggaran
+   200 KB untuk seluruh laman (docs/08, docs/23 F-10). */
+:root {
+    --hijau: #1f6b43;
+    --hijau-muda: #e8f3ec;
+    --tinta: #14281d;
+    --abu: #4b6358;
+    --garis: #d6e0da;
+    --merah: #a4262c;
+    --kuning: #8a6d1f;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--tinta);
+    line-height: 1.55;
+    background: #fff;
+}
+
+a { color: var(--hijau); }
+
+.kop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--garis);
+    position: sticky;
+    top: 0;
+    background: #fff;
+    /* Pane dan kontrol Leaflet naik sampai z-index 1000 (vendor/leaflet/leaflet.css).
+       Tanpa nilai eksplisit di sini, peta pada /peta akan menutupi tautan Beranda
+       dan Peta begitu halaman digulir. */
+    z-index: 1100;
+}
+
+.kop__merek { font-weight: 700; text-decoration: none; font-size: 1.1rem; }
+.kop__menu a { margin-left: 1rem; text-decoration: none; }
+
+main { max-width: 56rem; margin: 0 auto; padding: 0 1rem 2rem; }
+
+.hero { padding: 2rem 0 1rem; border-bottom: 1px solid var(--garis); }
+.hero h1 { margin: 0 0 0.25rem; font-size: 1.75rem; }
+.hero__sub { margin: 0 0 1rem; color: var(--abu); }
+.hero__ajakan { margin: 0; }
+
+.tombol {
+    display: inline-block;
+    padding: 0.6rem 1.1rem;
+    background: var(--hijau);
+    color: #fff;
+    border-radius: 0.4rem;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.bagian { padding: 1.5rem 0; border-bottom: 1px solid var(--garis); }
+.bagian--rapat { padding-bottom: 0.75rem; }
+.bagian h2 { font-size: 1.15rem; margin: 0 0 0.75rem; }
+
+.peringatan {
+    margin: 1.25rem 0 0;
+    padding: 0.9rem 1rem;
+    background: #fdf1f1;
+    border-left: 4px solid var(--merah);
+    border-radius: 0.3rem;
+}
+.peringatan h2 { margin: 0 0 0.4rem; font-size: 1rem; color: var(--merah); }
+.peringatan ul { margin: 0; padding-left: 1.1rem; }
+
+.kartu-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: 0.75rem;
+}
+
+.kartu {
+    border: 1px solid var(--garis);
+    border-radius: 0.45rem;
+    padding: 0.8rem 0.9rem;
+    background: #fff;
+}
+.kartu h3 { margin: 0 0 0.3rem; font-size: 0.95rem; }
+.kartu p { margin: 0.15rem 0; }
+.kartu__status { font-weight: 600; text-transform: capitalize; }
+.kartu__keterangan { color: var(--abu); font-size: 0.9rem; }
+.kartu--penuh { border-color: var(--merah); background: #fdf1f1; }
+.kartu--penuh .kartu__status { color: var(--merah); }
+.kartu--hampir_penuh { border-color: var(--kuning); background: #fdf8ea; }
+.kartu--hampir_penuh .kartu__status { color: var(--kuning); }
+.kartu--tersedia .kartu__status { color: var(--hijau); }
+
+.daftar-ringkas { margin: 0; padding-left: 1.1rem; }
+.daftar-ringkas li { margin-bottom: 0.3rem; }
+
+.lencana {
+    display: inline-block;
+    margin-left: 0.35rem;
+    padding: 0.05rem 0.45rem;
+    background: var(--hijau-muda);
+    border-radius: 0.8rem;
+    font-size: 0.8rem;
+    text-transform: capitalize;
+}
+
+.kosong { color: var(--abu); font-style: italic; margin: 0.25rem 0; }
+
+.peta { height: 70vh; min-height: 20rem; border: 1px solid var(--garis); border-radius: 0.45rem; }
+
+.legenda { list-style: none; display: flex; flex-wrap: wrap; gap: 1rem; margin: 0.75rem 0 0; padding: 0; font-size: 0.9rem; }
+.legenda__tanda { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 50%; margin-right: 0.3rem; vertical-align: -1px; }
+.legenda__tanda--parkir { background: #1f6b43; }
+.legenda__tanda--penginapan { background: #2d5fa8; }
+.legenda__tanda--fasilitas { background: #8a6d1f; }
+.legenda__tanda--rute { background: #a4262c; border-radius: 0; height: 0.25rem; width: 1.2rem; }
+
+.kaki { border-top: 1px solid var(--garis); padding: 1.25rem 1rem; text-align: center; color: var(--abu); font-size: 0.9rem; }
+.kaki p { margin: 0.2rem 0; }
+.kaki__catatan { font-style: italic; }
+
+@media (prefers-color-scheme: dark) {
+    /* Warna latar DAN warna tulisan keduanya diubah. Semula hanya latarnya yang
+       digelapkan sementara --hijau, --merah, dan --kuning tetap warna terang, dan
+       hasilnya tulisan nyaris tak terbaca: tautan hijau #1f6b43 di atas #111a15
+       hanya memberi kontras 2,7:1, jauh di bawah ambang WCAG 4,5:1 untuk teks
+       berukuran normal. Jemaah membaca laman ini di luar ruangan, sering di bawah
+       matahari — kontras rendah di sini bukan soal selera. */
+    :root {
+        --tinta: #e8f0ea;
+        --abu: #a9bdb2;
+        --garis: #2b3a31;
+        --hijau-muda: #1b2c22;
+        --hijau: #6cc295;   /* 8,28:1 di atas #111a15 (sebelumnya 2,74:1) */
+        --merah: #f0959a;   /* 7,62:1 di atas #2a1819 (sebelumnya 2,33:1) */
+        --kuning: #e0c070;  /* 9,20:1 di atas #262013 (sebelumnya 3,30:1) */
+    }
+    body, .kop, .kartu { background: #111a15; }
+    .peringatan { background: #2a1819; }
+    .kartu--penuh { background: #2a1819; }
+    .kartu--hampir_penuh { background: #262013; }
+
+    /* Tombol utama tetap putih di atas hijau pekat (6,48:1): --hijau kini dipakai
+       untuk TULISAN, jadi latarnya disebut terpisah agar kontrasnya tidak ikut turun. */
+    .tombol { background: #1f6b43; color: #fff; }
+}

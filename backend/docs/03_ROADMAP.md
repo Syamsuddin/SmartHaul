@@ -9,7 +9,7 @@ Satu rilis untuk Haul ke-23; pengerjaan internal per vertical slice (DB → serv
 | B3 — Laporan & relawan | **selesai** 2026-12-14 | Laporan baru→selesai dengan SLA terukur; relawan calon→aktif, kartu PDF, check-in QR | F-06, F-01 |
 | B4 — Lalu lintas resmi | **selesai** 2026-12-14 | Zona stiker, persimpangan, jalur, rute bersambung, kondisi jalur; snapshot memuat rute per stiker | F-05 |
 | B5 — Layanan & logistik | **selesai** 2026-12-14 | Logistik+ambang, dapur, kesehatan agregat, penginapan, kebersihan, dasbor, rekap xlsx, pengumuman+FCM | F-02, F-04, F-07, F-08, F-09, F-11, F-18 |
-| B6 — Landing publik | belum | Blade: intro, hero, kartu fasilitas, peta Leaflet dari snapshot, tautan CCTV; uji beban k6 | F-10 (UI) |
+| B6 — Landing publik | **selesai** 2026-12-14 (k6 belum dijalankan) | Blade: intro, hero, kartu fasilitas, peta Leaflet dari snapshot, tautan CCTV; uji beban k6 | F-10 (UI) |
 | B7 — AI | belum | Webhook WA→draf→verifikasi; ringkasan; prediksi dari data_historis; chatbot publik; batas biaya | F-12, F-13, F-14, F-15 |
 | B8 — Uji lapangan | belum | Uji coba di kegiatan kecil (September 2027), perbaikan, pembekuan kontrak 1.0.0 | semua |
 
@@ -185,3 +185,49 @@ Keputusan yang perlu diingat:
 - `haul` pada dasbor DIHILANGKAN saat tak ada haul aktif: schema Dasbor menunjuk schema Haul yang
   mewajibkan id, ke, nama, dan status, jadi objek kosong justru melanggar kontrak.
 - Siapa yang mengonfirmasi penerbitan disimpan di kolom `konfirmasi_oleh`, bukan hanya di log audit.
+
+## Catatan B6 (2026-12-14)
+Terkirim: dua laman publik Blade — `GET /` (hero, pengumuman, kartu kantong parkir dengan statusnya,
+penginapan, fasilitas, tautan CCTV) dan `GET /peta` (Leaflet membaca `/api/v1/publik/snapshot`).
+Keduanya dilayani dari snapshot yang sama dengan API publik, bukan kueri langsung. 236 tes hijau.
+
+Tinjauan CodeRabbit (2026-12-22) menurunkan lima temuan pada slice ini; kelimanya diverifikasi
+terhadap kode dan **kelimanya nyata**, dua di antaranya kesalahan terhadap blueprint sendiri:
+- **k6 hanya mencapai 200 VU** padahal docs/13 baris 13 menuntut 2.000 VU selama 2 menit —
+  selisih sepuluh kali lipat. Skenario diperbaiki; ambang `origin_hits` sengaja TIDAK ikut naik,
+  karena justru itu yang dibuktikan: 2.000 jemaah maupun 200 sama-sama hanya boleh menyentuh
+  origin empat kali dalam dua menit.
+- **k6 tanpa ambang `checks`**, sehingga `check()` yang gagal hanya dicatat dan uji tetap hijau.
+  Akibatnya bukan teoretis: laman fallback yang menjawab 200 dengan HTML cepat dan `X-Cache: HIT`
+  akan lolos p95, lolos `http_req_failed`, dan lolos `origin_hits` sementara pemeriksaan JSON-nya
+  diam-diam gagal — uji beban melaporkan hijau pada server yang tidak melayani snapshot sama sekali.
+- **`fitBounds` dijalankan tiap penyegaran**, melempar balik jemaah yang sedang menggeser peta,
+  tiap menit, tanpa sebab yang terlihat olehnya. Kini hanya snapshot pertama yang memaskan pandangan.
+- **`.kop` tanpa `z-index`** sementara pane Leaflet naik sampai 1000, sehingga peta menutupi tautan
+  navigasi begitu laman digulir.
+- **Kontras mode gelap di bawah ambang WCAG.** Diverifikasi sendiri, bukan diambil dari bot: tautan
+  hijau `#1f6b43` di atas `#111a15` hanya 2,74:1, teks status 2,33:1 dan 3,30:1 — semuanya di bawah
+  4,5:1. Hanya latarnya yang semula digelapkan, warna tulisannya tidak. Kini 8,28:1, 7,62:1, dan
+  9,20:1. Jemaah membaca laman ini di luar ruangan; kontras rendah di sini bukan soal selera.
+
+Dua temuan arsitektur juga benar. Yang diperbaiki: **job snapshot berkala melewati kunci** yang
+dipakai jalur permintaan, karena ia memanggil `__invoke()` langsung — pada mulai-dingin, job dan
+permintaan jemaah dapat membangun snapshot bersamaan dan sama-sama memukul PostgreSQL. Job kini
+mengambil kunci yang sama. Yang kedua: **peta menyimpan arahan basi** bila penyegaran gagal; kini
+lapisannya DIHAPUS setelah tiga kegagalan beruntun, karena rute resmi yang sudah dicabut tetapi
+masih terpampang lebih berbahaya daripada peta kosong yang jujur mengaku tidak tahu.
+
+Akibatnya anggaran `/peta` naik dari 162,6 KB menjadi **171,8 KB dari 200 KB** — masih muat, tetapi
+sisa ruangnya tinggal 28 KB.
+
+Keputusan dan batasannya:
+- **Leaflet dipasang lokal**, diunduh dari registry npm, bukan dari CDN: kriteria melarang skrip
+  pihak ketiga selain tile OSM. Konsekuensinya ia ikut terhitung dalam anggaran.
+- Anggaran 200 KB **diukur mesin**, bukan diperkirakan: `LandingTest` membaca setiap aset lokal yang
+  dirujuk HTML dan menjumlahkan ukurannya. Laman peta kini 162,6 KB dari anggaran 200 KB — muat,
+  tetapi tipis, jadi menambah satu pustaka lagi akan melanggarnya.
+- CSS ditulis tangan (4,2 KB) karena satu kerangka siap pakai saja sudah melampaui anggaran.
+- **Uji beban k6 belum pernah dijalankan.** Skripnya ada dan ambangnya dibuat menggagalkan uji, tetapi
+  k6 tidak terpasang di lingkungan ini dan tidak dapat diunduh (proxy menolak GitHub releases, 403).
+  Selain itu ambang `origin hits ≤ 4` hanya bermakna di penggelaran yang punya reverse proxy.
+  Butir ini tetap terbuka di docs/23, bukan dicentang.

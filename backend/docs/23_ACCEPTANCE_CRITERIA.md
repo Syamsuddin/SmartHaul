@@ -27,7 +27,13 @@ Per fitur aktif (fitur yang diterima diarsipkan ke `docs/_archive/23-{fitur}.md`
 
 ## F-10 F-15 Publik (`SnapshotTest`, `AntiBocorTest`, `ChatTest`, k6)
 
-> Diterima pada B2: `/publik/snapshot` ber-cache + anti-kebocoran. Sisa: landing Blade (B6), chatbot (B7), uji beban k6 (B6).
+> Diterima pada B2: `/publik/snapshot` ber-cache + anti-kebocoran.
+> Diterima pada B6: landing Blade `GET /` dan `GET /peta`, anggaran 200 KB **diukur** (`LandingTest`).
+> Sisa: chatbot publik (B7), dan uji beban k6 — skripnya ada di `tests/k6/snapshot.js`, tetapi
+> **belum pernah dijalankan**: k6 tidak terpasang di lingkungan ini dan tidak dapat diunduh
+> (proxy menolak GitHub releases dengan 403). Ambang `origin hits ≤ 4` juga hanya bermakna di
+> penggelaran nyata yang punya reverse proxy; diukur terhadap server lokal, setiap jawaban terhitung
+> sebagai origin hit. Jalankan dari mesin ber-k6 terhadap VPS sebelum butir ini boleh dicentang.
 - `GET /publik/snapshot` tanpa token → 200, `Cache-Control` sesuai kontrak, `titik.features` = 638 dari seeder, `kantong_parkir[].status` benar, tidak ada kunci terlarang (AntiBocor).
 - `GET /` dan `GET /peta` (Blade) → 200, ukuran HTML+aset lokal ≤ 200 KB (tanpa tile), tidak memuat skrip pihak ketiga selain tile OSM.
 - `POST /publik/chat` 11× dalam 1 menit dari IP sama → ke-11 429; `ClaudeFake` mati → 503 `ai_tidak_tersedia`.
