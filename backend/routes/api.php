@@ -3,17 +3,20 @@
 use App\Http\Controllers\Api\V1\AiController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DapurController;
+use App\Http\Controllers\Api\V1\DataHistorisController;
 use App\Http\Controllers\Api\V1\KantongParkirController;
 use App\Http\Controllers\Api\V1\KomandoController;
 use App\Http\Controllers\Api\V1\LaluLintasController;
 use App\Http\Controllers\Api\V1\LaporanController;
 use App\Http\Controllers\Api\V1\LayananController;
 use App\Http\Controllers\Api\V1\LogistikController;
+use App\Http\Controllers\Api\V1\PenggunaController;
 use App\Http\Controllers\Api\V1\PenugasanController;
 use App\Http\Controllers\Api\V1\PetaController;
 use App\Http\Controllers\Api\V1\PublikController;
 use App\Http\Controllers\Api\V1\RelawanController;
 use App\Http\Controllers\Api\V1\RuteController;
+use App\Http\Controllers\Api\V1\StrukturController;
 use App\Http\Controllers\Api\V1\SyncController;
 use App\Http\Controllers\Api\V1\WaController;
 use Illuminate\Support\Facades\Route;
@@ -30,6 +33,8 @@ use Illuminate\Support\Facades\Route;
  * Slice B5b: dasbor, laporan/rekap (json & xlsx), pengumuman (+terbitkan).
  * Slice B7: webhook/wa (GET verifikasi + POST bertanda tangan), pesan-wa
  *   (+jadikan-laporan), ai/ringkasan, prediksi, publik/chat.
+ * Slice P1: haul, zona-koordinasi, posko, subposko, organisasi, wilayah,
+ *   pengguna, data-historis.
  */
 Route::prefix('v1')->group(function () {
     Route::post('auth/login', [AuthController::class, 'login'])
@@ -79,6 +84,36 @@ Route::prefix('v1')->group(function () {
         Route::post('laporan', [LaporanController::class, 'store'])->name('laporan.store');
         Route::patch('laporan/{laporan}', [LaporanController::class, 'update'])->name('laporan.update');
         Route::post('laporan/{laporan}/tugaskan', [LaporanController::class, 'tugaskan'])->name('laporan.tugaskan');
+
+        Route::get('haul', [StrukturController::class, 'haulIndex'])->name('haul.index');
+        Route::post('haul', [StrukturController::class, 'haulStore'])->name('haul.store');
+        Route::patch('haul/{haul}', [StrukturController::class, 'haulUpdate'])->name('haul.update');
+
+        Route::get('zona-koordinasi', [StrukturController::class, 'zonaIndex'])->name('zona-koordinasi.index');
+        Route::post('zona-koordinasi', [StrukturController::class, 'zonaStore'])->name('zona-koordinasi.store');
+        Route::patch('zona-koordinasi/{zona_koordinasi}', [StrukturController::class, 'zonaUpdate'])->name('zona-koordinasi.update');
+
+        Route::get('posko', [StrukturController::class, 'poskoIndex'])->name('posko.index');
+        Route::post('posko', [StrukturController::class, 'poskoStore'])->name('posko.store');
+        Route::patch('posko/{posko}', [StrukturController::class, 'poskoUpdate'])->name('posko.update');
+
+        Route::get('subposko', [StrukturController::class, 'subposkoIndex'])->name('subposko.index');
+        Route::post('subposko', [StrukturController::class, 'subposkoStore'])->name('subposko.store');
+        Route::patch('subposko/{subposko}', [StrukturController::class, 'subposkoUpdate'])->name('subposko.update');
+
+        Route::get('organisasi', [StrukturController::class, 'organisasiIndex'])->name('organisasi.index');
+        Route::post('organisasi', [StrukturController::class, 'organisasiStore'])->name('organisasi.store');
+        Route::patch('organisasi/{organisasi}', [StrukturController::class, 'organisasiUpdate'])->name('organisasi.update');
+
+        Route::get('wilayah', [StrukturController::class, 'wilayah'])->name('wilayah');
+
+        Route::get('pengguna', [PenggunaController::class, 'index'])->name('pengguna.index');
+        Route::post('pengguna', [PenggunaController::class, 'store'])->name('pengguna.store');
+        Route::patch('pengguna/{pengguna}', [PenggunaController::class, 'update'])->name('pengguna.update');
+
+        Route::get('data-historis', [DataHistorisController::class, 'index'])->name('data-historis.index');
+        Route::post('data-historis', [DataHistorisController::class, 'store'])->name('data-historis.store');
+        Route::patch('data-historis/{data_historis}', [DataHistorisController::class, 'update'])->name('data-historis.update');
 
         Route::get('zona-stiker', [LaluLintasController::class, 'zonaStikerIndex'])->name('zona-stiker.index');
         Route::post('zona-stiker', [LaluLintasController::class, 'zonaStikerStore'])->name('zona-stiker.store');

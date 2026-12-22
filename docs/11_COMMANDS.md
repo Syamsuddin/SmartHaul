@@ -24,6 +24,7 @@ Rumah tunggal perintah. Kolom "Dari" = direktori kerja.
 | Bangun snapshot | `backend/` | `php artisan publik:snapshot` |
 | Hitung ulang proyeksi | `backend/` | `php artisan proyeksi:hitung-ulang {kp\|stok\|porsi\|semua}` |
 | Retensi data anak ⚠️ | `backend/` | `php artisan smarthaul:hapus-data-anak` (terjadwal 02:30) |
+| Admin pertama (produksi) | `backend/` | `php artisan smarthaul:buat-admin` (interaktif; hanya bila belum ada admin) |
 | Uji beban | `backend/` | `k6 run tests/k6/snapshot.js` |
 
 ## Frontend (berlaku sejak P2)
