@@ -109,6 +109,30 @@ class KontrakTest extends TestCase
         ], $this->masuk('parkir1'))->assertValidRequest()->assertValidResponse(200);
     }
 
+    public function test_sync_push_item_ditolak_sesuai_kontrak(): void
+    {
+        // G-05 (docs/03): status `ditolak` memuat IsiError datar {code, message, details}
+        // (kontrak v0.1.4), bukan amplop Error bersarang — bentuk yang dikirim TerimaKejadian.
+        // `jenis` sah menurut enum kontrak (permintaan lolos assertValidRequest) tetapi
+        // targetnya tidak ada, sehingga item ditolak oleh logika domain.
+        $this->postJson('/api/v1/sync/push', [
+            'perangkat_id' => 'hp-kontrak-ditolak',
+            'item' => [[
+                'client_uuid' => (string) Str::uuid(),
+                'jenis' => 'mutasi_parkir',
+                'target_id' => (string) Str::uuid(),
+                'payload' => ['arah' => 'masuk', 'jenis' => 'r4', 'jumlah' => 1],
+                'waktu' => now()->toIso8601String(),
+            ]],
+        ], $this->masuk('parkir1'))
+            ->assertValidRequest()
+            ->assertValidResponse(200)
+            ->assertJsonPath('hasil.0.status', 'ditolak')
+            ->assertJsonPath('hasil.0.server_id', null)
+            ->assertJsonPath('hasil.0.error.code', 'tidak_ditemukan')
+            ->assertJsonPath('hasil.0.error.message', 'Kantong parkir tidak ditemukan.');
+    }
+
     public function test_rekap_kendaraan_sesuai_kontrak(): void
     {
         $this->getJson('/api/v1/rekap-kendaraan?kelompok=zona_stiker', $this->masuk('admin'))
