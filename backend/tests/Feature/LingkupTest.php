@@ -108,8 +108,10 @@ class LingkupTest extends TestCase
 
     public function test_koordinator_tidak_bisa_ubah_subposko_zona_lain(): void
     {
-        $zonaLain = Pengguna::where('username', 'koord2')->firstOrFail()->zona_koordinasi_id;
-        $subposko = Subposko::whereHas('posko', fn ($q) => $q->where('zona_koordinasi_id', $zonaLain))->firstOrFail();
+        $zonaKoord = Pengguna::where('username', 'koord1')->firstOrFail()->zona_koordinasi_id;
+        // Seed tidak menjamin subposko di zona tertentu (mis. POSKO TERLUAR);
+        // ambil subposko mana pun yang posko induknya di luar lingkup koord1.
+        $subposko = Subposko::whereHas('posko', fn ($q) => $q->where('zona_koordinasi_id', '!=', $zonaKoord))->firstOrFail();
 
         $this->patchJson("/api/v1/subposko/{$subposko->id}", ['nama' => 'Dibajak'], $this->masuk('koord1'))
             ->assertStatus(403)->assertJsonPath('error.code', 'di_luar_lingkup');
