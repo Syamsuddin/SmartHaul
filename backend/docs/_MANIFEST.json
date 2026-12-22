@@ -596,7 +596,8 @@
     "[ISI:] Format resmi kartu identitas relawan (ukuran, logo, kolom) dan isi rekap yang dipakai Tim Induk sekarang.",
     "[TERBUKA] Apakah poskes.timinduksekumpul.com sudah mencatat kunjungan; bila ya, modul kesehatan cukup posko/nakes/ambulans.",
     "[TERBUKA] Anggaran WhatsApp Business per percakapan dan nomor resmi.",
-    "[TERBUKA] Uji beban: target pengunjung puncak snapshot publik per menit."
+    "[TERBUKA] Uji beban: target pengunjung puncak snapshot publik per menit.",
+    "[TERBUKA] Kontrak v0.1.3: SyncPushResponse.hasil[].error merujuk schema Error yang mewajibkan kunci error bersarang (hasil[i].error.error.code), sedangkan backend mengirim {code, message, details} yang rata. Perlu keputusan: ratakan kontrak ke v0.1.4, atau ubah backend ke bentuk bersarang ganda."
   ],
   "archive_pattern": "23-*.md"
 }
