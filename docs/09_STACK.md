@@ -20,7 +20,7 @@ Laravel 13 dipilih pengguna 2026-12-14 (Laravel 11 tidak lagi ditambal dan tidak
 ## Frontend
 | Lapisan | Teknologi | Versi target |
 |---|---|---|
-| Framework | Flutter / Dart | 3.50 / 3.14 |
+| Framework | Flutter / Dart | 3.47.5 / 3.13.4 (terkunci P2, disetujui pemilik 2026-12-22; target awal 3.50 / 3.14) |
 | State | flutter_riverpod + riverpod_generator | ^3.5, ^4.0 |
 | Navigasi | go_router | ^18.2 |
 | DB lokal | drift + drift_flutter + sqlite3 (sumber `sqlite3mc`, terenkripsi) | ^2.36, ^0.3, ^3.9 |
@@ -31,7 +31,7 @@ Laravel 13 dipilih pengguna 2026-12-14 (Laravel 11 tidak lagi ditambal dan tidak
 | Penyimpanan aman | flutter_secure_storage | ^11.2 |
 | Konektivitas & latar | connectivity_plus, workmanager (Android), background_fetch (iOS) [ASUMSI] | ^7.3, ^0.10, ^2.0 |
 | Gambar & berbagi | image, image_picker, printing, share_plus | ^4.13, ^1.2, ^6.0, ^13.3 |
-| Mutu | very_good_analysis, mocktail, alchemist (golden), build_runner | ^11.1, ^1.0, ^0.15, ^2.17 |
+| Mutu | very_good_analysis, mocktail, alchemist (golden), build_runner | ^11.0 (11.1 menuntut Dart 3.14), ^1.0, ^0.15, ^2.17 |
 
 ### Perubahan dari blueprint lama
 | Lama | Sekarang | Alasan |
@@ -42,7 +42,7 @@ Laravel 13 dipilih pengguna 2026-12-14 (Laravel 11 tidak lagi ditambal dan tidak
 | Flutter ≥ 3.27, Riverpod 2, go_router 14 | tabel di atas | Dua tahun tertinggal; belum ada kode yang perlu dimigrasi |
 
 ## Kontrak
-OpenAPI 3.0; Redocly CLI 1 (lint), Prism 5 (mock), openapi-generator (codegen Dart), Spectator (uji respons).
+OpenAPI 3.1.0 (sejak PR #14); Redocly CLI 1 (lint), Prism 5 (mock), openapi-generator (codegen Dart), Spectator (uji respons).
 
 ## Teknologi terlarang (+ alasan)
 - **MySQL**: skema memakai PostGIS.

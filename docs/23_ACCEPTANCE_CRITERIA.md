@@ -2,12 +2,6 @@
 
 Fitur aktif, dikelompokkan menurut fase docs/03. Kriteria backend yang sudah diterima ada di `docs/_archive/23-*.md`; penegaknya kini test suite. DoD: docs/24. Kriteria halaman selalu termasuk pola docs/26.
 
-## P2 — F-16 Masuk & fondasi (frontend, `Auth`)
-- Login web menampilkan captcha, HP tidak. 429 → hitung mundur dari `coba_lagi_detik`.
-- Setelah login, pull penuh dengan progres; menu per peran sama dengan docs/05 (golden per peran).
-- Basis data lokal tidak dapat dibuka tanpa kunci; aplikasi berhenti dengan pesan jelas bila sandi tidak aktif.
-- **Verifikasi:** `flutter test --name Auth`.
-
 ## P3 — F-17 Sinkronisasi (frontend, `Sync`)
 - Given 25 kejadian offline, When online, Then satu push berisi 25 item dengan `client_uuid` semula; semua menjadi terkirim.
 - Given batch yang sama dikirim ulang, Then semua `duplikat`, angka tertunda 0, tidak ada baris lokal baru.
