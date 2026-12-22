@@ -109,7 +109,7 @@ class LingkupTest extends TestCase
     public function test_koordinator_tidak_bisa_ubah_subposko_zona_lain(): void
     {
         $zonaLain = Pengguna::where('username', 'koord2')->firstOrFail()->zona_koordinasi_id;
-        $subposko = Subposko::where('zona_koordinasi_id', $zonaLain)->firstOrFail();
+        $subposko = Subposko::whereHas('posko', fn ($q) => $q->where('zona_koordinasi_id', $zonaLain))->firstOrFail();
 
         $this->patchJson("/api/v1/subposko/{$subposko->id}", ['nama' => 'Dibajak'], $this->masuk('koord1'))
             ->assertStatus(403)->assertJsonPath('error.code', 'di_luar_lingkup');

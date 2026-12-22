@@ -25,6 +25,7 @@ class UbahHaul
 
         $atribut = array_intersect_key($data, array_flip(['ke', 'nama', 'tanggal_puncak', 'status', 'fase_aktif']));
         $statusHasil = $atribut['status'] ?? $haul->status ?? 'persiapan';
+        $atribut['status'] = $statusHasil;
 
         if ($statusHasil === 'aktif') {
             $this->pastikanBelumAdaYangAktif($haul);

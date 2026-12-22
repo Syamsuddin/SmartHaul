@@ -37,18 +37,18 @@ class StrukturTest extends TestCase
         $haul = Haul::aktif();
 
         $id = $this->postJson('/api/v1/zona-koordinasi', [
-            'haul_id' => $haul->id, 'nomor' => 11, 'nama' => 'Zona Uji', 'frekuensi_radio' => '147.100',
+            'haul_id' => $haul->id, 'nomor' => 12, 'nama' => 'Zona Uji', 'frekuensi_radio' => '147.100',
         ], $this->masuk('admin'))->assertCreated()->assertJsonPath('jumlah_posko', 0)->json('id');
 
         $this->postJson('/api/v1/zona-koordinasi', [
-            'haul_id' => $haul->id, 'nomor' => 11, 'nama' => 'Nomor Kembar',
+            'haul_id' => $haul->id, 'nomor' => 12, 'nama' => 'Nomor Kembar',
         ], $this->masuk('admin'))->assertStatus(422)->assertJsonPath('error.code', 'validasi');
 
         $this->patchJson("/api/v1/zona-koordinasi/{$id}", ['nama' => 'Zona Diubah'], $this->masuk('admin'))
             ->assertOk()->assertJsonPath('nama', 'Zona Diubah');
 
         $this->postJson('/api/v1/zona-koordinasi', [
-            'haul_id' => $haul->id, 'nomor' => 12, 'nama' => 'Zona Koord',
+            'haul_id' => $haul->id, 'nomor' => 13, 'nama' => 'Zona Koord',
         ], $this->masuk('koord1'))->assertStatus(403);
     }
 

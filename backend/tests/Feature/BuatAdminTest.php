@@ -31,8 +31,8 @@ class BuatAdminTest extends TestCase
         $this->artisan('smarthaul:buat-admin')
             ->expectsQuestion('Nama lengkap', 'Admin Produksi')
             ->expectsQuestion('Username', 'adminproduksi')
-            ->expectsSecret('Kata sandi (minimal 10 karakter)', 'sandi-panjang-sekali')
-            ->expectsSecret('Ulangi kata sandi', 'sandi-panjang-sekali')
+            ->expectsQuestion('Kata sandi (minimal 10 karakter)', 'sandi-panjang-sekali')
+            ->expectsQuestion('Ulangi kata sandi', 'sandi-panjang-sekali')
             ->assertSuccessful();
 
         $admin = Pengguna::where('username', 'adminproduksi')->firstOrFail();
@@ -52,8 +52,8 @@ class BuatAdminTest extends TestCase
         $this->artisan('smarthaul:buat-admin')
             ->expectsQuestion('Nama lengkap', 'Admin Gagal')
             ->expectsQuestion('Username', 'admingagal')
-            ->expectsSecret('Kata sandi (minimal 10 karakter)', 'sandi-panjang-sekali')
-            ->expectsSecret('Ulangi kata sandi', 'beda-sandi-panjang')
+            ->expectsQuestion('Kata sandi (minimal 10 karakter)', 'sandi-panjang-sekali')
+            ->expectsQuestion('Ulangi kata sandi', 'beda-sandi-panjang')
             ->assertFailed();
 
         $this->assertSame(0, Pengguna::where('peran', 'admin')->count());
@@ -66,8 +66,8 @@ class BuatAdminTest extends TestCase
         $this->artisan('smarthaul:buat-admin')
             ->expectsQuestion('Nama lengkap', 'Admin Pendek')
             ->expectsQuestion('Username', 'adminpendek')
-            ->expectsSecret('Kata sandi (minimal 10 karakter)', 'pendek')
-            ->expectsSecret('Ulangi kata sandi', 'pendek')
+            ->expectsQuestion('Kata sandi (minimal 10 karakter)', 'pendek')
+            ->expectsQuestion('Ulangi kata sandi', 'pendek')
             ->assertFailed();
 
         $this->assertSame(0, Pengguna::where('peran', 'admin')->count());

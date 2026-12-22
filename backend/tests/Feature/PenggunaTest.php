@@ -136,6 +136,7 @@ class PenggunaTest extends TestCase
             ->assertOk()->assertJsonPath('aktif', false);
 
         $this->assertSame(0, Pengguna::find($id)->tokens()->count());
+        $this->app['auth']->forgetGuards();
         $this->getJson('/api/v1/me', $kepala)->assertStatus(401);
     }
 

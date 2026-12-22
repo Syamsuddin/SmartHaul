@@ -35,7 +35,8 @@ class DataHistorisTest extends TestCase
             ->assertOk()->assertNoContent(200);
 
         $respons = $this->getJson('/api/v1/data-historis?haul_id='.$haul->id, $this->masuk('admin'))->assertOk();
-        $this->assertSame(9500.0, $respons->json('data.0.nilai'));
+        // 9500.0 di-encode JSON sebagai 9500 (int); yang dijamin kontrak adalah angka.
+        $this->assertEquals(9500.0, $respons->json('data.0.nilai'));
         $this->assertSame('porsi_dapur_puncak', $respons->json('data.0.metrik'));
     }
 
