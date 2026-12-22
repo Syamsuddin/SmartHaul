@@ -1,7 +1,13 @@
-openapi: "3.0.3"
+openapi: "3.1.0"
 # RUMAH TUNGGAL endpoint + payload SmartHaul (Hukum 2 lintas-paket). Kedua paket merujuk, tidak menyalin.
 # Ubah file ini = gerbang manusia + bump info.version (SemVer: additive=minor, breaking=major).
 # Asal tiap path dicatat di x-asal (F-nn Peta Rancangan v3). Path di luar peta dilarang tanpa Mode Pembaruan.
+# 0.1.4 (2026-12-22): SyncPushResponse.hasil[].error kini menunjuk IsiError ({code, message, details})
+#   secara langsung, bukan amplop Error yang membuatnya bersarang ganda (error.error.code). Bentuk ini
+#   yang sudah dikirim backend. IsiError dipisah dari Error; bentuk amplop Error TIDAK berubah. Dokumen
+#   sekaligus pindah ke OpenAPI 3.1.0 (dari 3.0.3): nullable: true → type: [..., "null"] sehingga 9
+#   ungkapan 3.1 (oneOf-null, exclusiveMinimum numerik) yang selama ini membuat lint gagal kini sah.
+#   Bentuk payload tidak berubah — hanya ekspresinya yang ditulis ulang.
 # 0.1.3 (2026-12-14): Relawan.jenis_kelamin dan Relawan.golongan_darah kini memuat null di dalam
 #   daftar enum. Di OpenAPI 3.0 `nullable: true` hanya melonggarkan `type`, bukan `enum`, sehingga
 #   kedua field itu tidak pernah bisa bernilai null meski dinyatakan nullable — klien yang mengirim
@@ -14,7 +20,7 @@ openapi: "3.0.3"
 #   requestBody, responses, dan schema TIDAK berubah (dibuktikan dengan perbandingan hasil parse).
 info:
   title: "SmartHaul API"
-  version: "0.1.3"
+  version: "0.1.4"
   description: >
     API penyelenggaraan Haul Abah Guru Sekumpul untuk Tim Induk Sekumpul. Pengembangan resmi
     dari mHaul (Sistem Informasi Manajemen Relawan Sekumpul). Konvensi payload: KONTRAK.md.
@@ -437,13 +443,14 @@ components:
       type: object
       required: [error]
       properties:
-        error:
-          type: object
-          required: [code, message]
-          properties:
-            code: { type: string, description: "Kode domain; daftar di KONTRAK.md" }
-            message: { type: string }
-            details: { type: object, additionalProperties: true }
+        error: { $ref: "#/components/schemas/IsiError" }
+    IsiError:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string, description: "Kode domain; daftar di KONTRAK.md" }
+        message: { type: string }
+        details: { type: object, additionalProperties: true }
     Paginated:
       type: object
       properties:
@@ -492,14 +499,14 @@ components:
         id: { type: string, format: uuid }
         nama: { type: string }
         username: { type: string }
-        hp: { type: string, nullable: true }
+        hp: { type: [string, "null"] }
         peran: { $ref: "#/components/schemas/Peran" }
         modul: { type: array, items: { $ref: "#/components/schemas/Modul" } }
-        organisasi_id: { type: string, format: uuid, nullable: true }
-        zona_koordinasi_id: { type: string, format: uuid, nullable: true, description: "lingkup koordinator" }
-        relawan_id: { type: string, format: uuid, nullable: true }
+        organisasi_id: { type: [string, "null"], format: uuid }
+        zona_koordinasi_id: { type: [string, "null"], format: uuid, description: "lingkup koordinator" }
+        relawan_id: { type: [string, "null"], format: uuid }
         aktif: { type: boolean }
-        last_login_at: { type: string, format: date-time, nullable: true }
+        last_login_at: { type: [string, "null"], format: date-time }
     PenggunaInput:
       type: object
       required: [nama, username, peran]
@@ -507,7 +514,7 @@ components:
     Organisasi:
       type: object
       required: [id, nama, jenis, aktif]
-      properties: { id: { type: string, format: uuid }, nama: { type: string }, jenis: { type: string, enum: [mitra, kontingen] }, kontak_hp: { type: string, nullable: true }, aktif: { type: boolean } }
+      properties: { id: { type: string, format: uuid }, nama: { type: string }, jenis: { type: string, enum: [mitra, kontingen] }, kontak_hp: { type: [string, "null"] }, aktif: { type: boolean } }
     OrganisasiInput:
       type: object
       required: [nama, jenis]
@@ -515,13 +522,13 @@ components:
     Haul:
       type: object
       required: [id, ke, nama, status]
-      properties: { id: { type: string, format: uuid }, ke: { type: integer }, nama: { type: string }, tanggal_puncak: { type: string, format: date, nullable: true }, status: { type: string, enum: [persiapan, aktif, selesai] }, fase_aktif: { oneOf: [ { $ref: "#/components/schemas/Fase" }, { type: "null" } ] } }
+      properties: { id: { type: string, format: uuid }, ke: { type: integer }, nama: { type: string }, tanggal_puncak: { type: [string, "null"], format: date }, status: { type: string, enum: [persiapan, aktif, selesai] }, fase_aktif: { oneOf: [ { $ref: "#/components/schemas/Fase" }, { type: "null" } ] } }
     HaulInput:
       type: object
       properties: { ke: { type: integer }, nama: { type: string }, tanggal_puncak: { type: string, format: date }, status: { type: string, enum: [persiapan, aktif, selesai] }, fase_aktif: { $ref: "#/components/schemas/Fase" } }
     DataHistoris:
       type: object
-      properties: { id: { type: string, format: uuid }, haul_id: { type: string, format: uuid }, metrik: { type: string }, objek_id: { type: string, format: uuid, nullable: true }, nilai: { type: number }, sumber: { type: string } }
+      properties: { id: { type: string, format: uuid }, haul_id: { type: string, format: uuid }, metrik: { type: string }, objek_id: { type: [string, "null"], format: uuid }, nilai: { type: number }, sumber: { type: string } }
     DataHistorisInput:
       type: object
       required: [haul_id, metrik, nilai]
@@ -529,7 +536,7 @@ components:
     ZonaKoordinasi:
       type: object
       required: [id, haul_id, nomor, nama]
-      properties: { id: { type: string, format: uuid }, haul_id: { type: string, format: uuid }, nomor: { type: integer }, nama: { type: string }, frekuensi_radio: { type: string, nullable: true }, area: { type: string, nullable: true }, keterangan: { type: string, nullable: true }, jumlah_posko: { type: integer } }
+      properties: { id: { type: string, format: uuid }, haul_id: { type: string, format: uuid }, nomor: { type: integer }, nama: { type: string }, frekuensi_radio: { type: [string, "null"] }, area: { type: [string, "null"] }, keterangan: { type: [string, "null"] }, jumlah_posko: { type: integer } }
     ZonaKoordinasiInput:
       type: object
       required: [haul_id, nomor, nama]
@@ -537,7 +544,7 @@ components:
     Posko:
       type: object
       required: [id, zona_koordinasi_id, nama, geom, aktif]
-      properties: { id: { type: string, format: uuid }, zona_koordinasi_id: { type: string, format: uuid }, nomor: { type: integer, nullable: true }, nama: { type: string }, geom: { $ref: "#/components/schemas/Point" }, frekuensi_radio: { type: string, nullable: true }, aktif: { type: boolean }, jumlah_subposko: { type: integer }, jumlah_relawan_aktif: { type: integer } }
+      properties: { id: { type: string, format: uuid }, zona_koordinasi_id: { type: string, format: uuid }, nomor: { type: [integer, "null"] }, nama: { type: string }, geom: { $ref: "#/components/schemas/Point" }, frekuensi_radio: { type: [string, "null"] }, aktif: { type: boolean }, jumlah_subposko: { type: integer }, jumlah_relawan_aktif: { type: integer } }
     PoskoInput:
       type: object
       required: [zona_koordinasi_id, nama, geom]
@@ -545,14 +552,14 @@ components:
     Subposko:
       type: object
       required: [id, posko_id, nama, aktif]
-      properties: { id: { type: string, format: uuid }, posko_id: { type: string, format: uuid }, zona_koordinasi_id: { type: string, format: uuid, nullable: true }, nomor: { type: integer, nullable: true }, nama: { type: string }, lokasi: { type: string, nullable: true }, geom: { oneOf: [ { $ref: "#/components/schemas/Point" }, { type: "null" } ] }, frekuensi_radio: { type: string, nullable: true }, lingkup: { type: string, nullable: true }, luar_daerah: { type: boolean }, is_posko_terluar: { type: boolean }, boleh_perempuan: { type: boolean }, kecamatan_id: { type: string, format: uuid, nullable: true }, desa_id: { type: string, format: uuid, nullable: true }, keterangan: { type: string, nullable: true }, aktif: { type: boolean } }
+      properties: { id: { type: string, format: uuid }, posko_id: { type: string, format: uuid }, zona_koordinasi_id: { type: [string, "null"], format: uuid }, nomor: { type: [integer, "null"] }, nama: { type: string }, lokasi: { type: [string, "null"] }, geom: { oneOf: [ { $ref: "#/components/schemas/Point" }, { type: "null" } ] }, frekuensi_radio: { type: [string, "null"] }, lingkup: { type: [string, "null"] }, luar_daerah: { type: boolean }, is_posko_terluar: { type: boolean }, boleh_perempuan: { type: boolean }, kecamatan_id: { type: [string, "null"], format: uuid }, desa_id: { type: [string, "null"], format: uuid }, keterangan: { type: [string, "null"] }, aktif: { type: boolean } }
     SubposkoInput:
       type: object
       required: [posko_id, nama]
       properties: { posko_id: { type: string, format: uuid }, nomor: { type: integer }, nama: { type: string }, lokasi: { type: string }, geom: { $ref: "#/components/schemas/Point" }, frekuensi_radio: { type: string }, lingkup: { type: string }, luar_daerah: { type: boolean }, is_posko_terluar: { type: boolean }, boleh_perempuan: { type: boolean }, kecamatan_id: { type: string, format: uuid }, desa_id: { type: string, format: uuid }, keterangan: { type: string }, aktif: { type: boolean } }
     Wilayah:
       type: object
-      properties: { id: { type: string, format: uuid }, kode: { type: string }, nama: { type: string }, kecamatan_id: { type: string, format: uuid, nullable: true } }
+      properties: { id: { type: string, format: uuid }, kode: { type: string }, nama: { type: string }, kecamatan_id: { type: [string, "null"], format: uuid } }
     Relawan:
       type: object
       description: "nik, alamat, tanggal_lahir hanya dikirim ke admin & koordinator lingkupnya; untuk peran lain field tersebut tidak ada (bukan null)"
@@ -562,19 +569,19 @@ components:
         nama_lengkap: { type: string }
         nik_tersamar: { type: string, description: "4 digit terakhir, mis. ****1234" }
         nik: { type: string, description: "hanya admin/koord lingkup; didekripsi saat dikirim" }
-        tempat_lahir: { type: string, nullable: true }
-        tanggal_lahir: { type: string, format: date, nullable: true }
-        jenis_kelamin: { type: string, enum: [L, P, null], nullable: true }
-        golongan_darah: { type: string, enum: [A, B, AB, O, "-", null], nullable: true }
-        alamat: { type: string, nullable: true }
-        hp: { type: string, nullable: true }
-        pekerjaan: { type: string, nullable: true }
-        kecamatan_id: { type: string, format: uuid, nullable: true }
-        desa_id: { type: string, format: uuid, nullable: true }
-        divisi: { type: string, nullable: true }
+        tempat_lahir: { type: [string, "null"] }
+        tanggal_lahir: { type: [string, "null"], format: date }
+        jenis_kelamin: { type: [string, "null"], enum: [L, P, null] }
+        golongan_darah: { type: [string, "null"], enum: [A, B, AB, O, "-", null] }
+        alamat: { type: [string, "null"] }
+        hp: { type: [string, "null"] }
+        pekerjaan: { type: [string, "null"] }
+        kecamatan_id: { type: [string, "null"], format: uuid }
+        desa_id: { type: [string, "null"], format: uuid }
+        divisi: { type: [string, "null"] }
         keahlian: { type: array, items: { type: string } }
-        organisasi_id: { type: string, format: uuid, nullable: true }
-        pengguna_id: { type: string, format: uuid, nullable: true }
+        organisasi_id: { type: [string, "null"], format: uuid }
+        pengguna_id: { type: [string, "null"], format: uuid }
         ada_pas_foto: { type: boolean }
         ada_foto_ktp: { type: boolean }
         status_keanggotaan: { $ref: "#/components/schemas/StatusKeanggotaan" }
@@ -586,7 +593,7 @@ components:
     Penugasan:
       type: object
       required: [id, relawan_id, haul_id, status]
-      properties: { id: { type: string, format: uuid }, relawan_id: { type: string, format: uuid }, relawan_nama: { type: string }, haul_id: { type: string, format: uuid }, posko_id: { type: string, format: uuid, nullable: true }, subposko_id: { type: string, format: uuid, nullable: true }, lokasi_nama: { type: string }, peran_lapangan: { type: string, nullable: true }, tugas: { type: string, nullable: true }, shift_mulai: { type: string, format: date-time, nullable: true }, shift_selesai: { type: string, format: date-time, nullable: true }, tanggal_mulai: { type: string, format: date, nullable: true }, tanggal_selesai: { type: string, format: date, nullable: true }, status: { type: string, enum: [aktif, selesai, dibatalkan] }, checkin_at: { type: string, format: date-time, nullable: true }, laporan_id: { type: string, format: uuid, nullable: true } }
+      properties: { id: { type: string, format: uuid }, relawan_id: { type: string, format: uuid }, relawan_nama: { type: string }, haul_id: { type: string, format: uuid }, posko_id: { type: [string, "null"], format: uuid }, subposko_id: { type: [string, "null"], format: uuid }, lokasi_nama: { type: string }, peran_lapangan: { type: [string, "null"] }, tugas: { type: [string, "null"] }, shift_mulai: { type: [string, "null"], format: date-time }, shift_selesai: { type: [string, "null"], format: date-time }, tanggal_mulai: { type: [string, "null"], format: date }, tanggal_selesai: { type: [string, "null"], format: date }, status: { type: string, enum: [aktif, selesai, dibatalkan] }, checkin_at: { type: [string, "null"], format: date-time }, laporan_id: { type: [string, "null"], format: uuid } }
     PenugasanInput:
       type: object
       required: [relawan_id]
@@ -594,14 +601,14 @@ components:
     Barang:
       type: object
       required: [id, nama, satuan, stok]
-      properties: { id: { type: string, format: uuid }, haul_id: { type: string, format: uuid }, organisasi_id: { type: string, format: uuid, nullable: true }, nama: { type: string }, kategori: { type: string, nullable: true }, satuan: { type: string }, kebutuhan: { type: number, nullable: true }, ambang_min: { type: number, nullable: true }, stok: { type: number, description: "turunan dari mutasi" }, di_bawah_ambang: { type: boolean }, aktif: { type: boolean } }
+      properties: { id: { type: string, format: uuid }, haul_id: { type: string, format: uuid }, organisasi_id: { type: [string, "null"], format: uuid }, nama: { type: string }, kategori: { type: [string, "null"] }, satuan: { type: string }, kebutuhan: { type: [number, "null"] }, ambang_min: { type: [number, "null"] }, stok: { type: number, description: "turunan dari mutasi" }, di_bawah_ambang: { type: boolean }, aktif: { type: boolean } }
     BarangInput:
       type: object
       required: [nama, satuan]
       properties: { haul_id: { type: string, format: uuid }, organisasi_id: { type: string, format: uuid }, nama: { type: string }, kategori: { type: string }, satuan: { type: string }, kebutuhan: { type: number }, ambang_min: { type: number }, aktif: { type: boolean } }
     MutasiLogistik:
       type: object
-      properties: { id: { type: string, format: uuid }, barang_id: { type: string, format: uuid }, arah: { type: string, enum: [masuk, keluar] }, jumlah: { type: number }, sumber_donatur: { type: string, nullable: true }, tujuan: { type: string, nullable: true }, client_uuid: { type: string, format: uuid }, waktu: { type: string, format: date-time }, pengguna_id: { type: string, format: uuid } }
+      properties: { id: { type: string, format: uuid }, barang_id: { type: string, format: uuid }, arah: { type: string, enum: [masuk, keluar] }, jumlah: { type: number }, sumber_donatur: { type: [string, "null"] }, tujuan: { type: [string, "null"] }, client_uuid: { type: string, format: uuid }, waktu: { type: string, format: date-time }, pengguna_id: { type: string, format: uuid } }
     MutasiLogistikInput:
       type: object
       required: [barang_id, arah, jumlah, client_uuid, waktu]
@@ -609,7 +616,7 @@ components:
     ZonaStiker:
       type: object
       required: [id, haul_id, warna, nama]
-      properties: { id: { type: string, format: uuid }, haul_id: { type: string, format: uuid }, warna: { type: string, enum: [biru, merah, kuning, hijau, putih, lainnya] }, nama: { type: string }, cakupan_asal: { type: array, items: { type: string } }, dasar_resmi: { type: string, nullable: true } }
+      properties: { id: { type: string, format: uuid }, haul_id: { type: string, format: uuid }, warna: { type: string, enum: [biru, merah, kuning, hijau, putih, lainnya] }, nama: { type: string }, cakupan_asal: { type: array, items: { type: string } }, dasar_resmi: { type: [string, "null"] } }
     ZonaStikerInput:
       type: object
       required: [haul_id, warna, nama]
@@ -625,14 +632,14 @@ components:
     Jalur:
       type: object
       required: [id, kode, nama, p_awal_id, p_akhir_id, geom]
-      properties: { id: { type: string, format: uuid }, kode: { type: string, example: J-12 }, nama: { type: string }, p_awal_id: { type: string, format: uuid }, p_akhir_id: { type: string, format: uuid }, geom: { $ref: "#/components/schemas/LineString" }, panjang_m: { type: integer, nullable: true }, lajur: { type: integer, nullable: true }, kondisi_terakhir: { oneOf: [ { $ref: "#/components/schemas/KondisiJalur" }, { type: "null" } ] }, aktif: { type: boolean } }
+      properties: { id: { type: string, format: uuid }, kode: { type: string, example: J-12 }, nama: { type: string }, p_awal_id: { type: string, format: uuid }, p_akhir_id: { type: string, format: uuid }, geom: { $ref: "#/components/schemas/LineString" }, panjang_m: { type: [integer, "null"] }, lajur: { type: [integer, "null"] }, kondisi_terakhir: { oneOf: [ { $ref: "#/components/schemas/KondisiJalur" }, { type: "null" } ] }, aktif: { type: boolean } }
     JalurInput:
       type: object
       required: [kode, nama, p_awal_id, p_akhir_id, geom]
       properties: { kode: { type: string }, nama: { type: string }, p_awal_id: { type: string, format: uuid }, p_akhir_id: { type: string, format: uuid }, geom: { $ref: "#/components/schemas/LineString" }, panjang_m: { type: integer }, lajur: { type: integer }, aktif: { type: boolean } }
     KondisiJalur:
       type: object
-      properties: { id: { type: string, format: uuid }, jalur_id: { type: string, format: uuid }, status: { $ref: "#/components/schemas/StatusJalur" }, catatan: { type: string, nullable: true }, waktu: { type: string, format: date-time }, pengguna_id: { type: string, format: uuid } }
+      properties: { id: { type: string, format: uuid }, jalur_id: { type: string, format: uuid }, status: { $ref: "#/components/schemas/StatusJalur" }, catatan: { type: [string, "null"] }, waktu: { type: string, format: date-time }, pengguna_id: { type: string, format: uuid } }
     KondisiJalurInput:
       type: object
       required: [status, client_uuid, waktu]
@@ -640,7 +647,7 @@ components:
     Rute:
       type: object
       required: [id, haul_id, kode, nama, fase, zona_stiker_id]
-      properties: { id: { type: string, format: uuid }, haul_id: { type: string, format: uuid }, kode: { type: string }, nama: { type: string }, fase: { $ref: "#/components/schemas/Fase" }, zona_stiker_id: { type: string, format: uuid }, dasar_resmi: { type: string, nullable: true }, berlaku_mulai: { type: string, format: date-time, nullable: true }, berlaku_selesai: { type: string, format: date-time, nullable: true }, jalur: { type: array, items: { type: object, properties: { urutan: { type: integer }, jalur_id: { type: string, format: uuid }, kode: { type: string }, arah: { type: string, enum: [searah, berlawanan] } } } }, kp_tujuan: { type: array, items: { type: string, format: uuid } } }
+      properties: { id: { type: string, format: uuid }, haul_id: { type: string, format: uuid }, kode: { type: string }, nama: { type: string }, fase: { $ref: "#/components/schemas/Fase" }, zona_stiker_id: { type: string, format: uuid }, dasar_resmi: { type: [string, "null"] }, berlaku_mulai: { type: [string, "null"], format: date-time }, berlaku_selesai: { type: [string, "null"], format: date-time }, jalur: { type: array, items: { type: object, properties: { urutan: { type: integer }, jalur_id: { type: string, format: uuid }, kode: { type: string }, arah: { type: string, enum: [searah, berlawanan] } } } }, kp_tujuan: { type: array, items: { type: string, format: uuid } } }
     RuteInput:
       type: object
       required: [haul_id, kode, nama, fase, zona_stiker_id]
@@ -654,12 +661,12 @@ components:
         kode: { type: string, example: KP-07 }
         nama: { type: string }
         zona_stiker_id: { type: string, format: uuid }
-        persimpangan_akses_id: { type: string, format: uuid, nullable: true }
+        persimpangan_akses_id: { type: [string, "null"], format: uuid }
         geom: { oneOf: [ { $ref: "#/components/schemas/Polygon" }, { type: "null" } ] }
         titik: { $ref: "#/components/schemas/Point" }
-        jarak_km: { type: number, nullable: true }
+        jarak_km: { type: [number, "null"] }
         shuttle: { type: boolean }
-        id_tim_induk: { type: string, nullable: true, description: "id posko parkir di portal lama" }
+        id_tim_induk: { type: [string, "null"], description: "id posko parkir di portal lama" }
         kapasitas: { type: object, properties: { bus: { type: integer }, r4: { type: integer }, r2: { type: integer } } }
         terisi: { type: object, properties: { bus: { type: integer }, r4: { type: integer }, r2: { type: integer } } }
         persen_terisi: { type: integer }
@@ -671,14 +678,14 @@ components:
     MutasiParkirInput:
       type: object
       required: [arah, jenis, jumlah, client_uuid, waktu]
-      properties: { arah: { type: string, enum: [masuk, keluar] }, jenis: { $ref: "#/components/schemas/JenisKendaraan" }, jumlah: { type: integer, minimum: 1, maximum: 50 }, zona_stiker_id: { type: string, format: uuid, nullable: true, description: "stiker yang terlihat; null = tanpa stiker" }, client_uuid: { type: string, format: uuid }, waktu: { type: string, format: date-time } }
+      properties: { arah: { type: string, enum: [masuk, keluar] }, jenis: { $ref: "#/components/schemas/JenisKendaraan" }, jumlah: { type: integer, minimum: 1, maximum: 50 }, zona_stiker_id: { type: [string, "null"], format: uuid, description: "stiker yang terlihat; null = tanpa stiker" }, client_uuid: { type: string, format: uuid }, waktu: { type: string, format: date-time } }
     RekapKendaraan:
       type: object
       properties: { kunci: { type: string, description: "id zona/KP atau jam ISO" }, label: { type: string }, fase: { $ref: "#/components/schemas/Fase" }, bus: { type: integer }, r4: { type: integer }, r2: { type: integer }, tanpa_stiker: { type: integer } }
     Dapur:
       type: object
       required: [id, nama, kapasitas_porsi]
-      properties: { id: { type: string, format: uuid }, haul_id: { type: string, format: uuid }, organisasi_id: { type: string, format: uuid, nullable: true }, nama: { type: string }, geom: { oneOf: [ { $ref: "#/components/schemas/Point" }, { type: "null" } ] }, kapasitas_porsi: { type: integer }, jam_buka: { type: string, nullable: true }, porsi_masak_hari_ini: { type: integer }, porsi_salur_hari_ini: { type: integer }, aktif: { type: boolean } }
+      properties: { id: { type: string, format: uuid }, haul_id: { type: string, format: uuid }, organisasi_id: { type: [string, "null"], format: uuid }, nama: { type: string }, geom: { oneOf: [ { $ref: "#/components/schemas/Point" }, { type: "null" } ] }, kapasitas_porsi: { type: integer }, jam_buka: { type: [string, "null"] }, porsi_masak_hari_ini: { type: integer }, porsi_salur_hari_ini: { type: integer }, aktif: { type: boolean } }
     DapurInput:
       type: object
       required: [nama, kapasitas_porsi]
@@ -696,20 +703,20 @@ components:
         jenis: { $ref: "#/components/schemas/JenisLaporan" }
         prioritas: { $ref: "#/components/schemas/Prioritas" }
         status: { $ref: "#/components/schemas/StatusLaporan" }
-        lokasi_teks: { type: string, nullable: true }
+        lokasi_teks: { type: [string, "null"] }
         geom: { oneOf: [ { $ref: "#/components/schemas/Point" }, { type: "null" } ] }
-        posko_id: { type: string, format: uuid, nullable: true }
+        posko_id: { type: [string, "null"], format: uuid }
         deskripsi: { type: string }
         sumber: { type: string, enum: [aplikasi, wa, telepon, langsung] }
-        pelapor_nama: { type: string, nullable: true }
-        pelapor_hp: { type: string, nullable: true, description: "hanya admin/koord/relawan yang ditugaskan" }
-        data_anak: { type: object, nullable: true, description: "hanya jenis anak_hilang; dihapus 30 hari setelah selesai", properties: { nama: { type: string }, usia: { type: integer }, ciri: { type: string }, foto_url: { type: string } } }
-        relawan_id: { type: string, format: uuid, nullable: true }
-        pesan_wa_id: { type: string, format: uuid, nullable: true }
+        pelapor_nama: { type: [string, "null"] }
+        pelapor_hp: { type: [string, "null"], description: "hanya admin/koord/relawan yang ditugaskan" }
+        data_anak: { type: [object, "null"], description: "hanya jenis anak_hilang; dihapus 30 hari setelah selesai", properties: { nama: { type: string }, usia: { type: integer }, ciri: { type: string }, foto_url: { type: string } } }
+        relawan_id: { type: [string, "null"], format: uuid }
+        pesan_wa_id: { type: [string, "null"], format: uuid }
         dibuat_at: { type: string, format: date-time }
-        ditugaskan_at: { type: string, format: date-time, nullable: true }
-        selesai_at: { type: string, format: date-time, nullable: true }
-        catatan: { type: string, nullable: true }
+        ditugaskan_at: { type: [string, "null"], format: date-time }
+        selesai_at: { type: [string, "null"], format: date-time }
+        catatan: { type: [string, "null"] }
     LaporanInput:
       type: object
       required: [jenis, deskripsi, client_uuid, waktu]
@@ -719,11 +726,11 @@ components:
       properties: { status: { $ref: "#/components/schemas/StatusLaporan" }, prioritas: { $ref: "#/components/schemas/Prioritas" }, catatan: { type: string }, lokasi_teks: { type: string }, geom: { $ref: "#/components/schemas/Point" } }
     PesanWa:
       type: object
-      properties: { id: { type: string, format: uuid }, wa_msg_id: { type: string }, dari_hp_tersamar: { type: string }, isi: { type: string }, diterima_at: { type: string, format: date-time }, jenis: { type: string, enum: [laporan, tanya, lainnya] }, draf_ai: { oneOf: [ { $ref: "#/components/schemas/LaporanInput" }, { type: "null" } ] }, keyakinan_ai: { type: number, nullable: true }, status: { $ref: "#/components/schemas/StatusPesanWa" }, laporan_id: { type: string, format: uuid, nullable: true } }
+      properties: { id: { type: string, format: uuid }, wa_msg_id: { type: string }, dari_hp_tersamar: { type: string }, isi: { type: string }, diterima_at: { type: string, format: date-time }, jenis: { type: string, enum: [laporan, tanya, lainnya] }, draf_ai: { oneOf: [ { $ref: "#/components/schemas/LaporanInput" }, { type: "null" } ] }, keyakinan_ai: { type: [number, "null"] }, status: { $ref: "#/components/schemas/StatusPesanWa" }, laporan_id: { type: [string, "null"], format: uuid } }
     PoskoKesehatan:
       type: object
       required: [id, nama, geom]
-      properties: { id: { type: string, format: uuid }, haul_id: { type: string, format: uuid }, organisasi_id: { type: string, format: uuid, nullable: true }, nama: { type: string }, geom: { $ref: "#/components/schemas/Point" }, nakes: { type: integer }, ambulans: { type: integer }, kunjungan_hari_ini: { type: integer }, dirujuk_hari_ini: { type: integer }, id_tim_induk: { type: string, nullable: true }, aktif: { type: boolean } }
+      properties: { id: { type: string, format: uuid }, haul_id: { type: string, format: uuid }, organisasi_id: { type: [string, "null"], format: uuid }, nama: { type: string }, geom: { $ref: "#/components/schemas/Point" }, nakes: { type: integer }, ambulans: { type: integer }, kunjungan_hari_ini: { type: integer }, dirujuk_hari_ini: { type: integer }, id_tim_induk: { type: [string, "null"] }, aktif: { type: boolean } }
     PoskoKesehatanInput:
       type: object
       required: [nama, geom]
@@ -735,7 +742,7 @@ components:
     Penginapan:
       type: object
       required: [id, nama, geom, status]
-      properties: { id: { type: string, format: uuid }, haul_id: { type: string, format: uuid }, zona_koordinasi_id: { type: string, format: uuid, nullable: true }, nama: { type: string }, geom: { $ref: "#/components/schemas/Point" }, kapasitas: { type: integer, nullable: true }, kategori: { type: string, nullable: true }, kontak: { type: string, nullable: true }, status: { type: string, enum: [tersedia, penuh, tutup] }, aktif: { type: boolean } }
+      properties: { id: { type: string, format: uuid }, haul_id: { type: string, format: uuid }, zona_koordinasi_id: { type: [string, "null"], format: uuid }, nama: { type: string }, geom: { $ref: "#/components/schemas/Point" }, kapasitas: { type: [integer, "null"] }, kategori: { type: [string, "null"] }, kontak: { type: [string, "null"] }, status: { type: string, enum: [tersedia, penuh, tutup] }, aktif: { type: boolean } }
     PenginapanInput:
       type: object
       required: [nama, geom]
@@ -750,7 +757,7 @@ components:
     Pengumuman:
       type: object
       required: [id, judul, isi, sasaran, status]
-      properties: { id: { type: string, format: uuid }, judul: { type: string }, isi: { type: string }, sasaran: { type: string, enum: [publik, semua_petugas, zona_koordinasi, organisasi] }, sasaran_id: { type: string, format: uuid, nullable: true }, status: { type: string, enum: [draf, terbit, dicabut] }, terbit_at: { type: string, format: date-time, nullable: true }, pengguna_id: { type: string, format: uuid } }
+      properties: { id: { type: string, format: uuid }, judul: { type: string }, isi: { type: string }, sasaran: { type: string, enum: [publik, semua_petugas, zona_koordinasi, organisasi] }, sasaran_id: { type: [string, "null"], format: uuid }, status: { type: string, enum: [draf, terbit, dicabut] }, terbit_at: { type: [string, "null"], format: date-time }, pengguna_id: { type: string, format: uuid } }
     PengumumanInput:
       type: object
       required: [judul, isi, sasaran]
@@ -759,7 +766,7 @@ components:
       type: object
       properties:
         haul: { $ref: "#/components/schemas/Haul" }
-        laporan: { type: object, properties: { baru: { type: integer }, ditugaskan: { type: integer }, ditangani: { type: integer }, selesai_hari_ini: { type: integer }, median_menit_ke_tugas: { type: number, nullable: true }, darurat_terbuka: { type: integer } } }
+        laporan: { type: object, properties: { baru: { type: integer }, ditugaskan: { type: integer }, ditangani: { type: integer }, selesai_hari_ini: { type: integer }, median_menit_ke_tugas: { type: [number, "null"] }, darurat_terbuka: { type: integer } } }
         parkir: { type: object, properties: { kp_total: { type: integer }, kp_penuh: { type: integer }, kp_di_atas_90: { type: integer }, terisi: { type: object, properties: { bus: { type: integer }, r4: { type: integer }, r2: { type: integer } } } } }
         relawan: { type: object, properties: { aktif: { type: integer }, checkin_hari_ini: { type: integer }, penugasan_aktif: { type: integer } } }
         logistik: { type: object, properties: { barang_di_bawah_ambang: { type: integer } } }
@@ -770,10 +777,10 @@ components:
         diperbarui_at: { type: string, format: date-time }
     RingkasanAi:
       type: object
-      properties: { id: { type: string, format: uuid }, haul_id: { type: string, format: uuid }, periode_mulai: { type: string, format: date-time }, periode_selesai: { type: string, format: date-time }, isi: { type: string }, rekomendasi: { type: array, items: { type: object, properties: { teks: { type: string }, modul: { type: string }, objek_id: { type: string, format: uuid, nullable: true } } } }, status: { type: string, enum: [antre, selesai, gagal] }, dibuat_at: { type: string, format: date-time } }
+      properties: { id: { type: string, format: uuid }, haul_id: { type: string, format: uuid }, periode_mulai: { type: string, format: date-time }, periode_selesai: { type: string, format: date-time }, isi: { type: string }, rekomendasi: { type: array, items: { type: object, properties: { teks: { type: string }, modul: { type: string }, objek_id: { type: [string, "null"], format: uuid } } } }, status: { type: string, enum: [antre, selesai, gagal] }, dibuat_at: { type: string, format: date-time } }
     Prediksi:
       type: object
-      properties: { id: { type: string, format: uuid }, haul_id: { type: string, format: uuid }, objek: { type: string, description: "mis. kp:KP-07, barang:air_mineral, dapur:total" }, nilai: { type: number }, rentang_bawah: { type: number }, rentang_atas: { type: number }, metode: { type: string }, penjelasan_ai: { type: string, nullable: true }, dihitung_at: { type: string, format: date-time } }
+      properties: { id: { type: string, format: uuid }, haul_id: { type: string, format: uuid }, objek: { type: string, description: "mis. kp:KP-07, barang:air_mineral, dapur:total" }, nilai: { type: number }, rentang_bawah: { type: number }, rentang_atas: { type: number }, metode: { type: string }, penjelasan_ai: { type: [string, "null"] }, dihitung_at: { type: string, format: date-time } }
     Rekap:
       type: object
       properties: { kelompok: { type: string }, baris: { type: array, items: { type: object, properties: { kunci: { type: string }, label: { type: string }, relawan_aktif: { type: integer }, relawan_calon: { type: integer }, posko: { type: integer }, subposko: { type: integer }, penugasan_aktif: { type: integer }, checkin: { type: integer }, laporan_selesai: { type: integer }, barang_di_bawah_ambang: { type: integer }, porsi_salur: { type: integer } } } } }
@@ -791,13 +798,13 @@ components:
             properties:
               client_uuid: { type: string, format: uuid }
               jenis: { type: string, enum: [mutasi_parkir, mutasi_logistik, produksi_dapur, kunjungan, kondisi_jalur, kondisi_fasilitas, laporan, checkin] }
-              target_id: { type: string, format: uuid, nullable: true, description: "id KP/barang/dapur/posko kesehatan/jalur/fasilitas" }
+              target_id: { type: [string, "null"], format: uuid, description: "id KP/barang/dapur/posko kesehatan/jalur/fasilitas" }
               payload: { type: object, additionalProperties: true, description: "body sesuai endpoint asalnya" }
               waktu: { type: string, format: date-time }
     SyncPushResponse:
       type: object
       properties:
-        hasil: { type: array, items: { type: object, properties: { client_uuid: { type: string, format: uuid }, status: { type: string, enum: [diterima, duplikat, ditolak] }, server_id: { type: string, format: uuid, nullable: true }, error: { $ref: "#/components/schemas/Error" } } } }
+        hasil: { type: array, items: { type: object, properties: { client_uuid: { type: string, format: uuid }, status: { type: string, enum: [diterima, duplikat, ditolak] }, server_id: { type: [string, "null"], format: uuid }, error: { $ref: "#/components/schemas/IsiError" } } } }
         server_time: { type: string, format: date-time }
     SyncPullResponse:
       type: object
