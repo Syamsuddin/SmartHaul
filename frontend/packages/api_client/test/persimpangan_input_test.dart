@@ -1,0 +1,36 @@
+import 'package:test/test.dart';
+import 'package:smarthaul_api/smarthaul_api.dart';
+
+// tests for PersimpanganInput
+void main() {
+  final PersimpanganInput? instance = /* PersimpanganInput(...) */ null;
+  // TODO add properties to the entity
+
+  group(PersimpanganInput, () {
+    // String kode
+    test('to test the property `kode`', () async {
+      // TODO
+    });
+
+    // String nama
+    test('to test the property `nama`', () async {
+      // TODO
+    });
+
+    // Point geom
+    test('to test the property `geom`', () async {
+      // TODO
+    });
+
+    // bool gerbangWilayah
+    test('to test the property `gerbangWilayah`', () async {
+      // TODO
+    });
+
+    // bool aktif
+    test('to test the property `aktif`', () async {
+      // TODO
+    });
+
+  });
+}
