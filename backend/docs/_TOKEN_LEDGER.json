@@ -84,6 +84,16 @@
       "chars": 31706,
       "cpt": 3.5,
       "est_tokens": 9059
+    },
+    {
+      "ts": "2026-12-14T11:41:31+00:00",
+      "type": "task",
+      "task": "B5b Komando",
+      "route": "Fitur baru (vertical slice)",
+      "files": 8,
+      "chars": 30032,
+      "cpt": 3.5,
+      "est_tokens": 8581
     }
   ],
   "measured_sessions": {}
