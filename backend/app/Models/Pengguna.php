@@ -75,6 +75,28 @@ class Pengguna extends Authenticatable
     }
 
     /**
+     * Lingkup daftar akun (docs/05): admin semua; koordinator hanya akun berlingkup
+     * sama. Gagal-tertutup: koordinator tanpa zona maupun organisasi tidak melihat apa pun.
+     *
+     * @param  Builder<static>  $q
+     * @return Builder<static>
+     */
+    public function scopeDalamLingkup(Builder $q, Pengguna $pengguna): Builder
+    {
+        if ($pengguna->adalahAdmin()) {
+            return $q;
+        }
+        if ($zona = $pengguna->lingkupZonaId()) {
+            return $q->where('zona_koordinasi_id', $zona);
+        }
+        if ($org = $pengguna->lingkupOrganisasiId()) {
+            return $q->where('organisasi_id', $org);
+        }
+
+        return $q->whereRaw('false');
+    }
+
+    /**
      * @param  Builder<static>  $q
      * @return Builder<static>
      */

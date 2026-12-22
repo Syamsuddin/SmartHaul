@@ -16,6 +16,14 @@ Perintah: docs/11. Versi: docs/09.
 4. Jalankan API, pekerja antrean, dan penjadwal.
 5. **Lulus bila** `php artisan test --filter=Kontrak` hijau dan `/api/v1/publik/snapshot` memuat 638 titik.
 
+## Admin pertama di produksi (G-02)
+Seed demo menolak berjalan di luar local/testing, sehingga produksi mulai tanpa akun.
+Jalankan `php artisan smarthaul:buat-admin` di server: nama & username ditanyakan,
+sandi lewat prompt tersembunyi (minimal 10 karakter, diketik dua kali), tidak pernah
+lewat argumen perintah. Perintah menolak berjalan bila sudah ada admin — admin
+berikutnya dibuat lewat `POST /api/v1/pengguna` oleh admin yang masuk. Pembuatan
+dicatat ke log audit (`buat_admin_pertama`) tanpa sandi.
+
 ## Setup frontend (dari `frontend/`, mulai P2)
 1. `fvm install`, `flutter pub get`; hasilkan `packages/api_client` dan kode drift/riverpod.
 2. Jalankan Prism (port 4010) atau arahkan `API_BASE` ke backend lokal. Emulator Android memakai host `10.0.2.2`.

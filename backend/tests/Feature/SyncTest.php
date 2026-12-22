@@ -2,12 +2,19 @@
 
 namespace Tests\Feature;
 
+use App\Models\Barang;
+use App\Models\Dapur;
+use App\Models\FasilitasKebersihan;
 use App\Models\Haul;
+use App\Models\Jalur;
 use App\Models\KantongParkir;
+use App\Models\KondisiFasilitas;
 use App\Models\Laporan;
 use App\Models\MutasiParkir;
 use App\Models\Penugasan;
+use App\Models\Persimpangan;
 use App\Models\Posko;
+use App\Models\PoskoKesehatan;
 use App\Models\Relawan;
 use App\Models\SyncPenolakan;
 use App\Models\SyncPerangkat;
@@ -340,5 +347,102 @@ class SyncTest extends TestCase
             'payload yang ditolak tidak boleh menjadi tempat penyimpanan data pribadi di luar retensi');
         $this->assertStringNotContainsString('"nama":"Anak"', $tersimpan);
         $this->assertStringContainsString('DIREDAKSI', $tersimpan);
+    }
+
+    public function test_semua_delapan_jenis_diterima_lalu_duplikat(): void
+    {
+        $haul = Haul::aktif();
+        $kp = KantongParkir::where('kode', 'KP-01')->firstOrFail();
+        $barang = Barang::create(['haul_id' => $haul->id, 'nama' => 'Beras Sync', 'satuan' => 'karung', 'ambang_min' => 2]);
+        $dapur = Dapur::create(['haul_id' => $haul->id, 'nama' => 'Dapur Sync', 'kapasitas_porsi' => 1000, 'geom' => Dapur::titikDariLatLng(-3.42, 114.86)]);
+        $poskes = PoskoKesehatan::create(['haul_id' => $haul->id, 'nama' => 'Poskes Sync', 'geom' => PoskoKesehatan::titikDariLatLng(-3.423, 114.853), 'nakes' => 4, 'ambulans' => 1]);
+        $fasilitas = FasilitasKebersihan::create(['haul_id' => $haul->id, 'jenis' => 'toilet', 'nama' => 'Toilet Sync', 'geom' => FasilitasKebersihan::titikDariLatLng(-3.424, 114.855)]);
+        $p1 = Persimpangan::create(['kode' => 'P-S1', 'nama' => 'Simpang Sync 1', 'geom' => Persimpangan::titikDariLatLng(-3.42, 114.86)]);
+        $p2 = Persimpangan::create(['kode' => 'P-S2', 'nama' => 'Simpang Sync 2', 'geom' => Persimpangan::titikDariLatLng(-3.42, 114.87)]);
+        $jalur = Jalur::create([
+            'kode' => 'J-S1', 'nama' => 'Jalur Sync', 'p_awal_id' => $p1->id, 'p_akhir_id' => $p2->id,
+            'geom' => Jalur::dariGeoJson(['type' => 'LineString', 'coordinates' => [[114.86, -3.42], [114.87, -3.42]]]),
+        ]);
+        $relawan = Relawan::create([
+            'nama_lengkap' => 'Relawan Delapan Jenis',
+            'nik' => '6303010101900042',
+            'nik_hash' => Nik::hash('6303010101900042'),
+            'qr_token' => Str::random(32),
+            'status_keanggotaan' => 'aktif',
+        ]);
+        Penugasan::create(['relawan_id' => $relawan->id, 'haul_id' => $haul->id, 'posko_id' => Posko::value('id'), 'status' => 'aktif']);
+
+        $waktu = now()->toIso8601String();
+        $item = [
+            ['client_uuid' => (string) Str::uuid(), 'jenis' => 'mutasi_parkir', 'target_id' => $kp->id, 'payload' => ['arah' => 'masuk', 'jenis' => 'r2', 'jumlah' => 2], 'waktu' => $waktu],
+            ['client_uuid' => (string) Str::uuid(), 'jenis' => 'mutasi_logistik', 'payload' => ['barang_id' => $barang->id, 'arah' => 'masuk', 'jumlah' => 10], 'waktu' => $waktu],
+            ['client_uuid' => (string) Str::uuid(), 'jenis' => 'produksi_dapur', 'target_id' => $dapur->id, 'payload' => ['porsi_masak' => 100], 'waktu' => $waktu],
+            ['client_uuid' => (string) Str::uuid(), 'jenis' => 'kunjungan', 'target_id' => $poskes->id, 'payload' => ['jumlah' => 12, 'kategori_keluhan' => 'dehidrasi'], 'waktu' => $waktu],
+            ['client_uuid' => (string) Str::uuid(), 'jenis' => 'kondisi_jalur', 'target_id' => $jalur->id, 'payload' => ['status' => 'padat'], 'waktu' => $waktu],
+            ['client_uuid' => (string) Str::uuid(), 'jenis' => 'kondisi_fasilitas', 'target_id' => $fasilitas->id, 'payload' => ['kondisi' => 'penuh', 'catatan' => 'Antrean panjang.'], 'waktu' => $waktu],
+            ['client_uuid' => (string) Str::uuid(), 'jenis' => 'laporan', 'payload' => ['jenis' => 'insiden', 'deskripsi' => 'Uji sync delapan jenis.'], 'waktu' => $waktu],
+            ['client_uuid' => (string) Str::uuid(), 'jenis' => 'checkin', 'payload' => ['qr_token' => $relawan->qr_token], 'waktu' => $waktu],
+        ];
+
+        $pertama = collect($this->push($item, 'admin')['hasil']);
+        $this->assertSame(8, $pertama->where('status', 'diterima')->count(), 'seluruh jenis kontrak dilayani: '.json_encode($pertama->where('status', 'ditolak')->values()));
+
+        $kedua = collect($this->push($item, 'admin')['hasil']);
+        $this->assertSame(8, $kedua->where('status', 'duplikat')->count(), 'kiriman ulang seluruh jenis idempoten');
+    }
+
+    public function test_jenis_lama_kunjungan_kesehatan_ditolak_setelah_rename(): void
+    {
+        // G-03: kontrak memakai `kunjungan`; tidak ada alias (belum ada klien terpasang).
+        $poskes = PoskoKesehatan::create([
+            'haul_id' => Haul::aktif()->id, 'nama' => 'Poskes Rename',
+            'geom' => PoskoKesehatan::titikDariLatLng(-3.423, 114.853), 'nakes' => 4, 'ambulans' => 1,
+        ]);
+
+        $hasil = $this->push([[
+            'client_uuid' => (string) Str::uuid(), 'jenis' => 'kunjungan_kesehatan', 'target_id' => $poskes->id,
+            'payload' => ['jumlah' => 1], 'waktu' => now()->toIso8601String(),
+        ]], 'admin');
+
+        $this->assertSame('ditolak', $hasil['hasil'][0]['status']);
+        $this->assertSame('status_tidak_sesuai', $hasil['hasil'][0]['error']['code']);
+    }
+
+    public function test_kondisi_fasilitas_dari_relawan_diterima_dan_idempoten(): void
+    {
+        // G-04: relawan boleh melaporkan kondisi (docs/05 baris 33), bukan data induk.
+        $fasilitas = FasilitasKebersihan::create([
+            'haul_id' => Haul::aktif()->id, 'jenis' => 'toilet', 'nama' => 'Toilet Relawan',
+            'geom' => FasilitasKebersihan::titikDariLatLng(-3.424, 114.855),
+        ]);
+        $item = [[
+            'client_uuid' => (string) Str::uuid(), 'jenis' => 'kondisi_fasilitas', 'target_id' => $fasilitas->id,
+            'payload' => ['kondisi' => 'penuh', 'catatan' => 'Perlu dikuras.'], 'waktu' => now()->toIso8601String(),
+        ]];
+
+        $pertama = $this->push($item, 'relawan1');
+        $this->assertSame('diterima', $pertama['hasil'][0]['status']);
+        $this->assertSame(1, KondisiFasilitas::count());
+        $this->assertSame('penuh', $fasilitas->fresh()->kondisi);
+
+        $kedua = $this->push($item, 'relawan1');
+        $this->assertSame('duplikat', $kedua['hasil'][0]['status']);
+        $this->assertSame(1, KondisiFasilitas::count());
+    }
+
+    public function test_kunjungan_butuh_modul_kesehatan(): void
+    {
+        $poskes = PoskoKesehatan::create([
+            'haul_id' => Haul::aktif()->id, 'nama' => 'Poskes Modul',
+            'geom' => PoskoKesehatan::titikDariLatLng(-3.423, 114.853), 'nakes' => 4, 'ambulans' => 1,
+        ]);
+
+        $hasil = $this->push([[
+            'client_uuid' => (string) Str::uuid(), 'jenis' => 'kunjungan', 'target_id' => $poskes->id,
+            'payload' => ['jumlah' => 3], 'waktu' => now()->toIso8601String(),
+        ]], 'dapur1');
+
+        $this->assertSame('ditolak', $hasil['hasil'][0]['status']);
+        $this->assertSame('di_luar_lingkup', $hasil['hasil'][0]['error']['code']);
     }
 }

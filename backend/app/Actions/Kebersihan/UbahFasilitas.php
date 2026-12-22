@@ -3,11 +3,8 @@
 namespace App\Actions\Kebersihan;
 
 use App\Models\FasilitasKebersihan;
-use App\Models\KondisiFasilitas;
 use App\Models\Pengguna;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 /**
  * Ubah data atau kondisi satu fasilitas kebersihan (docs/06 § Kebersihan).
@@ -18,6 +15,8 @@ use Illuminate\Support\Str;
  */
 class UbahFasilitas
 {
+    public function __construct(private readonly CatatKondisiFasilitas $catatKondisi) {}
+
     /** @param array<string, mixed> $data */
     public function __invoke(FasilitasKebersihan $fasilitas, array $data, Pengguna $pengguna): FasilitasKebersihan
     {
@@ -35,40 +34,14 @@ class UbahFasilitas
             }
 
             if ($kondisiBaru !== null) {
-                $atribut['kondisi'] = $kondisiBaru;
-                $atribut['diperbarui_at'] = now();
-                $atribut['diperbarui_oleh'] = $pengguna->id;
-                $this->catatKejadian($fasilitas, $data, $pengguna, (string) $kondisiBaru);
+                ($this->catatKondisi)($fasilitas, $data + ['kondisi' => $kondisiBaru], $pengguna);
             }
 
-            $fasilitas->update($atribut);
+            if ($atribut !== []) {
+                $fasilitas->update($atribut);
+            }
 
             return $fasilitas->muatGeometri();
         });
-    }
-
-    /**
-     * Idempotensi memakai client_uuid bila klien mengirimnya; laporan dari web
-     * yang tidak punya antrean offline tetap dicatat dengan uuid baru.
-     *
-     * @param  array<string, mixed>  $data
-     */
-    private function catatKejadian(FasilitasKebersihan $fasilitas, array $data, Pengguna $pengguna, string $kondisi): void
-    {
-        $clientUuid = $data['client_uuid'] ?? (string) Str::uuid();
-
-        if (KondisiFasilitas::where('client_uuid', $clientUuid)->exists()) {
-            return;
-        }
-
-        KondisiFasilitas::create([
-            'id' => $clientUuid,
-            'fasilitas_id' => $fasilitas->id,
-            'kondisi' => $kondisi,
-            'catatan' => $data['catatan'] ?? null,
-            'client_uuid' => $clientUuid,
-            'waktu' => isset($data['waktu']) ? Carbon::parse($data['waktu']) : now(),
-            'pengguna_id' => $pengguna->id,
-        ]);
     }
 }

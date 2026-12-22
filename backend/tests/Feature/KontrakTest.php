@@ -9,6 +9,8 @@ use App\Models\Haul;
 use App\Models\KantongParkir;
 use App\Models\PemakaianAi;
 use App\Models\PesanWa;
+use App\Models\Posko;
+use App\Models\ZonaKoordinasi;
 use App\Models\ZonaStiker;
 use App\Services\Claude\ClaudePalsu;
 use App\Services\Claude\TanyaClaude;
@@ -545,5 +547,109 @@ class KontrakTest extends TestCase
 
         $this->postJson('/api/v1/publik/chat', ['pesan' => 'Parkir di mana?'])
             ->assertValidResponse(503);
+    }
+
+    public function test_haul_sesuai_kontrak(): void
+    {
+        $kepala = $this->masuk('admin');
+
+        $this->getJson('/api/v1/haul', $kepala)->assertValidResponse(200);
+
+        $id = $this->postJson('/api/v1/haul', ['ke' => 24, 'nama' => 'Haul Kontrak'], $kepala)
+            ->assertValidRequest()->assertValidResponse(201)->json('id');
+
+        $this->patchJson("/api/v1/haul/{$id}", ['nama' => 'Haul Kontrak Ubah'], $kepala)
+            ->assertValidRequest()->assertValidResponse(200);
+    }
+
+    public function test_zona_koordinasi_sesuai_kontrak(): void
+    {
+        $kepala = $this->masuk('admin');
+
+        $this->getJson('/api/v1/zona-koordinasi', $kepala)->assertValidResponse(200);
+
+        $id = $this->postJson('/api/v1/zona-koordinasi', [
+            'haul_id' => Haul::aktif()->id, 'nomor' => 11, 'nama' => 'Zona Kontrak', 'frekuensi_radio' => '147.200',
+        ], $kepala)->assertValidRequest()->assertValidResponse(201)->json('id');
+
+        $this->patchJson("/api/v1/zona-koordinasi/{$id}", ['nama' => 'Zona Kontrak Ubah'], $kepala)
+            ->assertValidRequest()->assertValidResponse(200);
+    }
+
+    public function test_posko_sesuai_kontrak(): void
+    {
+        $kepala = $this->masuk('admin');
+
+        $this->getJson('/api/v1/posko', $kepala)->assertValidResponse(200);
+
+        $id = $this->postJson('/api/v1/posko', [
+            'zona_koordinasi_id' => ZonaKoordinasi::value('id'), 'nama' => 'Posko Kontrak',
+            'geom' => ['type' => 'Point', 'coordinates' => [114.858, -3.427]],
+        ], $kepala)->assertValidRequest()->assertValidResponse(201)->json('id');
+
+        $this->patchJson("/api/v1/posko/{$id}", ['aktif' => false], $kepala)
+            ->assertValidRequest()->assertValidResponse(200);
+    }
+
+    public function test_subposko_sesuai_kontrak(): void
+    {
+        $kepala = $this->masuk('admin');
+
+        $this->getJson('/api/v1/subposko', $kepala)->assertValidResponse(200);
+
+        $id = $this->postJson('/api/v1/subposko', [
+            'posko_id' => Posko::value('id'), 'nama' => 'Subposko Kontrak', 'boleh_perempuan' => true,
+        ], $kepala)->assertValidRequest()->assertValidResponse(201)->json('id');
+
+        $this->patchJson("/api/v1/subposko/{$id}", ['aktif' => false], $kepala)
+            ->assertValidRequest()->assertValidResponse(200);
+    }
+
+    public function test_organisasi_sesuai_kontrak(): void
+    {
+        $kepala = $this->masuk('admin');
+
+        $this->getJson('/api/v1/organisasi', $kepala)->assertValidResponse(200);
+
+        $id = $this->postJson('/api/v1/organisasi', ['nama' => 'Organisasi Kontrak', 'jenis' => 'mitra'], $kepala)
+            ->assertValidRequest()->assertValidResponse(201)->json('id');
+
+        $this->patchJson("/api/v1/organisasi/{$id}", ['aktif' => false], $kepala)
+            ->assertValidRequest()->assertValidResponse(200);
+    }
+
+    public function test_pengguna_sesuai_kontrak(): void
+    {
+        $kepala = $this->masuk('admin');
+
+        $this->getJson('/api/v1/pengguna', $kepala)->assertValidResponse(200);
+
+        $id = $this->postJson('/api/v1/pengguna', [
+            'nama' => 'Petugas Kontrak', 'username' => 'petugaskontrak', 'password' => 'sandi-panjang-sekali',
+            'peran' => 'petugas', 'modul' => ['parkir'],
+        ], $kepala)->assertValidRequest()->assertValidResponse(201)->json('id');
+
+        $this->patchJson("/api/v1/pengguna/{$id}", ['aktif' => false], $kepala)
+            ->assertValidRequest()->assertValidResponse(200);
+    }
+
+    public function test_data_historis_sesuai_kontrak(): void
+    {
+        $kepala = $this->masuk('admin');
+
+        $this->getJson('/api/v1/data-historis', $kepala)->assertValidResponse(200);
+
+        $this->postJson('/api/v1/data-historis', [
+            'haul_id' => Haul::aktif()->id, 'metrik' => 'uji_kontrak', 'nilai' => 42,
+        ], $kepala)->assertValidRequest()->assertValidResponse(201);
+
+        $id = DataHistoris::where('metrik', 'uji_kontrak')->value('id');
+        $this->patchJson("/api/v1/data-historis/{$id}", ['nilai' => 43], $kepala)
+            ->assertValidRequest()->assertValidResponse(200);
+    }
+
+    public function test_wilayah_sesuai_kontrak(): void
+    {
+        $this->getJson('/api/v1/wilayah', $this->masuk('parkir1'))->assertValidResponse(200);
     }
 }

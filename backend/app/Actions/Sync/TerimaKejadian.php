@@ -3,6 +3,7 @@
 namespace App\Actions\Sync;
 
 use App\Actions\Dapur\CatatProduksiDapur;
+use App\Actions\Kebersihan\CatatKondisiFasilitas;
 use App\Actions\Kesehatan\CatatKunjungan;
 use App\Actions\LaluLintas\CatatKondisiJalur;
 use App\Actions\Laporan\BuatLaporan;
@@ -18,6 +19,7 @@ use App\Http\Requests\Logistik\MutasiLogistikRequest;
 use App\Http\Requests\Penugasan\CheckinRequest;
 use App\Models\Barang;
 use App\Models\Dapur;
+use App\Models\FasilitasKebersihan;
 use App\Models\Jalur;
 use App\Models\KantongParkir;
 use App\Models\Pengguna;
@@ -54,6 +56,7 @@ class TerimaKejadian
         private readonly CatatMutasiLogistik $catatMutasiLogistik,
         private readonly CatatProduksiDapur $catatProduksiDapur,
         private readonly CatatKunjungan $catatKunjungan,
+        private readonly CatatKondisiFasilitas $catatKondisiFasilitas,
     ) {}
 
     /**
@@ -160,10 +163,10 @@ class TerimaKejadian
             'kondisi_jalur' => $this->kondisiJalur($pengguna, $satu),
             'mutasi_logistik' => $this->mutasiLogistik($pengguna, $satu),
             'produksi_dapur' => $this->produksiDapur($pengguna, $satu),
-            'kunjungan_kesehatan' => $this->kunjunganKesehatan($pengguna, $satu),
-            // kondisi_fasilitas memakai PATCH biasa, bukan tabel kejadian tersendiri di antrean.
-            // Jenis lain menyusul pada slice berikutnya; sampai itu
-            // ditolak dengan jelas, bukan diterima diam-diam lalu hilang.
+            'kunjungan' => $this->kunjunganKesehatan($pengguna, $satu),
+            'kondisi_fasilitas' => $this->kondisiFasilitas($pengguna, $satu),
+            // Delapan jenis kontrak sudah dilayani; yang di luar itu ditolak
+            // dengan jelas, bukan diterima diam-diam lalu hilang.
             default => throw GalatDomain::statusTidakSesuai(
                 'Jenis kejadian "'.$satu['jenis'].'" belum dilayani server ini.',
                 ['jenis' => $satu['jenis']],
@@ -322,6 +325,37 @@ class TerimaKejadian
         $data = validator($data, (new KunjunganRequest)->rules())->validate();
 
         return ($this->catatKunjungan)($posko, $data, $pengguna);
+    }
+
+    /**
+     * Kondisi fasilitas dari antrean offline (G-04). Hanya kondisi & catatan —
+     * relawan boleh melaporkan toilet penuh, bukan mengubah data induk fasilitas
+     * (docs/06 § P-08); policy yang sama dengan endpoint langsung ditegakkan di sini.
+     *
+     * @param  array{client_uuid: string, target_id?: string|null, payload: array<string, mixed>, waktu: string}  $satu
+     * @return array{status: string, model: Model|\stdClass}
+     */
+    private function kondisiFasilitas(Pengguna $pengguna, array $satu): array
+    {
+        if (! $pengguna->can('update', FasilitasKebersihan::class)) {
+            throw GalatDomain::diLuarLingkup('hak melaporkan kondisi fasilitas');
+        }
+
+        $fasilitas = FasilitasKebersihan::where('aktif', true)->find($satu['target_id'] ?? null);
+        if ($fasilitas === null) {
+            throw new NotFoundHttpException('Fasilitas kebersihan tidak ditemukan.');
+        }
+
+        $data = ['client_uuid' => $satu['client_uuid'], 'waktu' => $satu['waktu']] + $satu['payload'];
+        /** @var array{kondisi: string, catatan?: string|null, client_uuid: string, waktu: string} $data */
+        $data = validator($data, [
+            'kondisi' => ['required', 'in:baik,perlu_perhatian,rusak,penuh'],
+            'catatan' => ['nullable', 'string', 'max:500'],
+            'client_uuid' => ['required', 'uuid'],
+            'waktu' => ['required', 'date'],
+        ])->validate();
+
+        return ($this->catatKondisiFasilitas)($fasilitas, $data, $pengguna);
     }
 
     /**

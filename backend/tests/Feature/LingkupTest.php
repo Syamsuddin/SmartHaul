@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Pengguna;
 use App\Models\Posko;
+use App\Models\Subposko;
 use App\Models\ZonaKoordinasi;
 use App\Models\ZonaStiker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -78,5 +79,39 @@ class LingkupTest extends TestCase
         // Jebakan docs/16: dua konsep bernama sama.
         $this->assertSame(10, ZonaKoordinasi::count());
         $this->assertSame(3, ZonaStiker::count());
+    }
+
+    public function test_daftar_posko_koordinator_terbatas_zonanya(): void
+    {
+        $koord = Pengguna::where('username', 'koord1')->firstOrFail();
+        $zonaLain = Pengguna::where('username', 'koord2')->firstOrFail()->zona_koordinasi_id;
+
+        $respons = $this->getJson('/api/v1/posko?per_page=100', $this->masuk('koord1'))->assertOk();
+        $this->assertSame(Posko::where('zona_koordinasi_id', $koord->zona_koordinasi_id)->count(), $respons->json('meta.total'));
+        foreach ($respons->json('data') as $posko) {
+            $this->assertSame($koord->zona_koordinasi_id, $posko['zona_koordinasi_id']);
+        }
+
+        // Parameter zona di luar lingkup menghasilkan daftar kosong, bukan data zona lain.
+        $this->getJson("/api/v1/posko?zona_koordinasi_id={$zonaLain}", $this->masuk('koord1'))
+            ->assertOk()->assertJsonPath('meta.total', 0)->assertJsonCount(0, 'data');
+    }
+
+    public function test_koordinator_tidak_bisa_ubah_posko_zona_lain(): void
+    {
+        $zonaLain = Pengguna::where('username', 'koord2')->firstOrFail()->zona_koordinasi_id;
+        $posko = Posko::where('zona_koordinasi_id', $zonaLain)->firstOrFail();
+
+        $this->patchJson("/api/v1/posko/{$posko->id}", ['nama' => 'Dibajak'], $this->masuk('koord1'))
+            ->assertStatus(403)->assertJsonPath('error.code', 'di_luar_lingkup');
+    }
+
+    public function test_koordinator_tidak_bisa_ubah_subposko_zona_lain(): void
+    {
+        $zonaLain = Pengguna::where('username', 'koord2')->firstOrFail()->zona_koordinasi_id;
+        $subposko = Subposko::where('zona_koordinasi_id', $zonaLain)->firstOrFail();
+
+        $this->patchJson("/api/v1/subposko/{$subposko->id}", ['nama' => 'Dibajak'], $this->masuk('koord1'))
+            ->assertStatus(403)->assertJsonPath('error.code', 'di_luar_lingkup');
     }
 }

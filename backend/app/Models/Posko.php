@@ -42,6 +42,12 @@ class Posko extends Model implements BerGeometri
         return $this->hasMany(Subposko::class);
     }
 
+    /** @return HasMany<Penugasan, $this> */
+    public function penugasan(): HasMany
+    {
+        return $this->hasMany(Penugasan::class);
+    }
+
     /** Batasi ke lingkup pengguna: admin semua, koordinator zonanya (docs/05). */
     /**
      * @param  Builder<static>  $q
