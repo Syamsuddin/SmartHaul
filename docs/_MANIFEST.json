@@ -16,6 +16,10 @@
     "kode_acuan": "cabang claude/remediasi-review-b1",
     "catatan": "Kontrak dinaikkan ke v0.1.4 (galat per item sync, keputusan pengguna 2026-12-22). Plafon tidak berubah: tidak ada menu, halaman, rute, atau tabel baru."
   },
+  "status_fase": {
+    "P0": "selesai 2026-12-22 (PR #14, #15)",
+    "P1": "selesai 2026-12-22 (PR #18): 97/97 operasi berkode, 8/8 jenis sync, smarthaul:buat-admin; suite 358 tes hijau di CI"
+  },
   "requirements": {
     "goal": "Satu data bersama yang tetap tersedia saat sinyal buruk, untuk mempercepat keputusan dan layanan di hari haul, dimiliki dan dikendalikan Tim Induk Sekumpul.",
     "success_metric": "Laporan anak hilang/medis darurat ditugaskan ≤ 15 menit sejak masuk; ≥ 90% KP melaporkan keterisian tiap 30 menit pada fase kedatangan; 0 barang habis tanpa peringatan; rekap Bus/R4/R2 per zona stiker tersedia setelah haul; ≥ 80% posko terdaftar aktif di hari H.",

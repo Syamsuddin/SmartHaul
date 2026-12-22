@@ -20,12 +20,12 @@ Empat cabang terakhir bertumpuk dan digabung ke `main` berurutan 2026-12-22: B5b
 ## Kesenjangan kode ↔ blueprint (diperiksa pada cabang `claude/remediasi-review-b1`, 2026-12-22)
 | Kode | Temuan | Bukti | Ditutup di |
 |---|---|---|---|
-| G-01 | **22 dari 97 operasi belum berkode**: `/haul`, `/data-historis`, `/zona-koordinasi`, `/posko`, `/subposko`, `/organisasi`, `/pengguna` (GET/POST/PATCH) dan `GET /wilayah`. Tanpa `PATCH /haul/{id}` fase aktif tidak bisa ditetapkan lewat API, sehingga mutasi parkir ditolak | `backend/routes/api.php` vs `kontrak/openapi.yaml` | P1 |
-| G-02 | Produksi tidak punya jalan membuat admin pertama: hanya `DemoSeeder` yang membuat akun, dan ia menolak di luar `local`/`testing` | `database/seeders/` | P1 |
-| G-03 | Kontrak menamai jenis sync `kunjungan`; backend hanya mengenal `kunjungan_kesehatan`. Klien yang patuh kontrak akan ditolak | `app/Actions/Sync/TerimaKejadian.php` | P1 |
-| G-04 | Jenis sync `kondisi_fasilitas` ada di kontrak tetapi ditolak backend, padahal F-09 dirancang offline | idem | P1 |
+| G-01 | **22 dari 97 operasi belum berkode**: `/haul`, `/data-historis`, `/zona-koordinasi`, `/posko`, `/subposko`, `/organisasi`, `/pengguna` (GET/POST/PATCH) dan `GET /wilayah`. Tanpa `PATCH /haul/{id}` fase aktif tidak bisa ditetapkan lewat API, sehingga mutasi parkir ditolak | `backend/routes/api.php` vs `kontrak/openapi.yaml` | P1 — ditutup PR #18 (2026-12-22) |
+| G-02 | Produksi tidak punya jalan membuat admin pertama: hanya `DemoSeeder` yang membuat akun, dan ia menolak di luar `local`/`testing` | `database/seeders/` | P1 — ditutup PR #18 (2026-12-22) |
+| G-03 | Kontrak menamai jenis sync `kunjungan`; backend hanya mengenal `kunjungan_kesehatan`. Klien yang patuh kontrak akan ditolak | `app/Actions/Sync/TerimaKejadian.php` | P1 — ditutup PR #18 (2026-12-22) |
+| G-04 | Jenis sync `kondisi_fasilitas` ada di kontrak tetapi ditolak backend, padahal F-09 dirancang offline | idem | P1 — ditutup PR #18 (2026-12-22) |
 | G-05 | Galat per item sync: kontrak sudah diselaraskan (v0.1.4); uji kontrak untuk item `ditolak` belum ada di backend | docs/27 | P0 — ditutup PR #15 (2026-12-22) |
-| G-06 | `GET /peta` belum memuat lapisan dapur dan laporan aktif yang disebut kontrak | `app/Actions/Peta/SusunLapisan.php` | P1 |
+| G-06 | `GET /peta` belum memuat lapisan dapur dan laporan aktif yang disebut kontrak | `app/Actions/Peta/SusunLapisan.php` | P1 — ditutup PR #18 (2026-12-22) |
 | G-07 | Halaman publik Tanya SmartHaul (F-15) belum ada; baru endpoint-nya | `routes/web.php` | P8 |
 | G-08 | Pengiriman FCM memakai token statis dari `.env`; FCM HTTP v1 butuh token OAuth berumur pendek | `app/Services/Push/KirimPushFcm.php` | P8 |
 | G-09 | Horizon, log JSON, `X-Request-Id`, `deploy/deploy.sh`, dan pembersihan `sync_penolakan`/`pesan_wa` belum ada | `composer.json`, `routes/console.php` | P8 |
@@ -36,7 +36,7 @@ Empat cabang terakhir bertumpuk dan digabung ke `main` berurutan 2026-12-22: B5b
 | Fase | Sisi | Tujuan demoable | Fitur | Syarat |
 |---|---|---|---|---|
 | P0 — Keputusan & penggabungan (SELESAI 2026-12-22) | kontrak + backend | Empat cabang masuk `main`; kontrak v0.1.4 terpasang, lint kontrak hijau, dengan uji kontrak untuk item `ditolak` | F-17 | persetujuan penggabungan dari Pak Syams (diberikan) |
-| P1 — Struktur, akun & sync lengkap | backend | Admin membuat akun, mengatur zona/posko, dan menetapkan fase aktif lewat API; 97/97 operasi berkode; 8/8 jenis kejadian diterima | F-16, F-14 (data historis), F-17, F-11 | P0 |
+| P1 — Struktur, akun & sync lengkap (SELESAI 2026-12-22) | backend | Admin membuat akun, mengatur zona/posko, dan menetapkan fase aktif lewat API; 97/97 operasi berkode; 8/8 jenis kejadian diterima | F-16, F-14 (data historis), F-17, F-11 | P0 |
 | P2 — Fondasi aplikasi | frontend | Login, menu per peran, basis data lokal terenkripsi, klien hasil codegen, tema token, empat state | F-16 (masuk), F-17 | P0; boleh memakai Prism |
 | P3 — Pencatat KP offline | frontend + uji BE | 25 ketukan dalam mode pesawat → online → 25 diterima; kirim ulang → 25 duplikat | F-03, F-17 | P1, P2 |
 | P4 — Relawan & laporan | frontend | Tugas saya, check-in QR, buat laporan offline, verifikasi, kartu | F-01, F-06 | P3 |
