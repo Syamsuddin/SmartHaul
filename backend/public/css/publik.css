@@ -33,6 +33,10 @@ a { color: var(--hijau); }
     position: sticky;
     top: 0;
     background: #fff;
+    /* Pane dan kontrol Leaflet naik sampai z-index 1000 (vendor/leaflet/leaflet.css).
+       Tanpa nilai eksplisit di sini, peta pada /peta akan menutupi tautan Beranda
+       dan Peta begitu halaman digulir. */
+    z-index: 1100;
 }
 
 .kop__merek { font-weight: 700; text-decoration: none; font-size: 1.1rem; }
@@ -120,9 +124,27 @@ main { max-width: 56rem; margin: 0 auto; padding: 0 1rem 2rem; }
 .kaki__catatan { font-style: italic; }
 
 @media (prefers-color-scheme: dark) {
-    :root { --tinta: #e8f0ea; --abu: #a9bdb2; --garis: #2b3a31; --hijau-muda: #1b2c22; }
+    /* Warna latar DAN warna tulisan keduanya diubah. Semula hanya latarnya yang
+       digelapkan sementara --hijau, --merah, dan --kuning tetap warna terang, dan
+       hasilnya tulisan nyaris tak terbaca: tautan hijau #1f6b43 di atas #111a15
+       hanya memberi kontras 2,7:1, jauh di bawah ambang WCAG 4,5:1 untuk teks
+       berukuran normal. Jemaah membaca laman ini di luar ruangan, sering di bawah
+       matahari — kontras rendah di sini bukan soal selera. */
+    :root {
+        --tinta: #e8f0ea;
+        --abu: #a9bdb2;
+        --garis: #2b3a31;
+        --hijau-muda: #1b2c22;
+        --hijau: #6cc295;   /* 8,28:1 di atas #111a15 (sebelumnya 2,74:1) */
+        --merah: #f0959a;   /* 7,62:1 di atas #2a1819 (sebelumnya 2,33:1) */
+        --kuning: #e0c070;  /* 9,20:1 di atas #262013 (sebelumnya 3,30:1) */
+    }
     body, .kop, .kartu { background: #111a15; }
     .peringatan { background: #2a1819; }
     .kartu--penuh { background: #2a1819; }
     .kartu--hampir_penuh { background: #262013; }
+
+    /* Tombol utama tetap putih di atas hijau pekat (6,48:1): --hijau kini dipakai
+       untuk TULISAN, jadi latarnya disebut terpisah agar kontrasnya tidak ikut turun. */
+    .tombol { background: #1f6b43; color: #fff; }
 }

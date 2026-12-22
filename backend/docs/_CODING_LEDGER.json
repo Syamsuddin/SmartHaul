@@ -13,9 +13,9 @@
     {
       "mulai": "2026-12-14T06:38:44+00:00",
       "selesai": null,
-      "step": 33,
-      "detik": 8009,
-      "tok_est": 334868
+      "step": 38,
+      "detik": 8232,
+      "tok_est": 346485
     }
   ],
   "step_berjalan": null,
@@ -1279,13 +1279,109 @@
         "Chatbot publik: B7"
       ],
       "selesai": "2026-12-14T11:46:54+00:00"
+    },
+    {
+      "fitur": "Remediasi tinjauan CodeRabbit B6",
+      "rute": "Fitur baru (vertical slice)",
+      "mulai": "2026-12-22T11:27:59+00:00",
+      "rencana": [
+        "tests/k6/snapshot.js",
+        "public/js/peta.js",
+        "public/css/publik.css",
+        "app/Jobs/BangunSnapshotPublik.php",
+        "app/Actions/Publik/BangunSnapshot.php",
+        "tests/Feature/LandingTest.php",
+        "docs/03_ROADMAP.md"
+      ],
+      "total_step": 0,
+      "step": [
+        {
+          "no": 1,
+          "nama": "k6: ambang checks + beban 2000 VU",
+          "mulai": "2026-12-22T11:27:59+00:00",
+          "selesai": "2026-12-22T11:28:11+00:00",
+          "detik": 12,
+          "tok_est": 1431,
+          "muat": [
+            "tests/k6/snapshot.js",
+            "docs/13_TESTING.md"
+          ]
+        },
+        {
+          "no": 2,
+          "nama": "peta.js: pandangan pengguna + data basi",
+          "mulai": "2026-12-22T11:28:11+00:00",
+          "selesai": "2026-12-22T11:28:49+00:00",
+          "detik": 38,
+          "tok_est": 1799,
+          "muat": [
+            "public/js/peta.js"
+          ]
+        },
+        {
+          "no": 3,
+          "nama": "CSS: z-index kop + kontras gelap",
+          "mulai": "2026-12-22T11:28:49+00:00",
+          "selesai": "2026-12-22T11:29:13+00:00",
+          "detik": 25,
+          "tok_est": 1539,
+          "muat": [
+            "public/css/publik.css"
+          ]
+        },
+        {
+          "no": 4,
+          "nama": "Job snapshot ikut mengambil kunci",
+          "mulai": "2026-12-22T11:29:13+00:00",
+          "selesai": "2026-12-22T11:29:48+00:00",
+          "detik": 36,
+          "tok_est": 4165,
+          "muat": [
+            "app/Jobs/BangunSnapshotPublik.php",
+            "app/Actions/Publik/BangunSnapshot.php"
+          ]
+        },
+        {
+          "no": 5,
+          "nama": "Tes",
+          "mulai": "2026-12-22T11:29:48+00:00",
+          "selesai": "2026-12-22T11:31:39+00:00",
+          "detik": 112,
+          "tok_est": 2683,
+          "muat": [
+            "tests/Feature/LandingTest.php",
+            "tests/Feature/SnapshotTest.php"
+          ]
+        }
+      ],
+      "detik": 223,
+      "tok_est": 11617,
+      "deviasi": [
+        "Tidak ada berkas di luar rencana"
+      ],
+      "warn_dilewati": [
+        "S6: diperiksa manual — tidak ada validasi atau ambang yang dilonggarkan; ambang k6 justru diperketat"
+      ],
+      "asumsi": [
+        "Warna mode gelap dipilih agar >= 4,5:1 dan diverifikasi dengan hitungan WCAG, bukan dikira-kira"
+      ],
+      "dokumen_diperbarui": [
+        "docs/03_ROADMAP.md (catatan tinjauan CodeRabbit B6)"
+      ],
+      "landmine_tersentuh": [
+        "Anggaran /peta kini 171,8 KB dari 200 KB — sisa 28 KB. Satu pustaka tambahan akan melanggarnya"
+      ],
+      "ditunda": [
+        "Uji beban k6 tetap belum pernah dijalankan: k6 tak terpasang dan tak dapat diunduh. Kini skenarionya menuntut 2.000 VU, yang juga butuh mesin pembangkit beban yang sanggup"
+      ],
+      "selesai": "2026-12-22T11:31:40+00:00"
     }
   ],
   "akumulasi": {
-    "detik": 8009,
-    "tok_est": 334868,
+    "detik": 8232,
+    "tok_est": 346485,
     "tok_terukur": 0,
-    "step": 33,
-    "fitur": 9
+    "step": 38,
+    "fitur": 10
   }
 }

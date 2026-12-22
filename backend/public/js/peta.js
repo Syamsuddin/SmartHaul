@@ -11,6 +11,14 @@
     var SELANG_SEGAR_MS = 60000;
     var PUSAT_MARTAPURA = [-3.4186, 114.8407];
 
+    /*
+     * Setelah tiga penyegaran gagal berturut-turut (sekitar tiga menit), lapisan
+     * DIHAPUS, bukan dibiarkan terpampang. Peta ini menunjukkan rute resmi dan
+     * jalur yang ditutup: arahan yang sudah dicabut tetapi masih terlihat lebih
+     * berbahaya daripada peta kosong yang jujur mengaku tidak tahu.
+     */
+    var BATAS_GAGAL = 3;
+
     var status = document.getElementById('peta-status');
     var wadah = document.getElementById('peta');
     if (!wadah || typeof L === 'undefined') {
@@ -24,6 +32,9 @@
     }).addTo(peta);
 
     var lapisan = L.layerGroup().addTo(peta);
+    var sudahDipaskan = false;
+    var gagalBeruntun = 0;
+    var terakhirSegar = null;
 
     var WARNA = {
         parkir: '#1f6b43',
@@ -90,16 +101,28 @@
                 .addTo(lapisan);
         });
 
-        if (batas.length > 0) {
+        // Hanya snapshot pertama yang memaskan pandangan. Memaskannya tiap
+        // penyegaran akan melempar balik jemaah yang sedang menggeser peta untuk
+        // mencari penginapan — tiap menit, tanpa sebab yang terlihat olehnya.
+        if (batas.length > 0 && !sudahDipaskan) {
             peta.fitBounds(L.latLngBounds(batas).pad(0.2));
+            sudahDipaskan = true;
         }
 
         if (status) {
             var jumlah = (data.kantong_parkir || []).length;
             status.textContent = jumlah > 0
-                ? jumlah + ' kantong parkir ditampilkan. Ikuti arahan petugas di lapangan.'
+                ? jumlah + ' kantong parkir ditampilkan, diperbarui ' + jam(terakhirSegar)
+                    + '. Ikuti arahan petugas di lapangan.'
                 : 'Belum ada data kantong parkir untuk ditampilkan.';
         }
+    }
+
+    function jam(waktu) {
+        if (!waktu) { return 'baru saja'; }
+        var dua = function (n) { return (n < 10 ? '0' : '') + n; };
+
+        return 'pukul ' + dua(waktu.getHours()) + '.' + dua(waktu.getMinutes());
     }
 
     function muat() {
@@ -108,12 +131,34 @@
                 if (!r.ok) { throw new Error('status ' + r.status); }
                 return r.json();
             })
-            .then(gambar)
-            .catch(function () {
-                if (status) {
-                    status.textContent = 'Data peta sedang tidak dapat dimuat. Coba beberapa saat lagi.';
-                }
-            });
+            .then(function (data) {
+                gagalBeruntun = 0;
+                terakhirSegar = new Date();
+                gambar(data);
+            })
+            .catch(gagal);
+    }
+
+    function gagal() {
+        gagalBeruntun += 1;
+
+        if (gagalBeruntun < BATAS_GAGAL) {
+            if (status) {
+                status.textContent = 'Data terakhir ' + jam(terakhirSegar)
+                    + ' dan belum dapat disegarkan. Arahan di lapangan yang berlaku.';
+            }
+
+            return;
+        }
+
+        // Batas terlampaui: arahan yang ditampilkan tidak lagi dapat dipertanggung-
+        // jawabkan, jadi dihapus. Lebih baik jemaah bertanya ke posko daripada
+        // mengikuti rute yang mungkin sudah dicabut.
+        lapisan.clearLayers();
+        if (status) {
+            status.textContent = 'Data peta sudah usang dan tidak lagi ditampilkan. '
+                + 'Silakan ikuti arahan petugas atau bertanya ke posko terdekat.';
+        }
     }
 
     muat();

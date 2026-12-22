@@ -19,13 +19,17 @@ export const options = {
   scenarios: {
     jemaah: {
       executor: 'ramping-vus',
-      startVUs: 5,
+      startVUs: 50,
       stages: [
-        { duration: '30s', target: 50 },
-        { duration: '60s', target: 200 },
+        // docs/13 baris 13 menuntut 2.000 VU selama 2 menit. Tangga naiknya pendek
+        // dan dataran puncaknya penuh dua menit: yang diuji adalah ketahanan pada
+        // beban puncak, bukan kecepatan naiknya.
+        { duration: '30s', target: 500 },
+        { duration: '30s', target: 2000 },
+        { duration: '2m', target: 2000 },
         { duration: '30s', target: 0 },
       ],
-      gracefulRampDown: '10s',
+      gracefulRampDown: '15s',
     },
   },
   thresholds: {
@@ -34,10 +38,26 @@ export const options = {
     'http_req_duration{endpoint:snapshot}': ['p(95)<100'],
     'http_req_failed{endpoint:snapshot}': ['rate<0.01'],
     origin_hits: ['count<=4'],
+
+    // Tanpa ambang ini, check() yang GAGAL hanya dicatat dan uji tetap hijau.
+    // Akibatnya bukan teoretis: sebuah laman fallback yang menjawab 200 dengan
+    // HTML cepat dan X-Cache: HIT akan lolos p95, lolos http_req_failed, dan
+    // lolos origin_hits — sementara pemeriksaan JSON-nya diam-diam gagal. Uji
+    // beban akan melaporkan hijau pada server yang sama sekali tidak melayani
+    // snapshot. Ambang inilah yang membuat tiap check benar-benar mengikat.
+    checks: ['rate==1.00'],
   },
 };
 
 const BASE = __ENV.BASE || 'http://localhost:8000';
+
+/*
+ * Ambang origin_hits sengaja TIDAK ikut naik bersama beban. Itulah intinya:
+ * snapshot dibangun job berkala tiap 30 detik, jadi 2.000 jemaah maupun 200
+ * jemaah sama-sama hanya boleh menyentuh origin empat kali dalam dua menit
+ * (docs/13: origin <= 2 req/menit). Ambang yang ikut membesar bersama beban
+ * tidak membuktikan apa pun tentang cache.
+ */
 
 export default function () {
   const r = http.get(`${BASE}/api/v1/publik/snapshot`, {
