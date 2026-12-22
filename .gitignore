@@ -23,3 +23,6 @@ smarthaul-blueprint.zip
 
 # Tangkapan layar kerja
 peta.png
+
+# Tumpahan Redis lokal — jangan ikut repo
+/backend/dump.rdb

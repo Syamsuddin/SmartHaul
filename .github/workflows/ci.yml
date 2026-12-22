@@ -94,13 +94,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Validator paket backend
-        run: bash scripts/validate.sh
-        working-directory: backend
+      - name: Pasang PyYAML
+        run: pip install pyyaml
 
-      - name: Validator paket frontend
+      - name: Validator blueprint terpadu
         run: bash scripts/validate.sh
-        working-directory: frontend
 
-      - name: Gerbang lintas-paket (pin versi kontrak)
-        run: bash kontrak/scripts/validate-kontrak.sh
+      - name: Validator kontrak ↔ blueprint ↔ rute backend
+        run: python3 scripts/validate_terpadu.py

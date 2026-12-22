@@ -196,36 +196,34 @@ SmartHaul/
 
 ### Mengembangkan dengan Claude Code
 
-Proyek ini disusun sebagai paket blueprint **VCBD** (mode split). Buka sesi **baru** di `backend/` atau `frontend/` (bukan di root), lalu mulai dengan prompt:
+Proyek ini disusun sebagai paket blueprint **VCBD** (terpadu). Buka sesi **baru** di root, lalu mulai dengan prompt:
 
 > Baca CLAUDE.md lalu INDEX.md. Untuk task "&lt;nama fitur, mis. F-03 Pencatat gerbang KP&gt;", muat hanya dokumen yang ditunjuk INDEX. Kerjakan sebagai vertical slice, lalu jalankan blok verifikasi di docs/23.
 
-Urutan kerja ada di `backend/docs/03_ROADMAP.md` (B1–B8) dan `frontend/docs/03_ROADMAP.md` (A1–A7). Frontend bisa mulai lebih dulu di atas mock Prism (lihat `kontrak/KONTRAK.md` § Perintah).
+Urutan kerja ada di `docs/03_ROADMAP.md` (P0–P9). Frontend bisa mulai lebih dulu di atas mock Prism (lihat `kontrak/KONTRAK.md` § Perintah).
 
 ### Menjaga konsistensi
 
-- **Satu fakta, satu rumah:** endpoint di `kontrak/openapi.yaml`, tabel di `backend/docs/07`, menu/halaman/token UI di `frontend/docs/26`, peran di `backend/docs/05`.
-- **Ubah fakta:** perbarui dokumen pemilik dan `docs/_MANIFEST.json` (lihat `referenced_by`), lalu jalankan `bash scripts/validate.sh` di paket itu dan `bash kontrak/scripts/validate-kontrak.sh` dari root.
+- **Satu fakta, satu rumah:** endpoint di `kontrak/openapi.yaml`, tabel di `docs/07`, menu/halaman/token UI di `docs/26`, peran di `docs/05`.
+- **Ubah fakta:** perbarui dokumen pemilik dan `docs/_MANIFEST.json` (lihat `referenced_by`), lalu jalankan `bash scripts/validate.sh` dan `python3 scripts/validate_terpadu.py` dari root.
 - **Ubah kontrak:** diff `openapi.yaml` dulu, lewati gerbang manusia, naikkan versi, pin di kedua manifest, lalu regenerasi kedua sisi.
 - Menu, halaman, rute, dan tabel di luar Peta Rancangan v3 tidak boleh ditambah tanpa persetujuan.
-
-**Status validator (2026-12-14):** backend 11/11 PASS · frontend 11/11 PASS · kontrak 8/8 PASS.
 
 ---
 
 ## 🧭 Peta Jalan
 
-Rilis direncanakan satu kali sebelum haul. Rincian tiap tahap ada di `backend/docs/03_ROADMAP.md` dan `frontend/docs/03_ROADMAP.md`.
+Rilis direncanakan satu kali sebelum haul. Rincian tiap tahap ada di `docs/03_ROADMAP.md`.
 
 - [x] Sintesis kebutuhan dari mHaul dan rancangan 18 fitur
-- [x] Kontrak API OpenAPI (v0.1.2, 97 operasi) dan Peta Rancangan v3
+- [x] Kontrak API OpenAPI (v0.1.4, 97 operasi) dan Peta Rancangan v3
 - [x] **B1 Fondasi:** login Sanctum, peran dan lingkup, seeder 638 titik Tim Induk, `/sync/pull`
-- [ ] **B2 Kejadian offline:** `/sync/push` idempoten, okupansi kantong parkir, snapshot publik
-- [ ] **B3 Laporan dan relawan:** alur laporan ber-SLA, verifikasi relawan, kartu PDF, check-in QR
-- [ ] **B4 Lalu lintas resmi:** zona stiker, persimpangan, jalur, rute bersambung
-- [ ] **B5 Layanan dan logistik:** logistik, dapur, kesehatan, penginapan, kebersihan, dasbor, pengumuman
-- [ ] **B6 Landing publik:** halaman jemaah dengan peta dari snapshot, uji beban
-- [ ] **B7 AI:** laporan via WhatsApp, ringkasan, prediksi, chatbot publik
+- [x] **B2 Kejadian offline:** `/sync/push` idempoten, okupansi kantong parkir, snapshot publik
+- [x] **B3 Laporan dan relawan:** alur laporan ber-SLA, verifikasi relawan, kartu PDF, check-in QR
+- [x] **B4 Lalu lintas resmi:** zona stiker, persimpangan, jalur, rute bersambung
+- [x] **B5 Layanan dan logistik:** logistik, dapur, kesehatan, penginapan, kebersihan, dasbor, pengumuman
+- [x] **B6 Landing publik:** halaman jemaah dengan peta dari snapshot, uji beban
+- [x] **B7 AI:** laporan via WhatsApp, ringkasan, prediksi, chatbot publik
 - [ ] **B8 Uji lapangan:** uji coba kegiatan kecil (September 2027) dan pembekuan kontrak 1.0.0
 - [ ] **A1–A7 Aplikasi Flutter:** fondasi, pencatat KP offline, relawan dan laporan, kejadian lain, dasbor, komunikasi dan AI, uji lapangan
 

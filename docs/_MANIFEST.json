@@ -1,0 +1,1127 @@
+{
+  "app": {
+    "name": "SmartHaul",
+    "description": "Sistem penyelenggaraan Haul Abah Guru Sekumpul milik Tim Induk Sekumpul: API Laravel + PostGIS, aplikasi Flutter offline-first, dan laman publik ringan, disambung satu kontrak OpenAPI.",
+    "type": "brownfield (backend) + greenfield (frontend)"
+  },
+  "confirmed_at": "2026-12-14T07:00:00+08:00",
+  "penyatuan": {
+    "tanggal": "2026-12-22",
+    "sumber": [
+      "backend/docs (28 dokumen)",
+      "frontend/docs (28 dokumen)",
+      "kontrak/openapi.yaml v0.1.3",
+      "_PETA_RANCANGAN.html v3"
+    ],
+    "kode_acuan": "cabang claude/remediasi-review-b1",
+    "catatan": "Kontrak dinaikkan ke v0.1.4 (galat per item sync, keputusan pengguna 2026-12-22). Plafon tidak berubah: tidak ada menu, halaman, rute, atau tabel baru."
+  },
+  "requirements": {
+    "goal": "Satu data bersama yang tetap tersedia saat sinyal buruk, untuk mempercepat keputusan dan layanan di hari haul, dimiliki dan dikendalikan Tim Induk Sekumpul.",
+    "success_metric": "Laporan anak hilang/medis darurat ditugaskan ≤ 15 menit sejak masuk; ≥ 90% KP melaporkan keterisian tiap 30 menit pada fase kedatangan; 0 barang habis tanpa peringatan; rekap Bus/R4/R2 per zona stiker tersedia setelah haul; ≥ 80% posko terdaftar aktif di hari H.",
+    "features": [
+      {
+        "id": "F-01",
+        "name": "Relawan (registrasi, verifikasi, penugasan, check-in QR, kartu identitas)",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-02",
+        "name": "Logistik (barang, ambang, mutasi masuk/keluar, donatur)",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-03",
+        "name": "Kantong parkir (kapasitas Bus/R4/R2, mutasi per stiker terlihat, rekap kendaraan)",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-04",
+        "name": "Dapur umum (kapasitas, produksi, penyaluran)",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-05",
+        "name": "Jalur, persimpangan, zona stiker, rute resmi per fase, kondisi jalur",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-06",
+        "name": "Pusat laporan (anak hilang, barang hilang, medis, insiden) sampai selesai",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-07",
+        "name": "Posko kesehatan (nakes, ambulans, kunjungan agregat)",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-08",
+        "name": "Penginapan (kapasitas, status tersedia/penuh)",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-09",
+        "name": "Kebersihan (toilet, air wudhu, TPS, kondisi)",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-10",
+        "name": "Info publik jemaah (snapshot ber-cache, landing page + peta)",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-11",
+        "name": "Dasbor komando, peta operasi, rekap & laporan",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-12",
+        "name": "AI: laporan dari pesan WhatsApp (webhook, draf, verifikasi petugas)",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-13",
+        "name": "AI: ringkasan situasi & rekomendasi",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-14",
+        "name": "Prediksi kebutuhan dari data historis",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-15",
+        "name": "Chatbot jemaah (web publik, dibatasi)",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-16",
+        "name": "Haul, zona koordinasi, posko, subposko, organisasi mitra, pengguna, wilayah, log audit",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-17",
+        "name": "Sinkronisasi offline (push idempoten, pull delta)",
+        "priority": "mvp"
+      },
+      {
+        "id": "F-18",
+        "name": "Pengumuman & notifikasi push",
+        "priority": "mvp"
+      }
+    ],
+    "out_of_scope": "lihat docs/02",
+    "roles": [
+      {
+        "name": "admin",
+        "scope": "Tim Induk; semua zona, organisasi, modul",
+        "can": [
+          "semua CRUD",
+          "muat rencana resmi",
+          "terbitkan pengumuman publik",
+          "kelola pengguna",
+          "baca log audit"
+        ],
+        "cannot": [
+          "menghapus permanen laporan"
+        ]
+      },
+      {
+        "name": "koordinator",
+        "scope": "zona_koordinasi_id (Tim Induk) atau organisasi_id (mitra/kontingen)",
+        "can": [
+          "posko/subposko zonanya",
+          "relawan & penugasan lingkupnya",
+          "verifikasi relawan",
+          "laporan lingkupnya",
+          "logistik & dapur organisasinya",
+          "pengumuman internal lingkupnya",
+          "rekap lingkupnya"
+        ],
+        "cannot": [
+          "data zona lain",
+          "pengumuman publik",
+          "kelola pengguna di luar lingkup",
+          "rencana resmi"
+        ]
+      },
+      {
+        "name": "petugas",
+        "scope": "modul[] pada akunnya",
+        "can": [
+          "mutasi KP (parkir)",
+          "produksi dapur (dapur)",
+          "kunjungan (kesehatan)",
+          "mutasi logistik (logistik)",
+          "kondisi jalur (persimpangan)",
+          "buat laporan"
+        ],
+        "cannot": [
+          "data induk",
+          "relawan",
+          "menu lain"
+        ]
+      },
+      {
+        "name": "relawan",
+        "scope": "miliknya",
+        "can": [
+          "lihat tugas",
+          "check-in",
+          "buat laporan",
+          "lihat/cetak kartu sendiri",
+          "lapor kondisi fasilitas"
+        ],
+        "cannot": [
+          "data relawan lain",
+          "data induk"
+        ]
+      },
+      {
+        "name": "jemaah",
+        "scope": "publik tanpa token",
+        "can": [
+          "/publik/snapshot",
+          "/publik/chat"
+        ],
+        "cannot": [
+          "semua endpoint ber-token"
+        ]
+      }
+    ],
+    "processes": "lihat docs/06 (P-01 s/d P-11)",
+    "stack": {
+      "backend": "PHP 8.3 + Laravel 13 + Sanctum",
+      "frontend": "Flutter 3.50 (target; belum ada kode)",
+      "db": "PostgreSQL 16 + PostGIS 3.4; Redis 7; SQLite terenkripsi di perangkat",
+      "framework": {
+        "backend": "laravel",
+        "frontend": "flutter"
+      },
+      "forbidden": "lihat docs/09"
+    },
+    "blueprint_map": {
+      "budget": {
+        "peran": 5,
+        "menu": 32,
+        "submenu": 41,
+        "halaman": 40,
+        "rute": 97,
+        "tabel": 37
+      },
+      "catatan": "Peta Rancangan v3 disetujui 2026-12-14; tabel dikoreksi 34 -> 37 pada hari yang sama. Halaman: 38 Flutter + 2 publik (dokumen lama menulis 35 + 5).",
+      "source_html": "_PETA_RANCANGAN.html",
+      "pages": [
+        {
+          "name": "Masuk",
+          "pola": "autentikasi",
+          "menu": "—",
+          "offline": "tidak",
+          "asal": [
+            "F-16"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Dasbor komando",
+          "pola": "dasbor",
+          "menu": "Dasbor komando",
+          "offline": "cache",
+          "asal": [
+            "F-11"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Peta operasi",
+          "pola": "dasbor",
+          "menu": "Dasbor komando",
+          "offline": "cache",
+          "asal": [
+            "F-11",
+            "F-03",
+            "F-05"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Zona koordinasi",
+          "pola": "daftar",
+          "menu": "Struktur lapangan",
+          "offline": "cache",
+          "asal": [
+            "F-16"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Posko & subposko",
+          "pola": "daftar",
+          "menu": "Struktur lapangan",
+          "offline": "cache",
+          "asal": [
+            "F-16"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Daftar relawan & verifikasi",
+          "pola": "daftar",
+          "menu": "Relawan",
+          "offline": "ya",
+          "asal": [
+            "F-01"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Kartu identitas",
+          "pola": "detail",
+          "menu": "Relawan",
+          "offline": "tidak",
+          "asal": [
+            "F-01"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Shift & penugasan",
+          "pola": "daftar",
+          "menu": "Relawan",
+          "offline": "ya",
+          "asal": [
+            "F-01"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Check-in QR",
+          "pola": "formulir",
+          "menu": "Relawan",
+          "offline": "ya",
+          "asal": [
+            "F-01"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Tugas saya",
+          "pola": "daftar",
+          "menu": "Relawan",
+          "offline": "ya",
+          "asal": [
+            "F-01",
+            "F-06"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Stok barang",
+          "pola": "daftar",
+          "menu": "Logistik",
+          "offline": "ya",
+          "asal": [
+            "F-02"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Mutasi logistik",
+          "pola": "formulir",
+          "menu": "Logistik",
+          "offline": "ya",
+          "asal": [
+            "F-02"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Kantong parkir",
+          "pola": "daftar",
+          "menu": "Parkir",
+          "offline": "ya",
+          "asal": [
+            "F-03"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Pencatat gerbang KP",
+          "pola": "formulir",
+          "menu": "Parkir",
+          "offline": "ya",
+          "asal": [
+            "F-03",
+            "F-17"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Dapur umum",
+          "pola": "daftar",
+          "menu": "Dapur",
+          "offline": "ya",
+          "asal": [
+            "F-04"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Produksi & penyaluran",
+          "pola": "formulir",
+          "menu": "Dapur",
+          "offline": "ya",
+          "asal": [
+            "F-04"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Jaringan J & P",
+          "pola": "daftar",
+          "menu": "Lalu lintas",
+          "offline": "cache",
+          "asal": [
+            "F-05"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Rute resmi",
+          "pola": "daftar",
+          "menu": "Lalu lintas",
+          "offline": "cache",
+          "asal": [
+            "F-05"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Susun rute",
+          "pola": "formulir",
+          "menu": "Lalu lintas",
+          "offline": "tidak",
+          "asal": [
+            "F-05"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Zona & stiker",
+          "pola": "daftar",
+          "menu": "Lalu lintas",
+          "offline": "cache",
+          "asal": [
+            "F-03",
+            "F-05"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Rekap kendaraan",
+          "pola": "dasbor",
+          "menu": "Lalu lintas",
+          "offline": "cache",
+          "asal": [
+            "F-03",
+            "F-14"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Daftar laporan",
+          "pola": "daftar",
+          "menu": "Laporan",
+          "offline": "ya",
+          "asal": [
+            "F-06"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Detail laporan",
+          "pola": "detail",
+          "menu": "Laporan",
+          "offline": "ya",
+          "asal": [
+            "F-06"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Buat laporan",
+          "pola": "formulir",
+          "menu": "Laporan",
+          "offline": "ya",
+          "asal": [
+            "F-06"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Kotak masuk WA",
+          "pola": "daftar",
+          "menu": "Laporan",
+          "offline": "tidak",
+          "asal": [
+            "F-12"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Posko kesehatan",
+          "pola": "daftar",
+          "menu": "Kesehatan",
+          "offline": "ya",
+          "asal": [
+            "F-07"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Catat kunjungan",
+          "pola": "formulir",
+          "menu": "Kesehatan",
+          "offline": "ya",
+          "asal": [
+            "F-07"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Penginapan",
+          "pola": "daftar",
+          "menu": "Penginapan",
+          "offline": "cache",
+          "asal": [
+            "F-08"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Fasilitas kebersihan",
+          "pola": "daftar",
+          "menu": "Kebersihan",
+          "offline": "ya",
+          "asal": [
+            "F-09"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Pengumuman",
+          "pola": "daftar",
+          "menu": "Pengumuman",
+          "offline": "cache",
+          "asal": [
+            "F-18"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Ringkasan AI",
+          "pola": "detail",
+          "menu": "Analitik AI",
+          "offline": "tidak",
+          "asal": [
+            "F-13"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Prediksi kebutuhan",
+          "pola": "dasbor",
+          "menu": "Analitik AI",
+          "offline": "tidak",
+          "asal": [
+            "F-14"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Rekap & laporan",
+          "pola": "dasbor",
+          "menu": "Rekap & laporan",
+          "offline": "tidak",
+          "asal": [
+            "F-11"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Organisasi mitra",
+          "pola": "daftar",
+          "menu": "Pengaturan",
+          "offline": "tidak",
+          "asal": [
+            "F-16"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Master wilayah",
+          "pola": "daftar",
+          "menu": "Pengaturan",
+          "offline": "tidak",
+          "asal": [
+            "F-16"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Pengguna",
+          "pola": "daftar",
+          "menu": "Pengaturan",
+          "offline": "tidak",
+          "asal": [
+            "F-16"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Periode haul & data historis",
+          "pola": "daftar",
+          "menu": "Pengaturan",
+          "offline": "tidak",
+          "asal": [
+            "F-14",
+            "F-16"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Status sinkronisasi",
+          "pola": "detail",
+          "menu": "—",
+          "offline": "ya",
+          "asal": [
+            "F-17"
+          ],
+          "sisi": "frontend (Flutter)"
+        },
+        {
+          "name": "Info haul",
+          "pola": "dasbor",
+          "menu": "Publik",
+          "offline": "cache",
+          "asal": [
+            "F-10"
+          ],
+          "sisi": "backend (Blade)"
+        },
+        {
+          "name": "Tanya SmartHaul",
+          "pola": "formulir",
+          "menu": "Publik",
+          "offline": "tidak",
+          "asal": [
+            "F-15"
+          ],
+          "sisi": "backend (Blade)"
+        }
+      ],
+      "tables": [
+        {
+          "name": "haul",
+          "asal": [
+            "F-14",
+            "F-16"
+          ]
+        },
+        {
+          "name": "organisasi",
+          "asal": [
+            "F-16"
+          ]
+        },
+        {
+          "name": "zona_koordinasi",
+          "asal": [
+            "F-16"
+          ]
+        },
+        {
+          "name": "posko",
+          "asal": [
+            "F-16"
+          ]
+        },
+        {
+          "name": "subposko",
+          "asal": [
+            "F-16"
+          ]
+        },
+        {
+          "name": "ref_kecamatan",
+          "asal": [
+            "F-16"
+          ]
+        },
+        {
+          "name": "ref_desa_kelurahan",
+          "asal": [
+            "F-16"
+          ]
+        },
+        {
+          "name": "pengguna",
+          "asal": [
+            "F-16"
+          ]
+        },
+        {
+          "name": "relawan",
+          "asal": [
+            "F-01"
+          ]
+        },
+        {
+          "name": "penugasan",
+          "asal": [
+            "F-01"
+          ]
+        },
+        {
+          "name": "barang",
+          "asal": [
+            "F-02"
+          ]
+        },
+        {
+          "name": "mutasi_logistik",
+          "asal": [
+            "F-02",
+            "F-17"
+          ]
+        },
+        {
+          "name": "zona_stiker",
+          "asal": [
+            "F-03",
+            "F-05"
+          ]
+        },
+        {
+          "name": "kantong_parkir",
+          "asal": [
+            "F-03"
+          ]
+        },
+        {
+          "name": "mutasi_parkir",
+          "asal": [
+            "F-03",
+            "F-17"
+          ]
+        },
+        {
+          "name": "dapur",
+          "asal": [
+            "F-04"
+          ]
+        },
+        {
+          "name": "produksi_dapur",
+          "asal": [
+            "F-04",
+            "F-17"
+          ]
+        },
+        {
+          "name": "persimpangan",
+          "asal": [
+            "F-05"
+          ]
+        },
+        {
+          "name": "jalur",
+          "asal": [
+            "F-05"
+          ]
+        },
+        {
+          "name": "rute",
+          "asal": [
+            "F-05"
+          ]
+        },
+        {
+          "name": "rute_jalur",
+          "asal": [
+            "F-05"
+          ]
+        },
+        {
+          "name": "kondisi_jalur",
+          "asal": [
+            "F-05",
+            "F-17"
+          ]
+        },
+        {
+          "name": "laporan",
+          "asal": [
+            "F-06"
+          ]
+        },
+        {
+          "name": "pesan_wa",
+          "asal": [
+            "F-12",
+            "F-15"
+          ]
+        },
+        {
+          "name": "posko_kesehatan",
+          "asal": [
+            "F-07"
+          ]
+        },
+        {
+          "name": "kunjungan_kesehatan",
+          "asal": [
+            "F-07"
+          ]
+        },
+        {
+          "name": "penginapan",
+          "asal": [
+            "F-08"
+          ]
+        },
+        {
+          "name": "fasilitas_kebersihan",
+          "asal": [
+            "F-09"
+          ]
+        },
+        {
+          "name": "pengumuman",
+          "asal": [
+            "F-18"
+          ]
+        },
+        {
+          "name": "ringkasan_ai",
+          "asal": [
+            "F-13"
+          ]
+        },
+        {
+          "name": "prediksi",
+          "asal": [
+            "F-14"
+          ]
+        },
+        {
+          "name": "data_historis",
+          "asal": [
+            "F-14"
+          ]
+        },
+        {
+          "name": "pemakaian_ai",
+          "asal": [
+            "F-12",
+            "F-13",
+            "F-14",
+            "F-15"
+          ]
+        },
+        {
+          "name": "log_audit",
+          "asal": [
+            "F-06",
+            "F-16"
+          ]
+        },
+        {
+          "name": "kondisi_fasilitas",
+          "asal": [
+            "F-09",
+            "F-17"
+          ]
+        },
+        {
+          "name": "sync_perangkat",
+          "asal": [
+            "F-17"
+          ]
+        },
+        {
+          "name": "sync_penolakan",
+          "asal": [
+            "F-17"
+          ]
+        }
+      ]
+    }
+  },
+  "ui": {
+    "enabled": true,
+    "anchor": "Material 3 standar (ColorScheme.fromSeed #00695C), Roboto, mobile-first untuk petugas/relawan, layout adaptif ≥ 840 dp untuk dasbor"
+  },
+  "split": {
+    "enabled": true,
+    "role": "terpadu",
+    "contract_path": "kontrak/openapi.yaml",
+    "contract_version": "0.1.4"
+  },
+  "canonical_owners": {
+    "product_value": "00/01",
+    "features": "01",
+    "scope": "02",
+    "roadmap": "03",
+    "domain_terms": "04",
+    "roles": "05",
+    "business_process": "06",
+    "schema": "07",
+    "architecture": "08",
+    "stack": "09",
+    "dev_env": "10",
+    "commands": "11",
+    "project_structure": "12",
+    "testing": "13",
+    "error_handling": "14",
+    "observability": "15",
+    "landmines": "16",
+    "repair_rules": "18",
+    "guardrails": "20",
+    "security": "21",
+    "change_policy": "22",
+    "definition_of_done": "24",
+    "api_contract_rules": "27",
+    "ui": "26"
+  },
+  "referenced_by": {
+    "00": [
+      "CLAUDE"
+    ],
+    "01": [
+      "03"
+    ],
+    "02": [
+      "00",
+      "20",
+      "25",
+      "26",
+      "CLAUDE"
+    ],
+    "03": [
+      "00",
+      "01",
+      "06",
+      "07",
+      "08",
+      "10",
+      "16",
+      "23",
+      "25",
+      "CLAUDE"
+    ],
+    "04": [
+      "KONTRAK"
+    ],
+    "05": [
+      "00",
+      "06",
+      "08",
+      "21",
+      "23",
+      "KONTRAK"
+    ],
+    "06": [
+      "13",
+      "24"
+    ],
+    "07": [
+      "01",
+      "02",
+      "04",
+      "06"
+    ],
+    "08": [
+      "05",
+      "09"
+    ],
+    "09": [
+      "08",
+      "10",
+      "CLAUDE"
+    ],
+    "10": [
+      "08",
+      "21"
+    ],
+    "11": [
+      "10",
+      "13",
+      "16",
+      "25",
+      "CLAUDE"
+    ],
+    "12": [
+      "08",
+      "24",
+      "CLAUDE"
+    ],
+    "13": [
+      "25",
+      "CLAUDE"
+    ],
+    "14": [
+      "06"
+    ],
+    "15": [
+      "16"
+    ],
+    "16": [
+      "02",
+      "08",
+      "18",
+      "21"
+    ],
+    "17": [
+      "CLAUDE"
+    ],
+    "18": [],
+    "19": [],
+    "20": [
+      "24",
+      "CLAUDE"
+    ],
+    "21": [
+      "01",
+      "05",
+      "07",
+      "20",
+      "24"
+    ],
+    "22": [
+      "09",
+      "11",
+      "16",
+      "18",
+      "20",
+      "21",
+      "24",
+      "25",
+      "26"
+    ],
+    "23": [
+      "01",
+      "03",
+      "13",
+      "24",
+      "26",
+      "CLAUDE"
+    ],
+    "24": [
+      "23",
+      "CLAUDE"
+    ],
+    "25": [
+      "11",
+      "22"
+    ],
+    "26": [
+      "01",
+      "02",
+      "12",
+      "20",
+      "23",
+      "24"
+    ],
+    "27": [
+      "03",
+      "08",
+      "12",
+      "14",
+      "18",
+      "20",
+      "22",
+      "24",
+      "CLAUDE"
+    ],
+    "KONTRAK": [
+      "00",
+      "04",
+      "05",
+      "06",
+      "11",
+      "12",
+      "14",
+      "21",
+      "27",
+      "CLAUDE"
+    ],
+    "openapi": [
+      "00",
+      "01",
+      "02",
+      "03",
+      "07",
+      "08",
+      "12",
+      "13",
+      "20",
+      "27",
+      "CLAUDE",
+      "KONTRAK"
+    ]
+  },
+  "collapsed": [
+    "17",
+    "19"
+  ],
+  "landmines": [
+    "**Dua makna \"zona\"**: koordinasi (radio, posko, lingkup) dan stiker (KP, rute). Tidak ada kolom `zona_id` atau dropdown \"Zona\" tanpa awalan.",
+    "**`client_uuid`** dibuat klien sebelum baris disimpan dan tidak pernah diganti. Koreksi laporan = uuid baru.",
+    "**Stok, terisi, porsi = proyeksi.** Bila berbeda dari kejadian, kejadian menang.",
+    "**GeoJSON `[lng, lat]`**; CSV mHaul `latitude,longitude`; flutter_map `LatLng(lat, lng)`.",
+    "**Field sensitif absen, bukan null.** Model klien opsional.",
+    "**Enum + nullable (OpenAPI 3.1)**: `null` harus ikut tercantum di daftar enum; nullable diekspresikan sebagai `type: [..., \"null\"]` — kata kunci `nullable` tidak dipakai lagi.",
+    "**Login satu jaringan**: batas 3 percobaan/menit per IP. Puluhan petugas di belakang satu Wi-Fi posko atau CGNAT operator akan saling mengunci. Minta petugas masuk sebelum hari H; naikkan `LOGIN_TANPA_CAPTCHA_PER_MENIT` hanya lewat docs/22.",
+    "**Data impor**: koordinat ZONA AIR placeholder; frekuensi campur koma/titik; penginapan tanpa zona; subposko 21/22 tanpa zona. Tandai `[VERIFIKASI]`, jangan menebak.",
+    "**Sistem lama membocorkan akun subposko** lewat API peta publik; itulah alasan AntiBocor ada.",
+    "**Zona waktu sesi PostgreSQL** harus sama dengan aplikasi; bila tidak, semua waktu meleset 8 jam tanpa terlihat di tes round-trip.",
+    "**`/sync/push` melewati controller**: setiap Policy endpoint langsung wajib ditegakkan ulang di `TerimaKejadian`; validasi per item di dalam batas per item, bukan di FormRequest.",
+    "**Periksa duplikat sebelum keadaan**; jika terbalik, kirim ulang ditolak oleh keadaan yang diubah kiriman pertama.",
+    "**`FOR UPDATE` tidak mengunci baris yang belum ada**: tangkap 23505 sebagai duplikat.",
+    "**Scope tanpa cabang organisasi** membuat koordinator mitra melihat semuanya; `null === null` membuat akun tak tertaut dianggap \"yang ditugaskan\".",
+    "**UNIQUE/EXCLUDE tanpa aturan validasi** muncul sebagai 500; `nullable` pada kolom NOT NULL juga.",
+    "**PHP `$a + $b`** mempertahankan nilai kiri: taruh amplop kejadian di kiri payload.",
+    "**403 menjadi 500**: Laravel mengubah `AuthorizationException` sebelum render; cocokkan kedua kelas.",
+    "**bytea** dibaca sebagai stream sekali pakai; **`max(uuid)`** tidak ada di PostgreSQL, jadi jangan `latestOfMany`.",
+    "**jsonb** berdefault masih `null` sampai `refresh()`; **byte NUL** ditolak jsonb/text; payload `{}` menjadi array kosong, pakai `present`.",
+    "**`Storage::put/delete`** mengembalikan `false`, tidak melempar; periksa hasilnya. Periksa isi gambar, bukan hanya base64.",
+    "**dompdf** tidak merender `<svg>` sebaris: QR lewat data URI, dan lihat PDF-nya, status 200 tidak membuktikan apa pun.",
+    "**WhatsApp mengirim ulang** bila tidak dijawab 200 dengan cepat: simpan, jawab, proses di antrean.",
+    "**Satu tarif AI untuk dua model** (`AI_TARIF_*`): biaya harian bisa salah hitung bila model draf dan chat berbeda harga.",
+    "**Enkripsi SQLite bisa diam-diam mati** bila build hook salah; `PRAGMA key` tanpa sandi aktif tidak menimbulkan galat. Periksa `PRAGMA cipher` saat mulai dan hentikan aplikasi bila kosong.",
+    "**Tile OpenStreetMap**: server publiknya melarang unduhan massal/offline, boleh memblokir tanpa pemberitahuan, dan tidak menjamin layanan. Cukup untuk pengembangan; hari H butuh penyedia sendiri atau berbayar (T-07).",
+    "**Web tanpa drift**: pencatat offline disembunyikan.",
+    "**401 saat offline**: jangan sentuh antrean.",
+    "**Haul aktif** dari `/me` atau pull; data acuan difilter `haul_id`.",
+    "**Pekerjaan latar dibatasi OS** (terutama iOS dan mode hemat baterai): jangan janjikan sinkron saat aplikasi tertutup."
+  ],
+  "assumptions": [
+    "[ASUMSI] Haul ke-23 ≈ 2 Desember 2027 (5 Rajab 1449 H), belum ditetapkan resmi.",
+    "[ASUMSI] Domain, sertifikat, dan akun store disediakan Tim Induk; CDN di depan snapshot opsional.",
+    "[ASUMSI] Dasbor web selalu bersinyal (online-only).",
+    "[ASUMSI] Sinkron tiap 2 menit saat ada sinyal dan segera saat konektivitas kembali."
+  ],
+  "open_questions": [
+    "T-02 — Izin Tim Induk atas data posko/penginapan yang sudah berada di repo publik — Risiko publikasi tanpa izin",
+    "T-03 — Format resmi kartu identitas dan isi rekap — Kartu/rekap memakai rancangan sementara",
+    "T-04 — Nama tiga pelaksanaan lama (id 2, 3, 4) → `haul.ke` — Data historis tidak bisa dipetakan",
+    "T-05 — Portal parkir dan poskes lama: digantikan, atau membaca snapshot selama transisi — Risiko dua angka keterisian",
+    "T-06 — Nomor WA Business resmi dan anggaran per percakapan — F-12 hanya jalan dengan layanan palsu",
+    "T-07 — Penyedia tile peta untuk hari H (docs/16 § Jebakan) — Peta bisa diblokir saat puncak",
+    "T-08 — Ikon aplikasi, nama paket, dan warna: tetap `#00695C` atau ikut logo `#0B6B3A` — Rilis store; perubahan token docs/26",
+    "T-09 — Kunci reCAPTCHA untuk login web — Login dasbor produksi ditolak"
+  ],
+  "archive_pattern": "23-*.md"
+}

@@ -16,8 +16,7 @@
 #  10. Konsistensi flag split.enabled <-> kehadiran docs/27_API_CONTRACT.md (mode split BE/FE)
 #  11. Profil tanpa-framework (stack.framework=none): 12/14/21 tak boleh di-collapse
 #
-# Catatan split: cek lintas-paket (kontrak, pin versi, peran) hidup di validate-kontrak.sh
-# dan dijalankan dari root MONOREPO — bukan tugas file ini.
+# Catatan: cek kontrak <-> blueprint <-> rute backend hidup di validate_terpadu.py.
 # Exit: 1 bila ada [FAIL]; 0 bila hanya [WARN]/[PASS]. WARN = perlu pertimbangan manusia.
 
 set -u
@@ -185,7 +184,7 @@ if [ -n "$PY" ] && [ -f "$MANIFEST" ]; then
     PASS "10. Flag split dan dokumen 27 konsisten."
   fi
   if [ "$spflag" = "1" ]; then
-    echo "       ↳ jalankan juga gerbang lintas-paket dari root monorepo: bash kontrak/scripts/validate-kontrak.sh"
+    echo "       ↳ jalankan juga gerbang terpadu: python3 scripts/validate_terpadu.py"
   fi
 else
   WARN "10. Cek split dilewati (python3/manifest tidak tersedia)."
