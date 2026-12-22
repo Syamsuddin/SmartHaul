@@ -25,7 +25,7 @@ Feature-first `lib/features/<modul>/{data,domain,presentation}`; semua kejadian 
 Menu/halaman di luar Peta Rancangan v3 (docs/26) dilarang ditambah tanpa persetujuan pengguna (Mode Pembaruan) · `client_uuid` dibuat saat baris lahir dan tidak pernah diganti · angka server dan tertunda ditampilkan terpisah · jangan hapus antrean karena error jaringan/401 · aksi destruktif lewat `DialogKonfirmasi` · token di secure storage, DB lokal SQLCipher, foto KTP tidak pernah disimpan · dua makna zona: koordinasi ≠ stiker.
 
 ## Kontrak API  (sumber: docs/27_API_CONTRACT.md + openapi.yaml)
-Peran paket: frontend · Kontrak: ../kontrak/openapi.yaml v0.1.3.
+Peran paket: frontend · Kontrak: ../kontrak/openapi.yaml v0.1.4.
 Presedensi: KONTRAK menang — endpoint/payload hanya dari openapi.yaml; ubah kontrak = gerbang manusia + bump versi.
 
 ## Antarmuka  (sumber: docs/26_UI_CONVENTIONS.md)
