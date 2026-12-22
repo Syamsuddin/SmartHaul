@@ -25,5 +25,5 @@
 # SDK dinaikkan ke >=3.8 (null-aware-elements json_serializable); jangan ditimpa regen.
 pubspec.yaml
 
-# Stub tes bawaan generator kosong (TODO tanpa asersi); tes kontrak asli di frontend/test/unit/kontrak.
+# Tes bawaan generator hanya kerangka kosong tanpa asersi; tes kontrak asli di frontend/test/unit/kontrak.
 test/**
