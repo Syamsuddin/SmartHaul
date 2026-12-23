@@ -143,6 +143,13 @@ jobs:
       NIK_PEPPER: pepper-ci
       # DemoSeeder menolak production; local mengizinkan seed + serve.
       APP_ENV: local
+      # .env.example memakai redis untuk cache/queue; CI tanpa redis. Samakan
+      # infra dengan phpunit.xml agar login/throttle tidak 500 menyentuh redis.
+      CACHE_STORE: file
+      QUEUE_CONNECTION: sync
+      SESSION_DRIVER: array
+      TELESCOPE_ENABLED: 'false'
+      PULSE_ENABLED: 'false'
 
     steps:
       - uses: actions/checkout@v4
@@ -198,7 +205,7 @@ jobs:
           done
           curl -s -o /dev/null http://127.0.0.1:8000/api/v1/publik/snapshot || { cat /tmp/serve.log; exit 1; }
           cd frontend
-          SMARTHAUL_URL=http://127.0.0.1:8000/api/v1 SMARTHAUL_BACKEND_NYATA=1 flutter test test/integrasi
+          SMARTHAUL_URL=http://127.0.0.1:8000/api/v1 SMARTHAUL_BACKEND_NYATA=1 flutter test test/integrasi || { echo '--- laravel.log ---'; tail -n 60 ../backend/storage/logs/laravel.log; exit 1; }
 
   blueprint:
     name: Konsistensi blueprint
