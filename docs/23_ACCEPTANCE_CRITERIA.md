@@ -2,23 +2,6 @@
 
 Fitur aktif, dikelompokkan menurut fase docs/03. Kriteria backend yang sudah diterima ada di `docs/_archive/23-*.md`; penegaknya kini test suite. DoD: docs/24. Kriteria halaman selalu termasuk pola docs/26.
 
-## P3 — F-17 Sinkronisasi (frontend, `Sync`)
-- Given 25 kejadian offline, When online, Then satu push berisi 25 item dengan `client_uuid` semula; semua menjadi terkirim.
-- Given batch yang sama dikirim ulang, Then semua `duplikat`, angka tertunda 0, tidak ada baris lokal baru.
-- Given aplikasi dimatikan paksa di tengah kirim, When dibuka lagi, Then tidak ada kejadian hilang atau ganda.
-- Given satu item `ditolak`, Then tampil dengan `message` dan tidak dikirim ulang otomatis; item lain tetap terkirim.
-- Given item `ditolak` ber-`code` `internal`, Then item tetap antre dan dikirim ulang dengan uuid yang sama.
-- Given 401 saat offline, Then antrean utuh dan pencatatan tetap bisa.
-- **Verifikasi:** `flutter test --name Sync` + uji offline terhadap Prism **dan** backend nyata.
-
-## P3 — F-03 Pencatat gerbang KP (frontend, `Parkir`)
-- Ketuk R4 merah → tertunda +1 dalam ≤ 100 ms, haptic, tanpa permintaan jaringan; ketuk R2 → +`R2_STEP`.
-- Server 50 dan tertunda 3 → dua elemen, "50" dan "+3 belum terkirim".
-- Undo ≤ 5 detik → kejadian balik berjumlah sama, bukan penghapusan.
-- Fase aktif selalu tampil; bila belum ditetapkan, layar memperingatkan **sebelum** petugas mencatat.
-- Halaman ini tidak ada di navigasi web.
-- **Verifikasi:** `flutter test --name Parkir` + golden `GridPencatat`.
-
 ## P4 — F-01 Relawan, F-06 Laporan (frontend, `Relawan`, `Laporan`)
 - Detail relawan tanpa field sensitif di respons → bagian itu tidak dirender, tanpa galat.
 - Verifikasi → dialog catatan → badge berubah; tombol kartu hanya saat `aktif`, membuka PDF dan share sheet.

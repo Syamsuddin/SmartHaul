@@ -38,7 +38,7 @@ Empat cabang terakhir bertumpuk dan digabung ke `main` berurutan 2026-12-22: B5b
 | P0 — Keputusan & penggabungan (SELESAI 2026-12-22) | kontrak + backend | Empat cabang masuk `main`; kontrak v0.1.4 terpasang, lint kontrak hijau, dengan uji kontrak untuk item `ditolak` | F-17 | persetujuan penggabungan dari Pak Syams (diberikan) |
 | P1 — Struktur, akun & sync lengkap (SELESAI 2026-12-22) | backend | Admin membuat akun, mengatur zona/posko, dan menetapkan fase aktif lewat API; 97/97 operasi berkode; 8/8 jenis kejadian diterima | F-16, F-14 (data historis), F-17, F-11 | P0 |
 | P2 — Fondasi aplikasi (SELESAI 2026-12-22) | frontend | Login, menu per peran, basis data lokal terenkripsi, klien hasil codegen, tema token, empat state | F-16 (masuk), F-17 | P0; boleh memakai Prism |
-| P3 — Pencatat KP offline | frontend + uji BE | 25 ketukan dalam mode pesawat → online → 25 diterima; kirim ulang → 25 duplikat | F-03, F-17 | P1, P2 |
+| P3 — Pencatat KP offline (SELESAI 2026-12-23) | frontend + uji BE | 25 ketukan dalam mode pesawat → online → 25 diterima; kirim ulang → 25 duplikat | F-03, F-17 | P1, P2 |
 | P4 — Relawan & laporan | frontend | Tugas saya, check-in QR, buat laporan offline, verifikasi, kartu | F-01, F-06 | P3 |
 | P5 — Kejadian lain | frontend | Dapur, logistik, kunjungan, kebersihan, kondisi jalur lewat antrean yang sama | F-02, F-04, F-05, F-07, F-09 | P3 |
 | P6 — Dasbor & peta | frontend | Dasbor, peta operasi, struktur lapangan, jaringan J & P, susun rute, rekap | F-05, F-11, F-16 | P1, P2 |
