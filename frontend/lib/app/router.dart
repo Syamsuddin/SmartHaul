@@ -1,11 +1,11 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:smarthaul/core/auth/sesi_provider.dart';
 import 'package:smarthaul/features/auth/presentation/pages/masuk_page.dart';
 import 'package:smarthaul/features/beranda/presentation/pages/beranda_page.dart';
 import 'package:smarthaul/features/modul/presentation/pages/modul_page.dart';
+import 'package:smarthaul/features/parkir/presentation/pages/pencatat_page.dart';
 import 'package:smarthaul/features/sync/presentation/pages/status_sinkronisasi_page.dart';
 import 'package:smarthaul_api/smarthaul_api.dart';
 
@@ -47,6 +47,12 @@ GoRouter router(Ref ref) {
         builder: (_, _) => const StatusSinkronisasiPage(),
       ),
       GoRoute(path: '/modul', builder: (_, _) => const ModulTabsPage()),
+      // Pencatat offline hanya mobile (docs/08); web dialihkan ke modul.
+      GoRoute(
+        path: '/modul/pencatat-gerbang',
+        redirect: (_, _) => kIsWeb ? '/modul/parkir' : null,
+        builder: (_, _) => const PencatatPage(),
+      ),
       GoRoute(
         path: '/modul/:slug',
         builder: (_, state) =>

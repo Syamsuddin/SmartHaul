@@ -114,6 +114,99 @@ jobs:
       - name: Analisis statis
         run: flutter analyze
 
+  integrasi:
+    name: Integrasi FE↔BE (backend nyata + DemoSeeder)
+    runs-on: ubuntu-24.04
+
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: smarthaul
+          POSTGRES_PASSWORD: smarthaul
+          POSTGRES_DB: smarthaul_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U smarthaul -d smarthaul_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: smarthaul_test
+      DB_USERNAME: smarthaul
+      DB_PASSWORD: smarthaul
+      NIK_PEPPER: pepper-ci
+      # DemoSeeder menolak production; local mengizinkan seed + serve.
+      APP_ENV: local
+      # .env.example memakai redis untuk cache/queue; CI tanpa redis. Samakan
+      # infra dengan phpunit.xml agar login/throttle tidak 500 menyentuh redis.
+      CACHE_STORE: file
+      QUEUE_CONNECTION: sync
+      SESSION_DRIVER: array
+      TELESCOPE_ENABLED: 'false'
+      PULSE_ENABLED: 'false'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pasang PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_pgsql, pgsql, mbstring, intl, bcmath, gd, zip, sodium
+          coverage: none
+
+      - name: Cache dependensi Composer
+        uses: actions/cache@v4
+        with:
+          path: backend/vendor
+          key: composer-${{ runner.os }}-php83-${{ hashFiles('backend/composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-php83-
+
+      - name: composer install
+        run: composer install --no-interaction --prefer-dist --no-progress
+        working-directory: backend
+
+      - name: Siapkan .env
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+        working-directory: backend
+
+      - name: Migrasi + seed demo
+        run: |
+          php artisan migrate --force
+          php artisan db:seed --class=TimIndukSeeder --force
+          php artisan db:seed --class=DemoSeeder --force
+        working-directory: backend
+
+      - name: Pasang Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.5'
+          channel: stable
+          cache: true
+
+      - name: Dependensi Flutter
+        run: flutter pub get
+        working-directory: frontend
+
+      - name: Tes integrasi terhadap backend nyata
+        run: |
+          (cd backend && php artisan serve --host=127.0.0.1 --port=8000 > /tmp/serve.log 2>&1 &)
+          for i in $(seq 1 30); do
+            curl -s -o /dev/null http://127.0.0.1:8000/api/v1/publik/snapshot && break
+            sleep 1
+          done
+          curl -s -o /dev/null http://127.0.0.1:8000/api/v1/publik/snapshot || { cat /tmp/serve.log; exit 1; }
+          cd frontend
+          SMARTHAUL_URL=http://127.0.0.1:8000/api/v1 SMARTHAUL_BACKEND_NYATA=1 flutter test test/integrasi || { echo '--- laravel.log ---'; tail -n 60 ../backend/storage/logs/laravel.log; exit 1; }
+
   blueprint:
     name: Konsistensi blueprint
     runs-on: ubuntu-24.04
