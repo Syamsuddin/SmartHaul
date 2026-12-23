@@ -20,7 +20,7 @@
     "P0": "selesai 2026-12-22 (PR #14, #15)",
     "P1": "selesai 2026-12-22 (PR #18): 97/97 operasi berkode, 8/8 jenis sync, smarthaul:buat-admin; suite 358 tes hijau di CI",
     "P2": "selesai 2026-12-22 (PR #19): fondasi Flutter 3.47.5/Dart 3.13.4 (deviasi disetujui), auth + captcha web, sync offline drift/sqlite3mc, menu per peran, golden 15 baseline, kontrak 97/97 operasi; 169 tes frontend hijau",
-    "P3": "selesai 2026-12-23: pencatat KP offline (grid jenis×stiker, undo kejadian balik, guard fase, mobile-only) + sync F-17 teruji Prism wiring & backend nyata; job CI baru Integrasi FE↔BE (PHP+PostGIS+DemoSeeder+Flutter); 192 tes frontend hijau (6 integrasi dilewati tanpa env), golden +4 baseline"
+    "P3": "selesai 2026-12-23 (PR #20): pencatat KP offline (grid jenis×stiker, undo kejadian balik, guard fase, mobile-only) + sync F-17 teruji Prism wiring & backend nyata; job CI baru Integrasi FE↔BE (PHP+PostGIS+DemoSeeder+Flutter); 192 tes frontend hijau (6 integrasi dilewati tanpa env), golden +4 baseline"
   },
   "requirements": {
     "goal": "Satu data bersama yang tetap tersedia saat sinyal buruk, untuk mempercepat keputusan dan layanan di hari haul, dimiliki dan dikendalikan Tim Induk Sekumpul.",

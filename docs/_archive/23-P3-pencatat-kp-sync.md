@@ -1,4 +1,4 @@
-# 23 — Arsip kriteria P3 (diterima 2026-12-23)
+# 23 — Arsip kriteria P3 (diterima 2026-12-23, PR #20)
 
 Dipindahkan dari `docs/23_ACCEPTANCE_CRITERIA.md` setelah slice P3 lulus gerbang;
 penegaknya kini test suite frontend (`flutter test --name Parkir` dan `--name Sync`,
